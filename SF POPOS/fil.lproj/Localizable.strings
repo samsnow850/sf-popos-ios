@@ -1,0 +1,857 @@
+/* 
+  Localizable.strings (Filipino)
+  SF POPOS
+  
+  Created for localization support.
+*/
+
+// Onboarding
+"onboarding.welcome" = "Maligayang pagdating sa mga pribadong espasyo ng San Francisco!";
+"onboarding.what_are_popos" = "Ano ang POPOS?\n\nMga pribadong espasyo na bukas para sa lahat na tamasahin.";
+"onboarding.discover" = "Tuklasin ang mga nakatagong parke, plaza, at hardin sa bubong sa buong San Francisco";
+"onboarding.notifications" = "Manatiling updated sa SF POPOS!\n\nGusto naming ipadala sa iyo ang mga notification tungkol sa mga bagong update at feature.";
+"onboarding.notifications_privacy" = "Hindi kami magse-spam! Ang push notifications ay para lang ipaalam sa iyo kapag may bagong update o mahalagang bagay.";
+"onboarding.location" = "Para matulungan ka naming makahanap ng mga POPOS malapit sa iyo…\n\nKailangan namin ng access sa iyong lokasyon.";
+"onboarding.location_privacy" = "Hindi ka namin tinutrack. Ang iyong lokasyon ay ginagamit lang para makahanap ng malapit na POPOS.";
+"onboarding.ready" = "Handa na ba kayong tuklasin ang mga POPOS malapit sa inyo sa 🌉 San Francisco?";
+"onboarding.enable_later" = "Maaari mong palaging i-enable ang lokasyon mamaya para makahanap ng malapit na POPOS.";
+"onboarding.login_prompt" = "Mag-log in para ma-save ang iyong data.";
+"onboarding.subtitle" = "Discover San Francisco's hidden public gems.";
+"onboarding.continue_google" = "Magpatuloy sa Google";
+"onboarding.continue_apple" = "Magpatuloy sa Apple";
+
+// Buttons
+"button.skip" = "Laktawan";
+"button.next" = "Susunod";
+"button.get_started" = "Magsimula";
+"button.continue" = "Magpatuloy";
+"button.all_set" = "Lahat ay Handa Na!";
+"button.go_to_settings" = "Pumunta sa Settings";
+"button.privacy_policy" = "Privacy Policy";
+"button.terms_conditions" = "Terms & Conditions";
+"button.enable" = "I-enable";
+"button.not_now" = "Hindi Ngayon";
+"button.done" = "Tapos";
+"button.cancel" = "Kanselahin";
+"button.restart" = "I-restart";
+"button.clear_all_filters" = "Linisin ang Lahat ng Filter";
+"button.directions" = "Direksyon";
+"button.view_details" = "Tingnan ang Detalye";
+
+// Homepage/List
+"home.empty_state.title" = "Hindi namin mahanap ang anumang lokasyon na may ganitong mga filter";
+"home.empty_state.message" = "Subukan mong ayusin ang iyong mga filter para makakita ng mas maraming resulta";
+"home.loading" = "Naglo-load...";
+"home.loading_images" = "Naglo-load ng mga larawan...";
+"home.no_locations" = "Walang nahanap na lokasyon na may coordinates";
+"home.missing_location.title" = "May kulang ba tayong lokasyon?";
+"home.missing_location.action" = "Ipaalam sa amin";
+
+// Filters
+"filter.title" = "Filter at Pag-uuri";
+"filter.sort_by" = "Pag-uri-uriin Ayon Sa";
+"filter.area" = "I-filter ayon sa Area";
+"filter.visited_status" = "I-filter ayon sa Status ng Pagbisita";
+"filter.availability" = "Availability";
+"filter.show_open_now" = "Ipakita lang ang bukas ngayon";
+"filter.location_permission_needed" = "Kailangan ng permission sa lokasyon para sa pag-uuri ayon sa distansya";
+"filter.sort.distance" = "Distansya";
+"filter.sort.alphabetical" = "A hanggang Z";
+"filter.sort.area" = "Area";
+"filter.area.all" = "Lahat ng Area";
+"filter.area.financial" = "Financial District";
+"filter.area.soma" = "SOMA";
+"filter.area.mission" = "Mission";
+"filter.area.embarcadero" = "Embarcadero";
+"filter.visited.all" = "Lahat";
+"filter.visited.visited" = "Nabisita Na";
+"filter.visited.unvisited" = "Hindi Pa Nabisita";
+"filter.types" = "Mga Uri";
+"filter.amenities" = "Amenities";
+"filter.amenity.outdoor" = "Outdoor";
+"filter.amenity.indoor" = "Indoor";
+"filter.amenity.outdoor_wifi" = "Wi‑Fi";
+"filter.amenity.restrooms" = "Restrooms";
+"filter.amenity.food" = "Food";
+"filter.open_now_label" = "Bukas Ngayon";
+"filter.availability_label" = "Availability";
+
+// Location Detail
+"detail.about_space" = "Tungkol sa espasyong ito";
+"detail.amenities" = "Mga Amenidad";
+"detail.hours" = "Oras";
+"detail.location" = "Lokasyon";
+"detail.food" = "Pagkain";
+"detail.food_service" = "Food Service";
+"detail.restrooms" = "CR";
+"detail.accessible" = "Accessible";
+"detail.rating_reviews" = "Rating at Mga Review";
+"detail.reviews_count" = "%d na review";
+
+// Favorites
+"favorites.title" = "Mga Paborito";
+"favorites.empty.title" = "Wala pang paborito";
+"favorites.empty.message" = "Magsimulang mag-explore at i-tap ang heart icon para i-save ang iyong paboritong POPOS";
+"favorites.filter.all" = "Lahat";
+"favorites.filter.visited_only" = "Bisitado lang";
+"favorites.filter.favorites_only" = "Hindi pa bisitado";
+"favorites.filter.empty.title" = "Walang tumutugma sa filter";
+"favorites.filter.empty.message" = "Subukan ang \"Lahat\" para makita ang lahat ng paborito, o markahan bilang bisitado sa detail screen.";
+
+// Settings
+"settings.title" = "Settings";
+"settings.account" = "Account";
+"settings.signed_in_as" = "Naka-sign in bilang";
+"settings.sign_in_up" = "Sign In / Sign Up";
+"settings.edit_account" = "I-edit ang account";
+"settings.theme" = "Theme";
+"settings.theme.light" = "Light";
+"settings.theme.dark" = "Dark";
+"settings.theme.system" = "System";
+"settings.language" = "Wika";
+"settings.language.system" = "System";
+"settings.language.english" = "English";
+"settings.language.spanish" = "Spanish";
+"settings.language.chinese" = "Chinese (Simplified)";
+"settings.language.japanese" = "Japanese";
+"settings.language.filipino" = "Filipino";
+"settings.language.korean" = "Korean";
+"settings.language.french" = "French";
+"settings.language.kazakh" = "Kazakh";
+"settings.language.cantonese" = "Cantonese";
+"settings.language.hebrew" = "Hebrew";
+"settings.language.german" = "German";
+"settings.default_map" = "Default Map";
+"settings.accent_color" = "Accent Color";
+"settings.accent_color.blue" = "Blue";
+"settings.accent_color.green" = "Green";
+"settings.accent_color.red" = "Red";
+"settings.accent_color.purple" = "Purple";
+"settings.accent_color.orange" = "Orange";
+"settings.accent_color.teal" = "Teal";
+"settings.accent_color.pink" = "Pink";
+"settings.accent_color.indigo" = "Indigo";
+"settings.map.apple" = "Apple Maps";
+"settings.map.google" = "Google Maps";
+"settings.map.ask" = "Tanungin sa Bawat Oras";
+"settings.notifications" = "Notifications";
+"settings.preferences" = "Preferences";
+"settings.about_app" = "Tungkol sa App";
+"settings.about_popos" = "Tungkol sa POPOS";
+"settings.faq" = "FAQ";
+"settings.changelog" = "Changelog";
+"settings.about_me" = "Tungkol sa Akin";
+"settings.links" = "Mga Link";
+"settings.legal" = "Legal";
+"settings.terms_of_use" = "Mga tuntunin sa paggamit";
+"settings.contact_us" = "Makipag-ugnayan";
+"settings.support_us" = "Suportahan Kami";
+"settings.rate_us" = "I-rate Kami";
+"settings.restart_tutorial" = "I-restart ang Tutorial";
+"settings.reset_data" = "I-reset ang Data";
+"settings.debug" = "Debug";
+"settings.version_format" = "Version %@";
+"settings.build_format" = "Build %@";
+
+// Map Selection
+"map.choose.title" = "Pumili ng Map";
+"map.choose.message" = "Aling map app ang gusto mong gamitin para sa navigation?";
+
+// Alerts
+"alert.restart_tutorial.title" = "I-restart ang Tutorial";
+"alert.restart_tutorial.message" = "Sigurado ka bang gusto mong i-restart ang tutorial? Kailangan mong isara at buksan ulit ang app para makita ito.";
+"alert.factory_reset.title" = "Factory Reset";
+"alert.factory_reset.message" = "Ito ay ganap na magre-reset ng app sa factory defaults. Lahat ng data ay permanenteng mabubura kasama ang:\n• Ang iyong mga paborito\n• Ang iyong mga preference\n• Theme settings\n• Lahat ng app data\n\nHindi na ito mababalik.";
+"alert.reset_complete.title" = "Tapos na ang Reset";
+"alert.reset_complete.message" = "Kailangan mong isara at buksan ulit ang app para magkabisa ang mga pagbabago.";
+"alert.notifications.enabled" = "Magaling, gumagana na ang notifications. Dapat ay makakita ka ng test notification.";
+"alert.notifications.disabled.title" = "Naka-disable ang Notifications";
+"alert.notifications.disabled" = "Naka-off na ang notifications. Hindi ka na makakatanggap ng anumang POPOS reminders.";
+"alert.notifications.disabled_title" = "Na-disable mo ang notifications.";
+
+// Notifications
+"notification.recommended_permissions" = "Mga Inirerekomendang Permission";
+"notification.recommended_message" = "Para sa pinakamahusay na karanasan sa SF POPOS, inirerekomenda naming i-enable ang mga permission na ito:";
+"notification.all_enabled" = "✓ Lahat ng permission ay naka-enable! Maligayang pagdating sa SF POPOS!";
+"notification.skip_for_now" = "Laktawan Muna";
+"notification.enabled" = "Naka-enable";
+"notification.location.title" = "Access sa Lokasyon";
+"notification.location.description" = "Maghanap ng mga POPOS malapit sa iyo at kumuha ng direksyon";
+"notification.location.enable_later" = "Maaari mong palaging i-enable ang lokasyon mamaya sa app settings";
+"notification.notifications.title" = "Notifications";
+"notification.notifications.description" = "Makatanggap ng mga update tungkol sa mga bagong feature at POPOS";
+"notification.welcome.title" = "Maligayang pagdating sa SF POPOS";
+"notification.welcome.body" = "Ang mga POPOS ay pampubliko, ngunit mangyaring maging respetado. Panatilihin silang malinis at welcoming para sa lahat. Enjoy exploring!";
+"notification.welcome_back" = "Maligayang pagbabalik, %@!";
+"notification.welcome_new.title" = "Maligayang pagdating, %@!";
+"notification.welcome_new.body" = "Maligayang pagdating sa app ng mga pribadong pampublikong espasyo ng San Francisco kung saan makikita mo ang lahat ng mga lokasyon sa San Francisco nang libre.";
+
+// About POPOS
+"about_popos.title" = "Tungkol sa POPOS";
+"about_popos.what_are" = "Ano ang POPOS?";
+"about_popos.what_are_description" = "Ang POPOS ay nangangahulugang Privately Owned Public Open Spaces. Ito ay mga natatanging plaza, hardin, rooftop terraces, at courtyards na kinakailangan ng mga pribadong developer na gawing available sa publiko kapalit ng permiso na magtayo ng mas mataas o mas siksik na mga gusali.";
+"about_popos.discover" = "Tuklasin ang mga Nakatagong Espasyo ng San Francisco";
+"about_popos.discover_description" = "Sa app na ito, maaari mong tuklasin ang higit sa 40 sa mga nakatagong lugar na ito na nakakalat sa buong San Francisco. Naghahanap ka man ng tahimik na lugar para magpahinga, scenic lunch break, o simpleng gusto mong tuklasin ang mga bagong sulok ng lungsod, ginagawang madali ng SF POPOS na mahanap at tamasahin ang mga nakatagong urban oases na ito.";
+"about_popos.what_you_can_do" = "Ano ang Maaari Mong Gawin";
+"about_popos.feature.map" = "Mag-browse ng mga lokasyon sa interactive map";
+"about_popos.feature.details" = "Tingnan ang detalyadong impormasyon tungkol sa bawat espasyo";
+"about_popos.feature.favorites" = "I-save ang iyong paboritong POPOS para sa mabilis na access";
+"about_popos.feature.photos" = "Tuklasin ang mga larawan ng bawat lokasyon";
+"about_popos.feature.nearby" = "Maghanap ng mga POPOS malapit sa iyo";
+"about_popos.hero.volume" = "VOLUME 02";
+"about_popos.hero.title" = "Mga Santuwaryong\nUrban";
+"about_popos.mission.philosophy" = "ANG AMING PILOSOPIYA";
+"about_popos.mission.title" = "Ang Misyon ng POPOS";
+"about_popos.mission.quote" = "Naniniwala kami na ang bawat mamamayan ay nararapat na magkaroon ng access sa kalikasan at kapayapaan sa loob ng urban jungle.";
+"about_popos.mission.description" = "Ang SF POPOS ay ang iyong curated na gabay sa mga nakatagong plaza, atrium, at sun terraces na nakatago sa puso ng San Francisco. Tuklasin ang mga espasyo kung saan humihinga ang lungsod.";
+"about_popos.visual_diversity.title" = "VISWAL NA DIBERSIDAD";
+"about_popos.visual_diversity.atriums" = "Mga Atrium";
+"about_popos.visual_diversity.plazas" = "Mga Plaza";
+"about_popos.visual_diversity.terraces" = "Mga Terrace";
+"about_popos.visual_diversity.urban_groves" = "Mga Urban Grove";
+"about_popos.visual_diversity.urban_groves_subtitle" = "Tuklasin ang 70+ na nature spots";
+"about_popos.features.title" = "Mga Feature ng App";
+"about_popos.features.smart_discovery.title" = "Smart Discovery";
+"about_popos.features.smart_discovery.description" = "Real-time GPS tracking upang mahanap ang pinakamalapit na POPOS sa iyong kasalukuyang lokasyon. I-filter ayon sa lugar, distansya, at availability.";
+"about_popos.features.favorites.title" = "I-save ang mga Favorites";
+"about_popos.features.favorites.description" = "I-bookmark ang iyong mga paboritong espasyo para sa mabilis na access. Ang iyong mga favorites ay naka-sync sa lahat ng iyong mga device.";
+"about_popos.features.detailed_info.title" = "Detalyadong Impormasyon";
+"about_popos.features.detailed_info.description" = "Tingnan ang mga oras, amenities, accessibility features, photos, at detalyadong mga paglalarawan para sa bawat POPOS location.";
+"about_popos.footer.app_name" = "SF POPOS EXPLORER";
+"about_popos.footer.description" = "Pinapagana ng San Francisco Planning Department Data. Curated para sa modernong urbanite.";
+
+// About Me
+"about_me.title" = "Tungkol sa Akin";
+"about_me.name" = "Samuel Snow";
+"about_me.role" = "iOS Developer at SF Enthusiast";
+"about_me.location" = "San Francisco, CA";
+"about_me.about_samuel" = "Tungkol kay Samuel";
+"about_me.about_description" = "Nakabase sa San Francisco, ako ay isang masigasig na estudyante at developer na mahilig gumawa ng mga app na tumutulong sa mga tao na tuklasin at tamasahin ang kanilang lungsod. Ginawa ko ang SF POPOS dahil naniniwala ako na dapat malaman ng lahat ang tungkol sa mga kamangha-manghang nakatagong espasyo na ito sa buong San Francisco.";
+"about_me.why_created" = "Bakit Ko Ginawa ang App na Ito";
+"about_me.story_title" = "Ang Kwento sa Likod ng SF POPOS";
+"about_me.story_part1" = "Naisip ko ang ideyang ito noong internship ko sa City of San Francisco sa City Planning department. Isa sa aming mga proyekto ay tumingin sa mga public art installations sa San Francisco, at napagtanto ko na ang mga umiiral na website ay luma na. May app pa para dito—pero luma at clunky din iyon.";
+"about_me.story_part2" = "Palagi kong gustong gumawa ng sarili kong mobile app, at ang proyektong ito ay ang perpektong oportunidad. Pinagsama nito ang aking interes sa tech sa isang tunay na pangangailangan na nakita ko noong internship ko. Plus, masaya lang talagang gawin—kaya ganito naging ang app na ito.";
+"about_me.quick_facts" = "Mabilis na Katotohanan";
+"about_me.fact.student" = "Estudyante";
+"about_me.fact.student_subtitle" = "Natututo at Lumalago";
+"about_me.fact.ios_dev" = "iOS Developer";
+"about_me.fact.ios_dev_subtitle" = "Mobile Apps";
+"about_me.fact.sf_local" = "Taga-SF";
+"about_me.fact.sf_local_subtitle" = "Eksperto sa Lungsod";
+"about_me.fact.tech" = "Tech Enthusiast";
+"about_me.fact.tech_subtitle" = "Palaging Natututo";
+"about_me.lets_connect" = "Makipag-ugnayan Tayo";
+"about_me.visit_website" = "Bisitahin ang aking website";
+
+// App Title
+"app.title" = "SF POPOS";
+
+// Navigation Titles
+"nav.search" = "Maghanap";
+"nav.faq" = "FAQ";
+"faq.search.prompt" = "Maghanap sa FAQ";
+"nav.changelog" = "Changelog";
+"nav.about_me" = "Tungkol sa Akin";
+"nav.share_feedback" = "Ibahagi ang Feedback";
+"nav.roadmap" = "Roadmap";
+"nav.help_support" = "Tulong at Suporta";
+
+// Tab Bar
+"tab.home" = "Home";
+"tab.map" = "Map";
+"tab.favorites" = "Mga Paborito";
+"tab.settings" = "Settings";
+"tab.search" = "Maghanap";
+
+// Surprise Me
+"surprise.finding_best" = "Hinahanap ang pinakamahusay na POPOS";
+"surprise.no_open_locations" = "Walang bukas na mga lokasyon ng POPOS sa ngayon. Subukan mamaya!";
+"surprise.dialog.no_open_title" = "Walang Bukas na Lokasyon";
+"surprise.dialog.finding_title" = "Hinahanap ang Iyong Surprise...";
+"surprise.dialog.discovering" = "Tumutuklas ng bukas na POPOS malapit sa iyo...";
+"surprise.reload.1" = "Hindi pa rin ang style mo?";
+"surprise.reload.2" = "Hmm, subukan ko ulit...";
+"surprise.reload.3" = "Okay, magpapatuloy ako!";
+"surprise.reload.4" = "Oh my gosh, talaga?";
+"surprise.reload.5" = "Maselan ka, di ba? 😅";
+"surprise.reload.6" = "Sige, sige, isa pa!";
+"surprise.reload.7" = "Nakakatawa na ito! 😂";
+"surprise.reload.8" = "Alam mo, iginagalang ko ang dedikasyon!";
+"surprise.reload.9" = "Sige, sige, eto pa isa!";
+"surprise.reload.10" = "Sinusubukan mo ba talagang magustuhan ang mga ito? 🤔";
+"surprise.reload.11" = "Okay ito na ang huli... biro lang!";
+"surprise.reload.12" = "Talagang committed ka dito, ha?";
+"surprise.reload.13" = "Hinahangaan ko ang persistence mo! 💪";
+"surprise.reload.14" = "Sa puntong ito, pumili ka na lang ng isa! 😆";
+
+// Status
+"status.open" = "Bukas";
+"status.closed" = "Sarado";
+"status.permanently_closed" = "Permanenteng Sarado";
+"status.open_24_7" = "Bukas 24/7";
+"status.open_until" = "Bukas hanggang %@";
+"status.closed_opens_today" = "Sarado - Magbubukas ngayon sa %@";
+"status.closed_opens_day" = "Sarado - Magbubukas sa %@ sa %@";
+"status.closed_opens_day_no_time" = "Sarado - Magbubukas sa %@";
+"status.today" = "Ngayon: %@";
+
+// Distance
+"distance.feet" = "%.0f ft";
+"distance.miles" = "%.1f mi";
+
+// Closed Messages
+"detail.closed.543_howard" = "Ang office building ay para sa lease at hindi na bukas";
+"detail.closed.crocker_galleria" = "Ang POPOS na ito ay sarado/hindi na pampubliko";
+
+// Changelog Section Titles
+"changelog.section.new_features" = "Mga Bagong Feature";
+"changelog.section.ui_improvements" = "UI/UX Improvements";
+"changelog.section.technical" = "Technical Improvements";
+"changelog.section.bug_fixes" = "Bug Fixes";
+"changelog.section.removed" = "Tinanggal";
+"changelog.date.initial_release" = "Initial Release";
+"changelog.date.december_23_2025" = "Disyembre 23, 2025";
+"changelog.date.december_15_2025" = "Disyembre 15, 2025";
+"changelog.date.december_18_2025" = "Disyembre 18, 2025";
+"changelog.date.december_11_2025" = "Disyembre 11, 2025";
+"changelog.date.november_25_2025" = "Nobyembre 25, 2025";
+"changelog.date.november_14_2024" = "Nobyembre 14, 2024";
+"changelog.date.november_13_2024" = "Nobyembre 13, 2024";
+"changelog.date.september_27_2025" = "Setyembre 27, 2025";
+"changelog.date.september_26_2025" = "Setyembre 26, 2025";
+"changelog.date.september_5_2025" = "Setyembre 5, 2025";
+"changelog.date.august_30_2025" = "Agosto 30, 2025";
+"changelog.date.august_23_2025" = "Agosto 23, 2025";
+"changelog.date.august_16_2025" = "Agosto 16, 2025";
+"changelog.date.august_12_2025" = "Agosto 12, 2025";
+"changelog.date.february_11_2026" = "Pebrero 11, 2026";
+"changelog.date.march_21_2026" = "March 21, 2026";
+"changelog.date.april_28_2026" = "Abril 28, 2026";
+
+// Changelog v1.6.9
+"changelog.v1_6_9.new_features.1" = "Bagong onboarding screen";
+"changelog.v1_6_9.bug_fixes.1" = "Minor bug fixes";
+
+// Days of Week
+"day.sunday" = "Linggo";
+"day.monday" = "Lunes";
+"day.tuesday" = "Martes";
+"day.wednesday" = "Miyerkules";
+"day.thursday" = "Huwebes";
+"day.friday" = "Biyernes";
+"day.saturday" = "Sabado";
+
+// Actions
+"action.favorite" = "Paborito";
+"action.visited" = "Nabisita Na";
+"action.mark_visited" = "Markahan bilang Nabisita";
+
+// Authentication
+"auth.name" = "Pangalan";
+"auth.email" = "Email";
+"auth.password" = "Password";
+"auth.confirm_password" = "Kumpirmahin ang Password";
+"auth.sign_in" = "Sign In";
+"auth.sign_up" = "Sign Up";
+"auth.create_account" = "Gumawa ng Account";
+"auth.forgot_password" = "Nakalimutan ang Password?";
+"auth.already_have_account" = "May account ka na? Sign In";
+"auth.dont_have_account" = "Walang account? Sign Up";
+"auth.success" = "Tagumpay";
+"auth.account_created" = "Matagumpay na nagawa ang account!";
+"auth.signed_in" = "Matagumpay na naka-sign in!";
+"auth.error.title" = "Error";
+"auth.error.passwords_not_match" = "Hindi tumugma ang mga password";
+"auth.error.password_length" = "Ang password ay dapat na hindi bababa sa 6 na character";
+"auth.error.window_scene" = "Hindi mahanap ang window scene";
+"auth.error.root_view_controller" = "Hindi mahanap ang root view controller";
+"auth.error.failed_create_user" = "Nabigo ang paggawa ng user";
+"auth.error.failed_sign_in" = "Nabigo ang pag-sign in";
+"auth.error.failed_sign_in_google" = "Nabigo ang pag-sign in gamit ang Google";
+"auth.error.failed_sign_in_apple" = "Nabigo ang pag-sign in gamit ang Apple";
+"auth.error.apple_invalid_credential" = "Hindi mabasa ang mga kredensyal ng Sign in with Apple.";
+"auth.error.failed_get_token" = "Nabigo ang pagkuha ng Google ID token";
+"auth.error.no_client_id" = "Walang nahanap na client ID sa Firebase configuration";
+"auth.error.failed_create_profile" = "Nabigo ang paggawa ng user profile: %@";
+"auth.error.failed_update_name" = "Nabigo ang pag-update ng pangalan: %@";
+"auth.error.no_user" = "Walang naka-sign in na user";
+"auth.error.failed_convert_image" = "Nabigo ang pag-convert ng image sa data";
+"auth.error.failed_get_url" = "Nabigo ang pagkuha ng download URL";
+"auth.error.user_disabled" = "Ang account na ito ay na-disable";
+"auth.error.email_in_use" = "Ang email na ito ay ginagamit na";
+"auth.error.wrong_password" = "Maling password";
+"auth.error.user_not_found" = "Walang nahanap na account na may ganitong email";
+"auth.error.weak_password" = "Masyadong mahina ang password";
+"auth.error.invalid_email" = "Invalid na email address";
+"auth.error.network_error" = "Network error. Pakisuri ang iyong koneksyon at subukan ulit.";
+"auth.error.sign_in_cancelled" = "Na-cancel ang sign in. Pakisubukan ulit.";
+"auth.error.requires_recent_login" = "Para sa seguridad, mag-sign in muli at subukang burahin ang iyong account.";
+"auth.error.reauth_failed" = "Maling password o nabigo ang muling pag-verify.";
+"auth.forgot_password.title" = "I-reset ang Password";
+"auth.forgot_password.enter_email" = "Ilagay ang iyong email address";
+"auth.forgot_password.footer" = "Magpapadala kami sa iyo ng link para i-reset ang iyong password.";
+"auth.forgot_password.send_link" = "Ipadala ang Reset Link";
+"auth.forgot_password.success_message" = "Naipadala na ang password reset email! Pakisuri ang iyong inbox at sundin ang mga instruction para i-reset ang iyong password.";
+
+// Account
+"account.title" = "Account";
+"account.name" = "Pangalan";
+"account.name.not_set" = "Hindi naka-set";
+"account.name.cannot_change" = "Hindi na maaaring baguhin ang pangalan pagkatapos ng paggawa ng account";
+"account.role" = "Role";
+"account.role.admin" = "Admin";
+"account.profile" = "Profile";
+"account.profile_picture" = "Profile Picture";
+"account.profile_picture.change" = "Palitan ang Larawan";
+"account.profile_picture.source.camera" = "Camera";
+"account.profile_picture.source.photos" = "Photos";
+"account.profile_picture.remove" = "Tanggalin ang Larawan";
+"account.profile_picture.remove_button" = "Tanggalin";
+"account.profile_picture.remove.message" = "Sigurado ka bang gusto mong tanggalin ang iyong profile picture?";
+"account.profile_picture.updated" = "Matagumpay na na-update ang profile picture!";
+"account.profile_picture.removed" = "Matagumpay na natanggal ang profile picture!";
+"account.email" = "Email";
+"account.email.your_address" = "iyong email address";
+"account.user_id" = "User ID";
+"account.unknown" = "Hindi kilala";
+"account.copy_email" = "Kopyahin ang Email";
+"account.copy_user_id" = "Kopyahin ang User ID";
+"account.copy_date" = "Kopyahin ang Petsa";
+"account.copy_hint" = "Long press ang anumang item para kopyahin sa clipboard";
+"account.created" = "Account Created";
+"account.sign_up_method" = "Sign Up Method";
+"account.information" = "Impormasyon ng Account";
+"account.actions" = "Mga Aksyon";
+"account.reset_password" = "I-reset ang Password";
+"account.reset_password.send_email" = "Ipadala ang Reset Email";
+"account.reset_password.message" = "Sigurado ka bang gusto mong i-reset ang iyong password? Ang password reset email ay ipapadala sa %@.";
+"account.reset_password.success" = "Naipadala na ang password reset email! Pakisuri ang iyong inbox.";
+"account.log_out" = "Log Out";
+"account.log_out.message" = "Sigurado ka bang gusto mong mag-log out?";
+"account.success" = "Tagumpay";
+"account.error" = "Error";
+"account.error.load_image" = "Nabigo ang pag-load ng image: %@";
+"account.delete_account" = "Tanggalin ang Account";
+"account.delete_account.title" = "Sigurado ka ba?";
+"account.delete_account.message" = "Ito ay permanenteng magtatanggal ng iyong account at lahat ng kaugnay na data. Hindi na ito mababalik. Ang Firebase extension ay awtomatikong magtatanggal ng iyong data mula sa Firestore, Realtime Database, at Cloud Storage.";
+"account.delete_account.confirm" = "Tanggalin";
+"account.delete_account.enter_password" = "Ilagay ang iyong password para kumpirmahin";
+"account.delete_account.deleting" = "Tinatanggal ang account…";
+"button.ok" = "OK";
+"button.dismiss" = "Itago";
+
+// Tipping
+"tipping.title" = "Suportahan ang SF POPOS";
+"tipping.description" = "Mahilig ka bang mag-explore ng mga nakatagong espasyo sa San Francisco? Ang iyong suporta ay tumutulong sa amin na panatilihing libre ang app at magdagdag ng mas maraming POPOS!";
+"tipping.thanks" = "Salamat sa iyong suporta!";
+"tipping.pending" = "Nakabinbin ang pagbili!";
+"tipping.cancelled" = "Kinansela ng user ang pagbili.";
+"tipping.error.unverified" = "Matagumpay ang pagbili, ngunit hindi ma-verify ng app store. Pakisubukan ulit.";
+"tipping.error.failed" = "May error sa pagproseso ng iyong pagbili. Pakisubukan ulit.";
+
+// POPOS Descriptions
+"popos.100_first.description" = "Dalawang-level na open space na may sun terrace na may malawak na landscaping, water features, at art sculptures. Ang ground level arcade ay kumokonekta sa Mission Street na may grand staircase na patungo sa elevated terrace sa itaas.";
+"popos.100_pine.description" = "Urban garden na may water fountains, landscaping, at art installations. Ang espasyong ito ay nag-aalok ng mapayapang retreat sa Financial District na may accessible pathways na kumokonekta sa Front Street.";
+"popos.101_california.description" = "Malaking plaza na may magagandang terraced seating at masaganang plantings. Matatagpuan sa kanto ng California at Davis Streets, ang espasyong ito ay may higit sa 1,000 linear feet ng seating sa terraced steps na may mga cushion na available para sa ginhawa.";
+"popos.101_second.description" = "Greenhouse-style na indoor park na may malalaking puno, floor-to-ceiling windows, at art installations. Ang dalawang-level na espasyong ito ay may kasamang café at nag-aalok ng parehong bench seating at tables na may movable chairs.";
+"popos.123_mission.description" = "Malaking urban garden plaza na may malawak na landscaping, puno, waterfall, at art installations. Ang espasyo ay may hiwalay na seating areas na may 122 linear feet ng bench seating at may food service.";
+"popos.135_main.description" = "Indoor park na matatagpuan sa main lobby na may waterfall sa glass na lumilikha ng white noise effect. May sapat na seating kasama ang apat na tables na may movable chairs at pitong lounge sofas. Bukas lang sa business hours.";
+"popos.14_fremont.description" = "Pedestrian walkway na kumokonekta sa Fremont at First Street na bumubukas sa interior plaza. May succulent planter boxes, malawak na seating na may tables at benches, at food service. Madalas na may farmers market dito.";
+"popos.150_california.description" = "Sixth-floor view terrace na may malawak na city at bay views. May masaganang purple plantings, matangkad na puno, nakakaengganyong art installation, at iba't ibang seating options kasama ang tables na may chairs at ledge seating.";
+"popos.160_spear.description" = "Well-landscaped outdoor alleyway malapit sa Spear Street na may iba't ibang grasses, puno, at green wall. May kasamang ledges sa paligid ng green spaces para sa seating at movable chairs sa paligid ng tables. May food service na available malapit.";
+"popos.2_folsom.description" = "Malaking urban garden plaza na may iba't ibang landscaping at art sculptures. Ang espasyo ay may ilang hiwalay na seating areas na may kabuuang 76 seats, na lumilikha ng maraming gathering spots sa buong plaza.";
+"popos.201_mission.description" = "Urban garden na may seating sa kahabaan ng building setback areas. Ang nakatagong espasyong ito ay nag-aalok ng tahimik na retreat na may landscaping at seating na nagiging visible habang papalapit ka sa building entrance.";
+"popos.201_spear.description" = "Plaza na may seating sa kahabaan ng planters, na nag-aalok ng views ng Embarcadero area. Ang espasyong ito ay nagbibigay ng maginhawang resting spot malapit sa waterfront na may linear seating na naka-integrate sa landscape design.";
+"popos.222_second.description" = "Nakasarang greenhouse-style space na may operable floor-to-ceiling windows at doors sa street-level lobby. May mainit-init na wood walls, kapansin-pansing art, 63 movable chairs, 15 tables, at higit sa 300 linear feet ng seating. May kasamang café at Wi-Fi.";
+"popos.235_main.description" = "Pinagsamang plaza at indoor park sa kanto ng 2nd at Clementina Streets. Ang urban garden ay may bamboo at street trees, habang ang indoor park ay may bushes at kawili-wiling paving. May café na nagse-serve na may iba't ibang seating options.";
+"popos.343_sansome.description" = "Fifteenth-floor view terrace na nag-aalok ng mahusay na views ng nakapaligid na mga gusali, kalye, at San Francisco Bay. May masaganang flower planters, shading trees, kawili-wiling paving, art kasama ang malaking sundial, at iba't ibang uri ng seating.";
+"popos.425_market.description" = "Open plaza sa pagitan ng mga gusali na may 15 puno, 12 malalaking planters na may bulaklak, at bench seating. Ang urban garden na ito ay nagbibigay ng green oasis sa Financial District na may 8 backed benches at 4 karagdagang benches para sa komportableng seating.";
+"popos.456_montgomery.description" = "Sunken plaza na may landscaping na may bulaklak at maliliit na water fountains. Accessible sa pamamagitan ng escalators, ang eleganteng espasyong ito ay may 72 feet ng linear seating, 8 movable chairs, at 2 tables. Ang sunken design ay lumilikha ng pakiramdam ng paghihiwalay mula sa street activity.";
+"popos.49_stevenson.description" = "Pedestrian walkway na kumokonekta sa Stevenson at Jessie Streets na may maliliit na fountains at art sculpture. May marble paving, potted plants, at seating na available sa araw. Ang walkway ay may kasamang planter boxes at water features.";
+"popos.50_beale.description" = "Malaking well-landscaped plaza na may higit sa 30 puno at malalaking open planters na umaakit ng mga ibon. May 40 bench seats at higit sa 100 linear feet ng planter seating, na nag-aalok ng maraming seating options sa buong espasyo.";
+"popos.543_howard.description" = "Public space na may seating areas at garden landscaping. Ang accessible na espasyong ito ay nagbibigay ng komportableng kapaligiran para sa relaxation at gathering sa SOMA district.";
+"popos.55_second.description" = "Malaking indoor park na matatagpuan sa loob ng historic building na may wooden floors, tables na may chairs, at komportableng leather chairs sa carpeted section. May malalaking windows na nakatingin sa Stevenson Street, art sa mga pader, at recreational games kasama ang giant Connect4, ping pong, at cornhole.";
+"popos.555_california.description" = "Elevated urban garden sa kahabaan ng California Street na may matangkad na grasses, shrubs, at central pool na napapalibutan ng mga halaman. May kasamang 24 maliliit na wooden bench seats na matatagpuan sa eastern edge ng elevated plaza, na nag-aalok ng views ng nakapaligid na area.";
+"popos.555_mission.description" = "Malaking plaza na may 9 puno, permeable gravel, at bushes. May kasamang 100 linear feet ng bench seating at ilang hiwalay na sitting areas na may iba't ibang estilo ng seating. Ang espasyo ay may art at landscaping elements at may food service.";
+"popos.560_mission.description" = "Malaking plaza at indoor park na may sculpture sa pool ng tubig, malaking bamboo grove, at iba't ibang anyo ng seating. May kasamang 64 movable chairs na may 15 tables, 134 linear feet ng ledge seating, at higit sa 30 linear feet ng bench seats. May café na nagse-serve.";
+"popos.611_folsom.description" = "Brick plaza na may 7 puno at 6 bushes na may kawili-wiling architectural elements at hindi kinaugalian na paggamit ng brick. May kasamang higit sa 200 feet ng malalim na brick ledge seating, artwork, at puno na lumilikha ng natatanging urban environment.";
+"popos.71_stevenson.description" = "Pedestrian walkway na kumokonekta sa Stevenson at Jessie Streets na may marble paving, potted plants, at fountain. May planter boxes at seating na may tables sa labas ng café. Maraming restaurants ang matatagpuan sa kahabaan ng walkway na ito.";
+"popos.citigroup_center.description" = "Atrium na ginawa sa marble at natatakpan ng glass, na lumilikha ng greenhouse-like environment. May sapat na seating sa tables na may movable chairs at may café at deli na nagse-serve. Ang espasyo ay nagbibigay ng maliwanag, maaliwalas na kapaligiran sa Financial District.";
+"popos.crocker_galleria.description" = "Third-floor sun terrace na accessible sa pamamagitan ng madilim na hallway mula sa shopping center. May 8 malalaking planters na may puno at shrubbery sa paligid ng edge planters, na may 24 benches na may sukat na 7 feet 8 inches. May food service na available sa gusali sa ibaba.";
+"popos.ecker_square.description" = "Plaza na matatagpuan sa kahabaan ng Mission Street sa One Market Plaza entrance. May ilang planters na may benches at nagsisilbing gathering space malapit sa waterfront. Ang mga restaurants at cafés ay matatagpuan sa loob ng One Market Plaza, bukas sa business hours.";
+"popos.embarcadero_center.description" = "Pedestrian mall sa ground at second levels sa kahabaan ng Commercial Street sa pagitan ng Drumm at Sansome. May puno, ferns, arbors, planters, fountains, artwork, at bench seating sa buong lugar. Accessible sa pamamagitan ng masalimuot na staircase systems na napapalibutan ng waterfalls.";
+"popos.empire_park.description" = "Urban garden na may water fountain, maraming halaman at lilim, at iba't ibang puno. May kasamang 15 chairs na may tables, 8 bench seats sa park, at 8 sa kahabaan ng Commercial Street. Ang gate sa sidewalk ay bumubukas sa daylight hours. May food service na available sa kahabaan ng Commercial Street.";
+"popos.foundry_square_i.description" = "Isa sa tatlong plaza sa intersection ng 1st at Howard Streets na bumubuo ng Foundry Square. May 8 puno, art sculptures, at seating malapit sa café. May kasamang 20 linear seats at 24 movable chairs.";
+"popos.foundry_square_ii.description" = "Isa sa tatlong plaza sa intersection ng 1st at Howard na bumubuo ng Foundry Square. May 8 puno, sculpture, landscape elements, at seating malapit sa food services. May kasamang 44 movable chairs at 45 linear seats sa mga gilid ng planter boxes.";
+"popos.foundry_square_iii.description" = "Isa sa tatlong plaza sa intersection ng 1st at Howard na bumubuo ng Foundry Square. May 8 puno, palm planters, 44 linear feet ng seating sa ledges, 21 seats sa planter boxes, 7 tables na may 28 chairs, at sculpture. May food service na nagse-serve.";
+"popos.foundry_square_iv.description" = "Indoor park at outdoor plaza malapit sa main building entrance. May 8 puno, art garden, seating na may 25 movable seats, 6 tables, at 47 linear bench seats. May kasamang café area na may Wi-Fi at restrooms.";
+"popos.golden_gate_university.description" = "Concrete seating na umaabot sa kahabaan ng passage na kumokonekta sa recessed entrance ng Golden Gate University sa sidewalk sa Mission Street. May higit sa 200 feet ng linear bench seating, na nagbibigay ng simple ngunit functional na public space.";
+"popos.marathon_plaza.description" = "Malaking triangular urban garden na nakaharap sa Second Street na may water feature, luntiang landscaping kasama ang tunay na grass lawns at planters, at sapat na seating. May 33 tables na may 66 movable chairs at higit sa 200 feet ng bench seating. Ang deli at restaurant na bukas sa park ay nagbibigay ng pagkain at karagdagang seating.";
+"popos.market_center.description" = "Malaking plaza na may 9 puno, permeable gravel, at bushes. May kasamang 100 linear feet ng bench seating at ilang hiwalay na sitting areas na may iba't ibang estilo ng seating. Ang espasyo ay may art at landscaping elements at may food service.";
+"popos.millenium_tower_atrium.description" = "Atrium at plaza na may malawak na artwork, 4 puno na may lights, 10 medium plants, at iba't ibang uri ng seating na may tables. May kasamang 41 movable chairs at 24 linear seats. May bar at restaurant sa premises na may mataas na windows sa itaas na nagse-serve.";
+"popos.one_bush_plaza.description" = "Sunken urban garden na may willow trees, plantings, at kawili-wiling architectural design. May kasamang water fountain at naa-access sa pamamagitan ng stairs mula sa Bush Street at curved walkways mula sa Market Street. Ang sunken design ay lumilikha ng pakiramdam ng paghihiwalay mula sa street activity.";
+"popos.one_kearny.description" = "Eleventh-floor rooftop terrace na may malawak na views ng Market Street at rooftop architecture ng malapit na mga gusali. May hedges at iba pang uri ng halaman, 10 six-foot benches na may humigit-kumulang 20 linear seats. Accessible sa pamamagitan ng elevator pagkatapos mag-sign in sa lobby.";
+"popos.shaw_alley.description" = "Malaking plaza na may 9 puno, permeable gravel, at bushes. May kasamang 100 linear feet ng bench seating at ilang hiwalay na sitting areas na may iba't ibang estilo ng seating. Ang espasyo ay may art at landscaping elements at may food service.";
+"popos.sky_terrace.description" = "Urban garden na may seating sa kahabaan ng building setback areas. Ang nakatagong espasyong ito ay nag-aalok ng tahimik na retreat na may landscaping at seating na nagiging visible habang papalapit ka sa building entrance.";
+"popos.the_clancy.description" = "Marriott Courtyard na may maraming espasyo kasama ang snippets na may street trees, planter boxes na may bushes at bulaklak, at interior courtyard. May kasamang benches sa kahabaan ng sidewalk setbacks at below-grade snippet na may stair entry. May café service na available.";
+"popos.transamerica_redwood_park.description" = "Malawak na landscaped urban park sa paanan ng Transamerica Pyramid na may maraming redwood trees, iba't ibang ground cover, bulaklak, at shrubs. May kasamang matangkad na water fountain, sculptures, at sapat na seating na may higit sa 100 linear feet ng seating sa boxes at puwang para sa 30+ sa steps. Maraming mas maliliit na espasyo ang tinukoy sa loob ng park.";
+"popos.daggett_park.description" = "Masiglang 0.88-acre na pampublikong park sa Showplace Square area ng San Francisco. May malaking central lawn, fenced dog park, at natatanging sculptural play elements. Tahanan ng 'Shadow Kingdom,' isang public art installation ni Adriane Colburn na may limang stainless steel panels na bumubuo sa hugis ng California grizzly bear.";
+
+// POPOS Names
+"popos.100_first.name" = "100 First";
+"popos.100_pine.name" = "100 Pine";
+"popos.101_california.name" = "101 California";
+"popos.101_second.name" = "101 Second";
+"popos.123_mission.name" = "123 Mission";
+"popos.135_main.name" = "135 Main";
+"popos.14_fremont.name" = "14 Fremont";
+"popos.150_california.name" = "150 California";
+"popos.160_spear.name" = "160 Spear";
+"popos.2_folsom.name" = "2 Folsom";
+"popos.201_mission.name" = "201 Mission";
+"popos.201_spear.name" = "201 Spear";
+"popos.222_second.name" = "222 Second";
+"popos.235_main.name" = "235 Main";
+"popos.343_sansome.name" = "343 Sansome";
+"popos.425_market.name" = "425 Market";
+"popos.456_montgomery.name" = "456 Montgomery";
+"popos.49_stevenson.name" = "49 Stevenson";
+"popos.50_beale.name" = "50 Beale";
+"popos.543_howard.name" = "543 Howard";
+"popos.55_second.name" = "55 Second";
+"popos.555_california.name" = "555 California";
+"popos.555_mission.name" = "555 Mission";
+"popos.560_mission.name" = "560 Mission";
+"popos.611_folsom.name" = "611 Folsom";
+"popos.71_stevenson.name" = "71 Stevenson";
+"popos.citigroup_center.name" = "Citigroup Center";
+"popos.crocker_galleria.name" = "Crocker Galleria";
+"popos.ecker_square.name" = "Ecker Square";
+"popos.embarcadero_center.name" = "Embarcadero Center";
+"popos.empire_park.name" = "Empire Park";
+"popos.foundry_square_i.name" = "Foundry Square I";
+"popos.foundry_square_ii.name" = "Foundry Square II";
+"popos.foundry_square_iii.name" = "Foundry Square III";
+"popos.foundry_square_iv.name" = "Foundry Square IV";
+"popos.golden_gate_university.name" = "Golden Gate University";
+"popos.marathon_plaza.name" = "Marathon Plaza";
+"popos.market_center.name" = "Market Center";
+"popos.millenium_tower_atrium.name" = "Millenium Tower Atrium";
+"popos.one_bush_plaza.name" = "One Bush Plaza";
+"popos.one_kearny.name" = "One Kearny";
+"popos.shaw_alley.name" = "Shaw Alley";
+"popos.sky_terrace.name" = "Sky Terrace";
+"popos.the_clancy.name" = "The Clancy";
+"popos.transamerica_redwood_park.name" = "Transamerica Redwood Park";
+"popos.daggett_park.name" = "Daggett Park";
+
+// Amenities
+"amenity.terrace" = "Terrace";
+"amenity.indoor" = "Indoor";
+"amenity.seating" = "Seating";
+"amenity.garden" = "Garden";
+"amenity.plaza" = "Plaza";
+"amenity.greenhouse" = "Greenhouse";
+"amenity.walkway" = "Walkway";
+"amenity.art" = "Art";
+"amenity.wifi" = "WiFi";
+"amenity.atrium" = "Atrium";
+"amenity.park" = "Park";
+"amenity.dog_park" = "Dog Park";
+"amenity.good_for_kids" = "Angkop para sa mga bata";
+
+// FAQ
+"faq.question.app_size" = "Bakit napakalaki ng app?";
+"faq.answer.app_size" = "Ang app ay kumukuha ng malaking halaga ng espasyo sa iyong device dahil sa maraming mga larawan na kailangan para sa app na ito na gumana. Ang maganda tungkol dito ay hindi kami gumagamit ng database, kaya maaari mong gamitin ang app na ito habang ang iyong device ay offline.";
+"faq.question.more_popos" = "Kailan natin makikita ang natitirang POPOS na idinagdag sa app?";
+"faq.answer.more_popos" = "Nagsusumikap kaming magdagdag ng mas maraming POPOS hangga't maaari, ngunit aabutin ng oras.";
+"faq.question.send_feedback" = "Paano ako makakapagpadala ng feedback para sa app?";
+"faq.answer.send_feedback" = "Kung interesado kang magpadala ng feedback, una sa lahat salamat! Maaari kang mag-click ";
+"faq.answer.send_feedback.link" = "dito";
+"faq.question.bug" = "Nakahanap ako ng bug sa app";
+"faq.answer.bug" = "Ikinalulungkot naming marinig na nakahanap ka ng bug sa app. Kung gusto mo, maaari mo itong ipadala sa amin ";
+"faq.answer.bug.link" = "dito";
+"faq.answer.bug.suffix" = " at gagawin namin ang aming makakaya upang ayusin ito sa lalong madaling panahon.";
+"faq.question.location_permission" = "Bakit kailangan ng app ang location permission?";
+"faq.answer.location_permission" = "Ginagamit namin ang iyong lokasyon upang mahanap ang pinakamalapit na POPOS malapit sa iyo upang mapabuti ang iyong karanasan.";
+"faq.question.offline" = "Paano gumagana ang offline functionality?";
+"faq.answer.offline" = "Ang app ay gumagana nang walang Wi-Fi dahil lahat ay na-download nang lokal sa iyong device.";
+"faq.question.map_visibility" = "Bakit hindi ko makita ang ilang POPOS sa mapa?";
+"faq.answer.map_visibility" = "Minsan hindi mo makita ang anumang bagay sa mapa dahil sa location permissions, outdated device software, o iba pa.";
+"faq.question.update_frequency" = "Gaano kadalas na-update ang app?";
+"faq.answer.update_frequency" = "Sinusubukan naming i-update ang aming app ng hindi bababa sa isang beses sa isang buwan.";
+"faq.question.add_favorites" = "Paano ako magdagdag ng POPOS sa aking mga paborito?";
+"faq.answer.add_favorites" = "Maaari kang magdagdag ng POPOS sa iyong mga paborito sa pamamagitan ng pag-tap sa heart icon sa anumang POPOS card o sa detail view. Ang puso ay magiging pula kapag idinagdag ito sa iyong mga paborito.";
+"faq.question.share" = "Maaari ko bang ibahagi ang mga lokasyon ng POPOS sa mga kaibigan?";
+"faq.answer.share" = "Talagang maaari mo! Maaari mong i-click ang share icon sa loob ng anumang POPOS detail at ibahagi ang mga detalye sa iyong mga kaibigan.";
+"faq.question.report_incorrect" = "Paano ako mag-uulat ng maling impormasyon tungkol sa isang POPOS?";
+"faq.answer.report_incorrect" = "Maaari mong iulat ang maling data o isang lugar na hindi na umiiral sa ";
+"faq.answer.report_incorrect.link" = "form na ito";
+"faq.answer.report_incorrect.suffix" = ".";
+"faq.question.map_vs_list" = "Ano ang pagkakaiba sa pagitan ng map view at list view?";
+"faq.answer.map_vs_list" = "Ang map view ay nagpapakita ng mga lokasyon ng POPOS sa isang interactive map kung saan makikita mo ang kanilang geographic distribution. Ang list view ay nagpapakita ng POPOS sa isang scrollable list format, na ginagawang mas madaling mag-browse sa kanila nang mabilis.";
+"faq.question.free" = "Libre bang gamitin ang app na ito?";
+"faq.answer.free" = "OO! Ang app ay 100% libre na gamitin nang walang ads o in-app purchases.";
+"faq.question.internet_required" = "Kailangan ko ba ng internet connection para gamitin ang app?";
+"faq.answer.internet_required" = "Hindi! Ang app ay gumagana nang lubos na offline maliban sa map functionality.";
+"faq.question.contact_developer" = "Paano ako makikipag-ugnayan sa developer?";
+"faq.answer.contact_developer" = "Makipag-ugnayan sa amin sa aming website ";
+"faq.answer.contact_developer.link" = "dito";
+"faq.answer.contact_developer.suffix" = ".";
+"faq.question.suggest_features" = "Maaari ko bang magmungkahi ng mga bagong feature para sa app?";
+"faq.answer.suggest_features" = "Talagang maaari mo! Mahilig kaming makinig sa iyong mga ideya. Maaari kang magsumite ng feature suggestions ";
+"faq.answer.suggest_features.link" = "dito";
+"faq.answer.suggest_features.suffix" = ".";
+"faq.question.different" = "Ano ang ginagawang iba ng app na ito mula sa iba pang mga gabay sa San Francisco?";
+"faq.answer.different" = "Ang SF POPOS ay nakatuon nang partikular sa Privately Owned Public Open Spaces ng San Francisco - mga nakatagong green space na madalas na napapansin ng iba pang mga gabay. Ang aming app ay idinisenyo upang gumana offline at nagbibigay ng detalyadong impormasyon tungkol sa mga natatanging public space na ito.";
+"faq.question.slow" = "Ang app ay tumatakbo nang mabagal, ano ang dapat kong gawin?";
+"faq.answer.slow" = "Subukan mong isara at buksan muli ang app, o i-restart ang iyong device. Kung patuloy ang problema, maaari mong i-reset ang app data sa Profile settings.";
+"faq.question.notifications" = "Hindi ako tumatanggap ng notifications, paano ko ito ayusin?";
+"faq.answer.notifications" = "Tiyaking naka-enable ang notifications sa iyong device settings at sa notification settings ng app. Maaari mo ring subukan na i-toggle ang notifications off at back on sa Profile tab.";
+"faq.question.map_location" = "Ang mapa ay hindi nagpapakita ng aking lokasyon nang tama, ano ang mali?";
+"faq.answer.map_location" = "Suriin na naka-enable ang location permissions para sa app sa iyong device settings. Tiyaking naka-on ang location services ng iyong device at subukan na i-restart ang app.";
+"faq.question.reset_app" = "Paano ko i-reset ang app kung may mali?";
+"faq.answer.reset_app" = "Maaari mong i-reset ang app sa factory defaults sa pamamagitan ng pagpunta sa Profile > Reset Data. Aalisin nito ang lahat ng iyong data at settings, kaya gamitin ito bilang huling paraan.";
+
+// Changelog v1.6.8
+"changelog.v1_6_8.new_features.1" = "Idinagdag ang suporta para sa maraming wika, kabilang ang Ingles, Espanyol, Chinese (Simplified), Japanese, Filipino, Korean, French, Kazakh, Cantonese, Hebrew, at German, na may marami pang darating";
+"changelog.v1_6_8.new_features.2" = "Maaari mo na ngayong i-filter ang mga lokasyon nang direkta sa mapa para sa mas mabilis na pagtuklas";
+"changelog.v1_6_8.new_features.3" = "Idinagdag ang bagong POPOS location: Daggett Park";
+"changelog.v1_6_8.new_features.4" = "Ang mga filter ay mas matalino at awtomatikong nag-e-exclude ng mga saradong lokasyon";
+"changelog.v1_6_8.new_features.5" = "Bagong filter option para sa mga lugar na bukas 24/7";
+"changelog.v1_6_8.new_features.6" = "Na-update ang app shortcuts para sa mas mabilis na access sa key features";
+"changelog.v1_6_8.new_features.7" = "Pinabuti ang Surprise Me loading experience";
+"changelog.v1_6_8.new_features.8" = "Na-refresh at pinabuti ang push notifications";
+"changelog.v1_6_8.ui_improvements.1" = "Mas malaki na ang mga imahe sa tablets, na ginagawang mas madaling tingnan ang mga lokasyon";
+"changelog.v1_6_8.ui_improvements.2" = "Na-fix ang isyu sa tablets kung saan masyadong malaki ang pagpapakita ng search results";
+"changelog.v1_6_8.ui_improvements.3" = "Nalinis at pinabuti ang in-app links";
+"changelog.v1_6_8.ui_improvements.4" = "Na-update ang About page na may mas malinaw at mas napapanahong impormasyon";
+"changelog.v1_6_8.technical.1" = "Na-fix ang mga menor na bug at gumawa ng pangkalahatang performance improvements";
+"changelog.v1_6_8.technical.2" = "Kapag tinatanggal ang app, maaari ka na ngayong mag-iwan ng feedback para makatulong sa paghubog ng mga future updates";
+"changelog.v1_6_8.removed.1" = "Tinanggal ang App Clip";
+
+// Changelog v1.6.7
+"changelog.v1_6_7.new_features.1" = "Idinagdag ang Google/account para makapag-sign in ka sa iyong mga account at i-save ang lahat ng iyong data sa iyong account";
+"changelog.v1_6_7.new_features.2" = "Bagong search page";
+"changelog.v1_6_7.ui_improvements.1" = "Tinanggal ang header ng map page";
+"changelog.v1_6_7.ui_improvements.2" = "Ang bottom navigation bar ay ipinapakita na sa lahat ng pages maliban sa POPOS overlays";
+"changelog.v1_6_7.bug_fixes.1" = "Mga menor na bug at pag-aayos";
+
+// Changelog v1.6.6
+"changelog.v1_6_6.new_features.1" = "Idinagdag ang bagong switch para pumili kung paano bubuksan ang iyong mga link sa loob ng app";
+"changelog.v1_6_6.ui_improvements.1" = "Na-update ang UI ng Home page";
+"changelog.v1_6_6.ui_improvements.2" = "Na-update ang UI ng settings page";
+"changelog.v1_6_6.bug_fixes.1" = "Mga menor na bug at pag-aayos";
+
+// Changelog v1.6.5
+"changelog.v1_6_5.technical.1" = "Idinagdag ang suporta para sa iOS 26";
+"changelog.v1_6_5.bug_fixes.1" = "Naayos ang maraming menor na bug at pagpapabuti";
+
+// Changelog v1.6.4
+"changelog.v1_6_4.new_features.1" = "Available na sa iyong Apple Watch!";
+"changelog.v1_6_4.technical.1" = "Binago sa native build sa iOS";
+"changelog.v1_6_4.bug_fixes.1" = "Naayos ang maraming menor na bug at pagpapabuti";
+"changelog.v1_6_4.bug_fixes.2" = "Naayos ang problema kung saan hindi mahanap ng mga user ang kanilang kasalukuyang lokasyon sa map";
+
+// Changelog v1.6.3
+"changelog.v1_6_3.bug_fixes.1" = "Mga menor na pag-aayos at pagpapabuti";
+
+// Changelog v1.6.2
+"changelog.v1_6_2.new_features.1" = "Idinagdag ang close button \"X\" sa recommended permissions overlay sa panahon ng onboarding, kasama ang haptic feedback";
+"changelog.v1_6_2.ui_improvements.1" = "Na-update ang onboarding text sa: \"Maligayang pagdating sa mga pampublikong bukas na espasyo na pagmamay-ari ng pribado ng San Francisco.\"";
+"changelog.v1_6_2.ui_improvements.2" = "Na-update ang iOS 26 icons";
+"changelog.v1_6_2.ui_improvements.3" = "Na-update ang UI ng home page";
+"changelog.v1_6_2.ui_improvements.4" = "Na-update ang Visited Places overlay";
+"changelog.v1_6_2.bug_fixes.1" = "Naayos ang maling impormasyon na ipinapakita sa panahon ng onboarding";
+"changelog.v1_6_2.bug_fixes.2" = "Nabawasan ang labis na padding sa Map page";
+"changelog.v1_6_2.removed.1" = "Tinanggal ang Quick Access";
+
+// Changelog v1.6.1
+"changelog.v1_6_1.bug_fixes.1" = "Naayos ang problema kung saan, kapag minarkahan mo ang isang lugar bilang nabisita, hindi ito na-save";
+
+// Changelog v1.6
+"changelog.v1_6.new_features.1" = "Idinagdag ang legal links sa profile page";
+"changelog.v1_6.new_features.2" = "Idinagdag ang weather integration";
+"changelog.v1_6.new_features.3" = "Idinagdag ang loading messages";
+"changelog.v1_6.new_features.4" = "Idinagdag ang pull to refresh";
+"changelog.v1_6.new_features.5" = "Idinagdag ang copy to clipboard";
+"changelog.v1_6.new_features.6" = "Idinagdag ang FAQ";
+"changelog.v1_6.new_features.7" = "Idinagdag ang suporta para sa iOS 26";
+"changelog.v1_6.new_features.8" = "Idinagdag ang suporta para sa Android 16";
+"changelog.v1_6.new_features.9" = "Idinagdag ang interactive map sa POPOS details modal";
+"changelog.v1_6.new_features.10" = "Idinagdag ang surprise button";
+"changelog.v1_6.new_features.11" = "Idinagdag ang Visited Places";
+"changelog.v1_6.ui_improvements.1" = "Na-update ang POPOS Details UI";
+"changelog.v1_6.ui_improvements.2" = "Na-update ang ilang links";
+"changelog.v1_6.ui_improvements.3" = "Na-update ang edge to edge";
+"changelog.v1_6.ui_improvements.4" = "Na-update ang map";
+"changelog.v1_6.ui_improvements.5" = "Na-update ang icons";
+"changelog.v1_6.ui_improvements.6" = "Na-update ang home page UI";
+"changelog.v1_6.ui_improvements.7" = "Na-update ang share";
+"changelog.v1_6.bug_fixes.1" = "Naayos ang problema sa \"Rate Us\"";
+"changelog.v1_6.bug_fixes.2" = "Naayos ang problema sa search bar";
+"changelog.v1_6.removed.1" = "Tinanggal ang \"Recent Searches\"";
+"changelog.v1_6.removed.2" = "Tinanggal ang Favorites Search Bar";
+"changelog.v1_6.removed.3" = "Tinanggal ang username na idinagdag sa loading screen";
+
+// Changelog v1.5
+"changelog.v1_5.new_features.1" = "Ang POPOS cards ay nagpapakita na ngayon ng distansya";
+"changelog.v1_5.new_features.2" = "Reset data functionality";
+"changelog.v1_5.new_features.3" = "Developer mode";
+"changelog.v1_5.new_features.4" = "Username na idinagdag sa loading screen";
+"changelog.v1_5.new_features.5" = "Pinabuting themes";
+"changelog.v1_5.new_features.6" = "Na-update ang notifications";
+"changelog.v1_5.ui_improvements.1" = "Na-update ang profile page";
+"changelog.v1_5.ui_improvements.2" = "Na-update ang settings page UI";
+"changelog.v1_5.ui_improvements.3" = "Na-update ang filters";
+"changelog.v1_5.bug_fixes.1" = "Naayos ang welcome message sa home page na naglo-load sa bawat oras";
+"changelog.v1_5.removed.1" = "543 Howard (Ang office building ay para sa lease at hindi na bukas)";
+
+// Changelog v1.4
+"changelog.v1_4.new_features.1" = "Idinagdag ang kumpletong suporta para sa push notifications";
+"changelog.v1_4.new_features.2" = "Idinagdag ang kapaki-pakinabang na etiquette reminders para sa mga bisita ng POPOS";
+"changelog.v1_4.new_features.3" = "Pinabuti ang responsiveness at performance ng app";
+"changelog.v1_4.ui_improvements.1" = "Na-update ang logo";
+"changelog.v1_4.ui_improvements.2" = "Na-update ang user interface at disenyo";
+"changelog.v1_4.ui_improvements.3" = "Na-update ang spacing at organisasyon sa buong app";
+"changelog.v1_4.technical.1" = "Na-integrate ang expo-notifications";
+"changelog.v1_4.technical.2" = "Pinabuti ang loading times ng app";
+"changelog.v1_4.bug_fixes.1" = "Naayos ang map crashes sa Android devices";
+"changelog.v1_4.bug_fixes.2" = "Naresolba ang maraming platform-specific na problema";
+
+// Changelog v1.3
+"changelog.v1_3.new_features.1" = "Ganap na na-redesign ang onboarding na may minimal white background, typewriter effect, at smooth animations";
+"changelog.v1_3.new_features.2" = "Idinagdag ang location permission request na may automatic activation";
+"changelog.v1_3.new_features.3" = "Pinalitan ang mga dots ng elegant animated progress bar";
+"changelog.v1_3.new_features.4" = "Idinagdag ang confetti animation sa pagkumpleto ng onboarding";
+"changelog.v1_3.new_features.5" = "Idinagdag ang subtle haptic feedback para sa lahat ng button interactions sa panahon ng onboarding";
+"changelog.v1_3.ui_improvements.1" = "Pinabuti ang fade-in at slide-up animations ng mga buttons";
+"changelog.v1_3.ui_improvements.2" = "Idinagdag ang smart back/forward navigation";
+"changelog.v1_3.ui_improvements.3" = "Naayos ang padding at spacing issues sa profile page";
+"changelog.v1_3.ui_improvements.4" = "Pinabuti ang padding at margins sa favorites page";
+"changelog.v1_3.ui_improvements.5" = "Na-update ang app logo";
+"changelog.v1_3.ui_improvements.6" = "Idinagdag ang 4-screen onboarding flow na may location permission integration";
+"changelog.v1_3.ui_improvements.7" = "Na-update ang light/dark theme support sa buong onboarding";
+"changelog.v1_3.technical.1" = "Pinabuti ang animation performance na may tamang cleanup, reference management, at paggamit ng native controller";
+"changelog.v1_3.technical.2" = "Naayos ang hook usage patterns para maiwasan ang \"Rendered more hooks\" errors";
+"changelog.v1_3.technical.3" = "Idinagdag ang tamang cleanup para sa lahat ng animations, timeouts, at intervals para maiwasan ang memory leaks";
+"changelog.v1_3.technical.4" = "Na-implement ang smart screen tracking para maiwasan ang animation conflicts sa panahon ng navigation";
+"changelog.v1_3.bug_fixes.1" = "Naayos ang faulty behavior sa mabilis na pag-navigate sa pagitan ng onboarding screens";
+"changelog.v1_3.bug_fixes.2" = "Naresolba ang mga problema sa buttons na lumilitaw sa maling screens o nagpapakita ng duplicate options";
+"changelog.v1_3.bug_fixes.3" = "Naayos ang animation cleanup na nagdudulot ng performance issues at visual defects";
+"changelog.v1_3.bug_fixes.4" = "Naresolba ang Android at iOS-specific na problema";
+
+// Changelog v1.2
+"changelog.v1_2.new_features.1" = "Idinagdag ang Lottie animations sa onboarding";
+"changelog.v1_2.new_features.2" = "Idinagdag ang button para i-reset ang onboarding experience";
+"changelog.v1_2.new_features.3" = "Idinagdag ang suporta para sa tablets";
+"changelog.v1_2.ui_improvements.1" = "Inilipat ang \"Report Problem\" sa \"Contribute to SF POPOS\" section";
+"changelog.v1_2.ui_improvements.2" = "Idinagdag ang dedicated \"Tutorial & Onboarding\" section";
+"changelog.v1_2.ui_improvements.3" = "Tinanggal ang Quick Actions";
+"changelog.v1_2.ui_improvements.4" = "Naayos ang transitions";
+"changelog.v1_2.technical.1" = "Na-integrate ang maraming Lottie animations";
+"changelog.v1_2.technical.2" = "Na-update ang profile sections na may mas mahusay na grouping";
+"changelog.v1_2.technical.3" = "Na-update ang onboarding na may relevant animations";
+"changelog.v1_2.bug_fixes.1" = "Naayos ang map animation na hindi umaangkop nang tama sa circular container";
+"changelog.v1_2.bug_fixes.2" = "Naresolba ang design issues sa profile page at pinabuti ang user flow";
+"changelog.v1_2.bug_fixes.3" = "Naayos ang duplicate text issues (\"Bukas Bukas\", \"Sarado Sarado\") at pinabuti ang accuracy ng hours status";
+"changelog.v1_2.bug_fixes.4" = "Idinagdag ang tamang display ng \"Unknown\" status para sa mga lugar na may hindi malinaw o hindi available na hours information";
+
+// Changelog v1.1.0
+"changelog.v1_1_0.new_features.1" = "Idinagdag ang bagong onboarding screen na nagha-highlight na ang app ay ganap na libre";
+"changelog.v1_1_0.new_features.2" = "Idinagdag ang bagong section sa profile para magsumite ng bagong POPOS locations sa pamamagitan ng Google Forms";
+"changelog.v1_1_0.ui_improvements.1" = "Na-update ang filtering system na may 5 pangunahing feature";
+"changelog.v1_1_0.ui_improvements.2" = "Tinanggal ang \"App Summary\" section mula sa profile page";
+"changelog.v1_1_0.ui_improvements.3" = "Tinanggal ang glow effect ng search bar sa favorites page";
+"changelog.v1_1_0.ui_improvements.4" = "Tinanggal ang checkmark icons ng amenities sa POPOS details overlays";
+"changelog.v1_1_0.ui_improvements.5" = "Naayos ang text cutoff issue para sa \"Miyerkules\" sa POPOS hours overlays";
+"changelog.v1_1_0.technical.1" = "Naresolba ang missing icon assignments at type exports para mapabuti ang reliability";
+"changelog.v1_1_0.technical.2" = "Tinanggal ang invalid onError prop at pinabuti ang map error handling";
+"changelog.v1_1_0.technical.3" = "Na-update ang \"Report a Problem\" functionality para buksan sa web view sa loob ng app sa halip na external browser";
+"changelog.v1_1_0.technical.4" = "Idinagdag ang \"Reset Tutorial\" functionality para ma-reset nang tama ang onboarding state";
+"changelog.v1_1_0.technical.5" = "Tinanggal ang duplicate filters";
+"changelog.v1_1_0.technical.6" = "Tinanggal ang beta badge, welcome popups, at \"thanks to our beta testers\" messages";
+"changelog.v1_1_0.bug_fixes.1" = "Naayos ang lahat ng TypeScript compilation errors";
+"changelog.v1_1_0.bug_fixes.2" = "Naayos ang text na pinuputol sa weekly hours display";
+"changelog.v1_1_0.bug_fixes.3" = "Naayos ang problema kung saan ang bottom navigation bar ay hindi na-update kapag nagbabago ng themes";
+
+// Changelog v1.0.0
+"changelog.v1_0_0.new_features.1" = "Tuklasin ang mga POPOS locations ng San Francisco";
+"changelog.v1_0_0.new_features.2" = "Interactive map na may location details";
+"changelog.v1_0_0.new_features.3" = "Favorites system para i-save ang paboritong locations";
+"changelog.v1_0_0.new_features.4" = "Search at filtering capabilities";
+"changelog.v1_0_0.new_features.5" = "Dark/Light theme support";
+
+// Feedback Form
+"feedback.title" = "Feedback Form ng SF POPOS";
+"feedback.header.title" = "Paalam, ikinalulungkot naming makita kang umaalis";
+"feedback.header.message" = "Ang iyong feedback ay tumutulong na mapabuti ang SF POPOS para sa lahat. Isang minuto lang ito.";
+"feedback.deletion_reasons.title" = "Bakit mo tinatanggal ang SF POPOS?";
+"feedback.deletion_reasons.footer" = "Piliin ang lahat na naaangkop.";
+"feedback.deletion_reason.not_used_enough" = "Hindi ko gaanong nagamit ang app";
+"feedback.deletion_reason.confusing" = "Nakakalito gamitin ang app";
+"feedback.deletion_reason.could_not_find_popos" = "Hindi ako makahanap ng kapaki-pakinabang na POPOS";
+"feedback.deletion_reason.bugs" = "May mga bug o performance issues ang app";
+"feedback.deletion_reason.missing_features" = "Kulang ang mga feature na gusto ko";
+"feedback.deletion_reason.just_trying" = "Sinubukan ko lang";
+"feedback.deletion_reason.other" = "Iba pa";
+"feedback.features_used.title" = "Aling mga feature ang pinakamadalas mong gamitin?";
+"feedback.features_used.footer" = "Opsyonal.";
+"feedback.feature.map_view" = "Map view";
+"feedback.feature.list_view" = "List view";
+"feedback.feature.filters" = "Mga filter";
+"feedback.feature.favorites" = "Mga paborito";
+"feedback.feature.open_now" = "Open now toggle";
+"feedback.feature.none" = "Wala";
+"feedback.what_could_be_better.title" = "Ano ang puwede naming pagbutihin?";
+"feedback.what_could_be_better.footer" = "Maikling sagot o talata.";
+"feedback.feature_to_come_back.title" = "May isang feature ba na magpapabalik sa iyo?";
+"feedback.feature_to_come_back.placeholder" = "Ilagay ang feature...";
+"feedback.feature_to_come_back.footer" = "Maikling sagot.";
+"feedback.satisfaction.title" = "Gaano ka nasisiyahan sa SF POPOS sa kabuuan?";
+"feedback.satisfaction.very_dissatisfied" = "Napaka-hindi nasisiyahan";
+"feedback.satisfaction.very_satisfied" = "Napaka-nasisiyahan";
+"feedback.contact.section_title" = "Maaari ba naming kontakin ka para sa karagdagang feedback?";
+"feedback.contact.title" = "Oo, maaari ninyo akong kontakin";
+"feedback.contact.email_placeholder" = "Email address";
+"feedback.contact.footer" = "Opsyonal.";
+"feedback.submit" = "Isumite";
+"feedback.success.title" = "Salamat!";
+"feedback.success.message" = "Naisumite na ang iyong feedback. Pinasasalamatan ka namin sa oras na inilaan mo para tulungan kaming mapabuti ang SF POPOS.";
+"feedback.error.title" = "Error";
+"feedback.list.title" = "Feedback";
+"feedback.list.empty" = "Wala pang naisumiteng feedback";
+"feedback.list.error" = "Hindi na-load ang feedback";
+"feedback.list.no_results" = "Walang resulta";
+"feedback.list.no_email" = "Walang email na ibinigay";
+"feedback.list.search.placeholder" = "Maghanap ayon sa email";
+"feedback.list.open_email_confirm" = "Sigurado ka bang gusto mong buksan ito sa email app?";
+"feedback.list.open_email" = "Buksan sa Mail";
+"feedback.list.filter_by_email" = "I-filter ayon sa email";
+"feedback.list.filter_all" = "Lahat ng email";
+"feedback.list.sort.title" = "Ayos ng pag-uuri";
+"feedback.list.sort.newest" = "Pinakabago muna";
+"feedback.list.sort.oldest" = "Pinakaluma muna";
+"feedback.list.deletion_reasons" = "Mga dahilan ng pagtanggal:";
+"feedback.list.features_used" = "Mga ginamit na feature:";
+"feedback.list.what_could_be_better" = "Ano ang puwedeng pagbutihin:";
+"feedback.list.feature_to_come_back" = "Feature na magpapabalik:";
+"feedback.detail.title" = "Detalye ng feedback";
+"feedback.detail.submitted" = "Naisumite";
+"feedback.detail.user_account" = "User account";
+"feedback.detail.feedback" = "Feedback";
+"feedback.detail.not_signed_in" = "Hindi naka-sign in ang user nang magsumite ng feedback";
+"feedback.detail.no_account" = "Walang available na impormasyon ng account";
+"feedback.detail.no_contact_email" = "Walang contact email na ibinigay";
+"button.retry" = "Subukan ulit";
+"settings.developer.title" = "Developer";
+"settings.developer.feedback" = "Tingnan ang feedback";
+"settings.developer.footer" = "Tingnan at pamahalaan ang mga feedback submission ng user.";
+
+"auth.welcome_back" = "Welcome back";
+"auth.your_email" = "Your Email";
+"auth.continue" = "Continue";
+"auth.log_in" = "Log in";
+"auth.login_with_google" = "Log in with Google";
+"auth.login_with_apple" = "Log in with Apple";
+"auth.sign_up_with_apple" = "Sign up with Apple";

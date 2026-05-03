@@ -1,0 +1,833 @@
+//
+//  AuthManager.swift
+//  SF POPOS
+//
+//  Created for Firebase Authentication
+//
+
+import Foundation
+import FirebaseCore
+import FirebaseAuth
+import FirebaseFirestore
+import FirebaseStorage
+import UIKit
+import AuthenticationServices
+import GoogleSignIn
+
+/// Successful Firebase sign-in from Google or Apple (includes whether the Firebase account was just created).
+struct AuthSignInSuccess {
+    let user: User
+    let isNewUser: Bool
+}
+
+struct UserProfile {
+    let uid: String
+    let email: String
+    let name: String?
+    let profilePictureURL: String?
+    /// Linked auth providers as display labels (e.g. Apple, Google), from Firebase Auth and/or Firestore.
+    let signUpMethods: [String]
+    let createdAt: Date?
+    /// Synced from Firestore `users/{uid}.role` (informational).
+    let role: String?
+}
+
+class AuthManager: ObservableObject {
+    static let shared = AuthManager()
+    
+    /// Matches Firestore rules: feedback admin tools for this Google account only.
+    private static let adminEmail = "samuelerzhansnow@gmail.com"
+    var isAdmin: Bool {
+        user?.email?.lowercased() == Self.adminEmail.lowercased()
+    }
+    
+    @Published var user: User?
+    @Published var userProfile: UserProfile?
+    @Published var isAuthenticated = false
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    
+    private let db = Firestore.firestore()
+    private let storage = Storage.storage()
+
+    /// Strong reference while Sign in with Apple UI is active.
+    private var appleSignInCoordinator: AppleSignInCoordinator?
+    
+    private init() {
+        // Listen for authentication state changes
+        _ = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+            DispatchQueue.main.async {
+                self?.user = user
+                self?.isAuthenticated = user != nil
+                if user != nil {
+                    self?.fetchUserProfile()
+                    // Sync favorites and visited when user logs in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        FavoritesSyncManager.shared.loadFavoritesFromFirestore()
+                        FavoritesSyncManager.shared.loadVisitedFromFirestore()
+                    }
+                } else {
+                    self?.userProfile = nil
+                }
+                // Notify of auth state change
+                NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+            }
+        }
+        
+        // Set initial state
+        self.user = Auth.auth().currentUser
+        self.isAuthenticated = user != nil
+        if user != nil {
+            fetchUserProfile()
+        }
+    }
+    
+    // MARK: - Sign Out
+    func signOut() {
+        do {
+            // Sync favorites and visited before signing out
+            if isAuthenticated {
+                FavoritesSyncManager.shared.syncFavoritesToFirestore()
+                FavoritesSyncManager.shared.syncVisitedToFirestore()
+            }
+            try Auth.auth().signOut()
+            user = nil
+            isAuthenticated = false
+            userProfile = nil
+            errorMessage = nil
+            NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    // MARK: - Sign-in providers (Firebase Auth)
+    private static func signUpMethodLabels(from user: User) -> [String] {
+        var labels: [String] = []
+        for info in user.providerData {
+            let providerID = info.providerID
+            if providerID == "firebase" { continue }
+            let label: String
+            switch providerID {
+            case "google.com":
+                label = "Google"
+            case "apple.com":
+                label = "Apple"
+            case "password":
+                label = "Email"
+            default:
+                label = providerID
+                    .replacingOccurrences(of: ".com", with: "")
+                    .capitalized
+            }
+            if !labels.contains(label) {
+                labels.append(label)
+            }
+        }
+        return labels.sorted()
+    }
+
+    /// Reads `signUpMethods` array or legacy `signUpMethod` string from Firestore user doc data.
+    static func signUpMethodsFromFirestore(_ data: [String: Any]?) -> [String] {
+        guard let data else { return [] }
+        if let arr = data["signUpMethods"] as? [String], !arr.isEmpty {
+            return arr
+        }
+        if let s = data["signUpMethod"] as? String, !s.isEmpty {
+            return s.split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+        }
+        return []
+    }
+
+    private func resolvedSignUpMethods(for user: User, firestoreData: [String: Any]?) -> [String] {
+        let fromAuth = Self.signUpMethodLabels(from: user)
+        if !fromAuth.isEmpty { return fromAuth }
+        let fromDoc = Self.signUpMethodsFromFirestore(firestoreData)
+        if !fromDoc.isEmpty { return fromDoc }
+        return ["Google"]
+    }
+
+    /// Keeps Firestore `signUpMethods` / `signUpMethod` in sync with linked Firebase Auth providers.
+    func syncSignUpMethodsToFirestore(user: User) {
+        let labels = Self.signUpMethodLabels(from: user)
+        guard !labels.isEmpty else { return }
+
+        db.collection("users").document(user.uid).getDocument { [weak self] document, _ in
+            guard let self, let document, document.exists else { return }
+            let data = document.data() ?? [:]
+            var updates: [String: Any] = [
+                "signUpMethods": labels,
+                "signUpMethod": labels.joined(separator: ", ")
+            ]
+            if data["profilePictureURL"] == nil, let photoURL = user.photoURL?.absoluteString {
+                updates["profilePictureURL"] = photoURL
+            }
+            self.db.collection("users").document(user.uid).updateData(updates) { error in
+                if let error = error {
+                    print("Error syncing sign-up methods: \(error.localizedDescription)")
+                } else {
+                    self.fetchUserProfile()
+                }
+            }
+        }
+    }
+
+    // MARK: - Create User Document
+    func createUserDocument(user: User, name: String?) {
+        let labels = Self.signUpMethodLabels(from: user)
+        let defaultMethod = labels.isEmpty ? "Email" : labels.joined(separator: ", ")
+        let methodsArray = labels.isEmpty ? ["Email"] : labels
+
+        var userData: [String: Any] = [
+            "uid": user.uid,
+            "email": user.email ?? "",
+            "createdAt": Timestamp(date: Date()),
+            "lastLogin": Timestamp(date: Date()),
+            "signUpMethod": defaultMethod,
+            "signUpMethods": methodsArray,
+            "role": "user"
+        ]
+        
+        if let name = name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
+            userData["name"] = name.trimmingCharacters(in: .whitespaces)
+        }
+        
+        // Use Google profile picture from Firebase Auth when available
+        if let photoURL = user.photoURL?.absoluteString {
+            userData["profilePictureURL"] = photoURL
+        }
+        
+        db.collection("users").document(user.uid).setData(userData) { error in
+            if let error = error {
+                print("Error creating user document: \(error.localizedDescription)")
+                self.errorMessage = String(format: "auth.error.failed_create_profile".localized, error.localizedDescription)
+            } else {
+                print("User document created successfully")
+            }
+        }
+    }
+    
+    // MARK: - Fetch User Profile
+    func fetchUserProfile() {
+        guard let user = user else { return }
+        
+        db.collection("users").document(user.uid).getDocument { [weak self] document, error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("Error fetching user profile: \(error.localizedDescription)")
+                    let methods = self?.resolvedSignUpMethods(for: user, firestoreData: nil) ?? ["Google"]
+                    self?.userProfile = UserProfile(
+                        uid: user.uid,
+                        email: user.email ?? "",
+                        name: nil,
+                        profilePictureURL: nil,
+                        signUpMethods: methods,
+                        createdAt: nil,
+                        role: nil
+                    )
+                    return
+                }
+                
+                if let document = document, document.exists {
+                    let data = document.data() ?? [:]
+                    let name = data["name"] as? String
+                    let profilePictureURL = data["profilePictureURL"] as? String
+                    let methods = self?.resolvedSignUpMethods(for: user, firestoreData: data) ?? ["Google"]
+                    let createdAt = (data["createdAt"] as? Timestamp)?.dateValue()
+                    let role = data["role"] as? String
+                    
+                    self?.userProfile = UserProfile(
+                        uid: user.uid,
+                        email: user.email ?? "",
+                        name: name,
+                        profilePictureURL: profilePictureURL,
+                        signUpMethods: methods,
+                        createdAt: createdAt,
+                        role: role
+                    )
+                } else {
+                    let methods = self?.resolvedSignUpMethods(for: user, firestoreData: nil) ?? ["Google"]
+                    self?.userProfile = UserProfile(
+                        uid: user.uid,
+                        email: user.email ?? "",
+                        name: nil,
+                        profilePictureURL: nil,
+                        signUpMethods: methods,
+                        createdAt: nil,
+                        role: nil
+                    )
+                }
+            }
+        }
+    }
+    
+    // MARK: - Update Name
+    func updateName(_ name: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        guard let user = user else {
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized])
+            completion(.failure(error))
+            return
+        }
+        
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
+        let updateData: [String: Any] = ["name": trimmedName.isEmpty ? NSNull() : trimmedName]
+        
+        print("🔄 Updating name to Firestore: '\(trimmedName)' for user: \(user.uid)")
+        db.collection("users").document(user.uid).updateData(updateData) { [weak self] error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    print("❌ Error updating name: \(error.localizedDescription)")
+                    print("❌ Error code: \((error as NSError).code)")
+                    print("❌ Error domain: \((error as NSError).domain)")
+                    self?.errorMessage = String(format: "auth.error.failed_update_name".localized, error.localizedDescription)
+                    completion(.failure(error))
+                } else {
+                    print("✅ Name updated successfully in Firestore")
+                    // Update local profile immediately
+                    if let profile = self?.userProfile {
+                        self?.userProfile = UserProfile(
+                            uid: profile.uid,
+                            email: profile.email,
+                            name: trimmedName.isEmpty ? nil : trimmedName,
+                            profilePictureURL: profile.profilePictureURL,
+                            signUpMethods: profile.signUpMethods,
+                            createdAt: profile.createdAt,
+                            role: profile.role
+                        )
+                        print("✅ Local profile updated: name = '\(self?.userProfile?.name ?? "nil")'")
+                    }
+                    // Also fetch from Firestore to ensure consistency
+                    self?.fetchUserProfile()
+                    completion(.success(()))
+                }
+            }
+        }
+    }
+    
+    // MARK: - Email / password
+
+    func signInWithEmailPassword(email: String, password: String, completion: @escaping (Result<AuthSignInSuccess, Error>) -> Void) {
+        isLoading = true
+        errorMessage = nil
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        Auth.auth().signIn(withEmail: trimmedEmail, password: password) { [weak self] authResult, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isLoading = false
+                if let error = error {
+                    self.errorMessage = self.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                guard let firebaseUser = authResult?.user else {
+                    let err = NSError(
+                        domain: "AuthManager",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_sign_in".localized]
+                    )
+                    self.errorMessage = err.localizedDescription
+                    completion(.failure(err))
+                    return
+                }
+
+                self.user = firebaseUser
+                self.isAuthenticated = true
+
+                self.db.collection("users").document(firebaseUser.uid).getDocument { snap, _ in
+                    DispatchQueue.main.async {
+                        if snap?.exists == true {
+                            self.syncSignUpMethodsToFirestore(user: firebaseUser)
+                            self.updateLastLogin()
+                        } else {
+                            self.createUserDocument(user: firebaseUser, name: firebaseUser.displayName)
+                        }
+                        self.fetchUserProfile()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            FavoritesSyncManager.shared.loadFavoritesFromFirestore()
+                            FavoritesSyncManager.shared.loadVisitedFromFirestore()
+                        }
+                        NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+                        completion(.success(AuthSignInSuccess(user: firebaseUser, isNewUser: false)))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Creates the Firebase Auth user, sets display name, and creates the Firestore profile (with `name`).
+    func registerWithEmail(displayName: String, email: String, password: String, completion: @escaping (Result<AuthSignInSuccess, Error>) -> Void) {
+        isLoading = true
+        errorMessage = nil
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        Auth.auth().createUser(withEmail: trimmedEmail, password: password) { [weak self] authResult, error in
+            guard let self else { return }
+            DispatchQueue.main.async {
+                if let error = error {
+                    self.isLoading = false
+                    self.errorMessage = self.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                guard let firebaseUser = authResult?.user else {
+                    self.isLoading = false
+                    let err = NSError(
+                        domain: "AuthManager",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_create_user".localized]
+                    )
+                    self.errorMessage = err.localizedDescription
+                    completion(.failure(err))
+                    return
+                }
+
+                let isNewUser = authResult?.additionalUserInfo?.isNewUser ?? true
+                let change = firebaseUser.createProfileChangeRequest()
+                change.displayName = trimmedName.isEmpty ? nil : trimmedName
+                change.commitChanges { commitError in
+                    DispatchQueue.main.async {
+                        self.isLoading = false
+                        if let commitError = commitError {
+                            self.errorMessage = self.localizeAuthError(commitError) ?? commitError.localizedDescription
+                            completion(.failure(commitError))
+                            return
+                        }
+
+                        self.createUserDocument(user: firebaseUser, name: trimmedName.isEmpty ? nil : trimmedName)
+                        self.user = firebaseUser
+                        self.isAuthenticated = true
+                        self.fetchUserProfile()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            FavoritesSyncManager.shared.loadFavoritesFromFirestore()
+                            FavoritesSyncManager.shared.loadVisitedFromFirestore()
+                        }
+                        NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+                        completion(.success(AuthSignInSuccess(user: firebaseUser, isNewUser: isNewUser)))
+                    }
+                }
+            }
+        }
+    }
+
+    func sendPasswordReset(email: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        errorMessage = nil
+        let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            let err = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.invalid_email".localized]
+            )
+            errorMessage = err.localizedDescription
+            completion(.failure(err))
+            return
+        }
+
+        Auth.auth().sendPasswordReset(withEmail: trimmed) { [weak self] error in
+            DispatchQueue.main.async {
+                if let error = error {
+                    self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                } else {
+                    completion(.success(()))
+                }
+            }
+        }
+    }
+
+    // MARK: - Sign In with Google
+    func signInWithGoogle(presentingViewController: UIViewController, completion: @escaping (Result<AuthSignInSuccess, Error>) -> Void) {
+        isLoading = true
+        errorMessage = nil
+        
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.no_client_id".localized])
+            errorMessage = error.localizedDescription
+            isLoading = false
+            completion(.failure(error))
+            return
+        }
+        
+        let config = GIDConfiguration(clientID: clientID)
+        GIDSignIn.sharedInstance.configuration = config
+        
+        GIDSignIn.sharedInstance.signIn(withPresenting: presentingViewController) { [weak self] result, error in
+            DispatchQueue.main.async {
+                self?.isLoading = false
+                
+                if let error = error {
+                    // Check if user cancelled the sign-in flow
+                    let nsError = error as NSError
+                    // Google Sign-In cancellation error code is -5 (kGIDSignInErrorCodeCanceled)
+                    // Check both possible error domains
+                    if (nsError.domain == "com.google.GIDSignIn" || nsError.domain.contains("GIDSignIn")) && nsError.code == -5 {
+                        // User cancelled - show cancellation message
+                        self?.errorMessage = "auth.error.sign_in_cancelled".localized
+                        self?.isLoading = false
+                        completion(.failure(error))
+                        return
+                    }
+                    // For other errors, try to localize common Firebase/Google errors
+                    if let localizedError = self?.localizeAuthError(error) {
+                        self?.errorMessage = localizedError
+                    } else {
+                        // Use Firebase's localized error description if available
+                        self?.errorMessage = error.localizedDescription
+                    }
+                    completion(.failure(error))
+                    return
+                }
+                
+                guard let user = result?.user,
+                      let idToken = user.idToken?.tokenString else {
+                    let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_token".localized])
+                    self?.errorMessage = error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                
+                let credential = GoogleAuthProvider.credential(withIDToken: idToken,
+                                                             accessToken: user.accessToken.tokenString)
+                
+                // Sign in to Firebase with Google credential
+                Auth.auth().signIn(with: credential) { [weak self] authResult, error in
+                    DispatchQueue.main.async {
+                if let error = error {
+                    self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                
+                guard let firebaseUser = authResult?.user else {
+                    let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_sign_in_google".localized])
+                    self?.errorMessage = error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                        
+                        // Check if this is a new user (first time signing in)
+                        let isNewUser = authResult?.additionalUserInfo?.isNewUser ?? false
+                        
+                        if isNewUser {
+                            // Create user document for new users (sign-up method will be "Google" from getSignUpMethod)
+                            let name = firebaseUser.displayName
+                            self?.createUserDocument(user: firebaseUser, name: name)
+                        } else {
+                            self?.syncSignUpMethodsToFirestore(user: firebaseUser)
+                        }
+                        
+                        self?.user = firebaseUser
+                        self?.isAuthenticated = true
+                        self?.fetchUserProfile()
+                        // Sync favorites and visited when user signs in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            FavoritesSyncManager.shared.loadFavoritesFromFirestore()
+                            FavoritesSyncManager.shared.loadVisitedFromFirestore()
+                        }
+                        NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+                        completion(.success(AuthSignInSuccess(user: firebaseUser, isNewUser: isNewUser)))
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Sign In with Apple
+    func signInWithApple(presentingViewController: UIViewController, completion: @escaping (Result<AuthSignInSuccess, Error>) -> Void) {
+        isLoading = true
+        errorMessage = nil
+
+        let coordinator = AppleSignInCoordinator { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .failure(let error):
+                DispatchQueue.main.async {
+                    self.appleSignInCoordinator = nil
+                    self.isLoading = false
+                    if let localized = self.localizeAuthError(error) {
+                        self.errorMessage = localized
+                    } else {
+                        self.errorMessage = error.localizedDescription
+                    }
+                    completion(.failure(error))
+                }
+            case .success(let appleResult):
+                let credential = OAuthProvider.credential(
+                    providerID: .apple,
+                    idToken: appleResult.idToken,
+                    rawNonce: appleResult.rawNonce
+                )
+                Auth.auth().signIn(with: credential) { [weak self] authResult, error in
+                    DispatchQueue.main.async {
+                        self?.appleSignInCoordinator = nil
+                        self?.isLoading = false
+                        if let error = error {
+                            self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                            completion(.failure(error))
+                            return
+                        }
+                        guard let firebaseUser = authResult?.user else {
+                            let err = NSError(
+                                domain: "AuthManager",
+                                code: -1,
+                                userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_sign_in_apple".localized]
+                            )
+                            self?.errorMessage = err.localizedDescription
+                            completion(.failure(err))
+                            return
+                        }
+                        let isNewUser = authResult?.additionalUserInfo?.isNewUser ?? false
+                        let appleDisplayName = Self.formattedName(from: appleResult.fullName)
+                        if isNewUser {
+                            let name = appleDisplayName ?? firebaseUser.displayName
+                            self?.createUserDocument(user: firebaseUser, name: name)
+                        } else {
+                            self?.syncSignUpMethodsToFirestore(user: firebaseUser)
+                            if let appleDisplayName, !appleDisplayName.isEmpty {
+                                self?.backfillNameIfEmpty(user: firebaseUser, name: appleDisplayName)
+                            }
+                        }
+                        self?.user = firebaseUser
+                        self?.isAuthenticated = true
+                        self?.fetchUserProfile()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            FavoritesSyncManager.shared.loadFavoritesFromFirestore()
+                            FavoritesSyncManager.shared.loadVisitedFromFirestore()
+                        }
+                        NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+                        completion(.success(AuthSignInSuccess(user: firebaseUser, isNewUser: isNewUser)))
+                    }
+                }
+            }
+        }
+        appleSignInCoordinator = coordinator
+        coordinator.start(from: presentingViewController)
+    }
+
+    private static func formattedName(from components: PersonNameComponents?) -> String? {
+        guard let components else { return nil }
+        let formatter = PersonNameComponentsFormatter()
+        let s = formatter.string(from: components).trimmingCharacters(in: .whitespacesAndNewlines)
+        return s.isEmpty ? nil : s
+    }
+
+    /// Apple only sends full name on first sign-in; merge into Firestore if the profile has no name yet.
+    private func backfillNameIfEmpty(user: User, name: String) {
+        db.collection("users").document(user.uid).getDocument { [weak self] document, _ in
+            guard let self, let document, document.exists else { return }
+            let existing = document.data()?["name"] as? String
+            if existing != nil, !(existing?.isEmpty ?? true) { return }
+            self.db.collection("users").document(user.uid).updateData(["name": name]) { _ in
+                self.fetchUserProfile()
+            }
+        }
+    }
+
+    // MARK: - Update Last Login
+    func updateLastLogin() {
+        guard let user = user else { return }
+        
+        db.collection("users").document(user.uid).updateData([
+            "lastLogin": Timestamp(date: Date())
+        ]) { error in
+            if let error = error {
+                print("Error updating last login: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    // MARK: - Upload Profile Picture
+    func uploadProfilePicture(image: UIImage, completion: @escaping (Result<String, Error>) -> Void) {
+        guard let user = user else {
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "No user signed in"])
+            completion(.failure(error))
+            return
+        }
+        
+        guard let imageData = image.jpegData(compressionQuality: 0.5) else {
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_convert_image".localized])
+            completion(.failure(error))
+            return
+        }
+        
+        let imageRef = storage.reference().child("profilePictures/\(user.uid)")
+        
+        let metadata = StorageMetadata()
+        metadata.contentType = "image/jpeg"
+        
+        imageRef.putData(imageData, metadata: metadata) { [weak self] metadata, error in
+            if let error = error {
+                completion(.failure(error))
+                return
+            }
+            
+            imageRef.downloadURL { url, error in
+                if let error = error {
+                    completion(.failure(error))
+                    return
+                }
+                
+                guard let downloadURL = url?.absoluteString else {
+                    let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_url".localized])
+                    completion(.failure(error))
+                    return
+                }
+                
+                // Update Firestore with the profile picture URL
+                self?.db.collection("users").document(user.uid).updateData([
+                    "profilePictureURL": downloadURL
+                ]) { error in
+                    if let error = error {
+                        completion(.failure(error))
+                    } else {
+                        // Update local profile
+                        if let profile = self?.userProfile {
+                            self?.userProfile = UserProfile(
+                                uid: profile.uid,
+                                email: profile.email,
+                                name: profile.name,
+                                profilePictureURL: downloadURL,
+                                signUpMethods: profile.signUpMethods,
+                                createdAt: profile.createdAt,
+                                role: profile.role
+                            )
+                        }
+                        completion(.success(downloadURL))
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: - Localize Auth Errors
+    private func localizeAuthError(_ error: Error) -> String? {
+        let nsError = error as NSError
+        let errorCode = nsError.code
+        let errorDomain = nsError.domain
+        
+        // Handle Google Sign-In cancellation (error code -5)
+        if (errorDomain == "com.google.GIDSignIn" || errorDomain.contains("GIDSignIn")) && errorCode == -5 {
+            return "auth.error.sign_in_cancelled".localized
+        }
+
+        if errorDomain == "AppleSignIn", errorCode == ASAuthorizationError.Code.canceled.rawValue {
+            return "auth.error.sign_in_cancelled".localized
+        }
+        
+        // Handle Firebase Auth errors
+        if errorDomain == "FIRAuthErrorDomain" || errorDomain.contains("AuthError") {
+            switch errorCode {
+            case 17020: // ERROR_USER_DISABLED
+                return "auth.error.user_disabled".localized
+            case 17007: // ERROR_EMAIL_ALREADY_IN_USE
+                return "auth.error.email_in_use".localized
+            case 17008: // ERROR_INVALID_EMAIL
+                return "auth.error.invalid_email".localized
+            case 17009: // ERROR_WRONG_PASSWORD
+                return "auth.error.wrong_password".localized
+            case 17011: // ERROR_USER_NOT_FOUND
+                return "auth.error.user_not_found".localized
+            case 17014: // ERROR_REQUIRES_RECENT_LOGIN
+                return "auth.error.requires_recent_login".localized
+            case 17026: // ERROR_WEAK_PASSWORD
+                return "auth.error.weak_password".localized
+            case 17005: // ERROR_INVALID_EMAIL
+                return "auth.error.invalid_email".localized
+            case 17010: // ERROR_NETWORK_ERROR
+                return "auth.error.network_error".localized
+            default:
+                // Try to use Firebase's localized description, which should already be localized
+                return nil // Use default localizedDescription
+            }
+        }
+        
+        // For other errors, return nil to use the default localizedDescription
+        return nil
+    }
+    
+    // MARK: - Delete Profile Picture
+    func deleteProfilePicture(completion: @escaping (Result<Void, Error>) -> Void) {
+        guard let user = user else {
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized])
+            completion(.failure(error))
+            return
+        }
+        
+        let imageRef = storage.reference().child("profilePictures/\(user.uid)")
+        
+        imageRef.delete { [weak self] error in
+            if let error = error {
+                completion(.failure(error))
+                return
+            }
+            
+            // Update Firestore to remove profile picture URL
+            self?.db.collection("users").document(user.uid).updateData([
+                "profilePictureURL": FieldValue.delete()
+            ]) { error in
+                if let error = error {
+                    completion(.failure(error))
+                } else {
+                    // Update local profile
+                    if let profile = self?.userProfile {
+                        self?.userProfile = UserProfile(
+                            uid: profile.uid,
+                            email: profile.email,
+                            name: profile.name,
+                            profilePictureURL: nil,
+                            signUpMethods: profile.signUpMethods,
+                            createdAt: profile.createdAt,
+                            role: profile.role
+                        )
+                    }
+                    completion(.success(()))
+                }
+            }
+        }
+    }
+    
+    // MARK: - Delete Account
+    func deleteAccount(completion: @escaping (Result<Void, Error>) -> Void) {
+        guard let user = user else {
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized])
+            completion(.failure(error))
+            return
+        }
+        
+        isLoading = true
+        errorMessage = nil
+        
+        // Delete the user account
+        // The Firebase "Delete User Data" extension will automatically handle
+        // deleting user data from Firestore, Realtime Database, and Cloud Storage
+        user.delete { [weak self] error in
+            DispatchQueue.main.async {
+                self?.isLoading = false
+                
+                if let error = error {
+                    self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                
+                // Sign out from Google so the app is in a clean signed-out state
+                GIDSignIn.sharedInstance.signOut()
+                
+                // Clear local state
+                self?.user = nil
+                self?.isAuthenticated = false
+                self?.userProfile = nil
+                self?.errorMessage = nil
+                
+                // Notify of auth state change
+                NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+                
+                completion(.success(()))
+            }
+        }
+    }
+}

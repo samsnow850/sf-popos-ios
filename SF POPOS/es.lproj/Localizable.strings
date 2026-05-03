@@ -1,0 +1,857 @@
+/* 
+  Localizable.strings (Spanish)
+  SF POPOS
+  
+  Created for localization support.
+*/
+
+// Onboarding
+"onboarding.welcome" = "¡Bienvenido a los espacios privados de San Francisco!";
+"onboarding.what_are_popos" = "¿Qué son los POPOS?\n\nEspacios privados que están abiertos para que todos disfruten.";
+"onboarding.discover" = "Descubre parques ocultos, plazas y jardines en la azotea en San Francisco";
+"onboarding.notifications" = "¡Mantente actualizado con SF POPOS!\n\nNos gustaría enviarte notificaciones sobre nuevas actualizaciones y funciones.";
+"onboarding.notifications_privacy" = "¡No te enviaremos spam! Las notificaciones push solo son para informarte cuando hay una nueva actualización o algo importante.";
+"onboarding.location" = "Para ayudarte a encontrar POPOS cerca de ti…\n\nNecesitaremos acceso a tu ubicación.";
+"onboarding.location_privacy" = "No te rastreamos. Tu ubicación solo se usa para encontrar POPOS cercanos.";
+"onboarding.ready" = "¿Listo para explorar POPOS cerca de ti en 🌉 San Francisco?";
+"onboarding.enable_later" = "Siempre puedes habilitar la ubicación más tarde para encontrar POPOS cercanos.";
+"onboarding.login_prompt" = "Inicia sesión para guardar tus datos.";
+"onboarding.subtitle" = "Descubre las joyas públicas ocultas de San Francisco.";
+"onboarding.continue_google" = "Continuar con Google";
+"onboarding.continue_apple" = "Continuar con Apple";
+
+// Buttons
+"button.skip" = "Omitir";
+"button.next" = "Siguiente";
+"button.get_started" = "Comenzar";
+"button.continue" = "Continuar";
+"button.all_set" = "¡Todo Listo!";
+"button.go_to_settings" = "Ir a Configuración";
+"button.privacy_policy" = "Política de Privacidad";
+"button.terms_conditions" = "Términos y Condiciones";
+"button.enable" = "Habilitar";
+"button.not_now" = "Ahora No";
+"button.done" = "Hecho";
+"button.cancel" = "Cancelar";
+"button.restart" = "Reiniciar";
+"button.clear_all_filters" = "Limpiar Todos los Filtros";
+"button.directions" = "Direcciones";
+"button.view_details" = "Ver Detalles";
+
+// Homepage/List
+"home.empty_state.title" = "No pudimos encontrar ubicaciones con estos filtros";
+"home.empty_state.message" = "Intenta ajustar tus filtros para ver más resultados";
+"home.loading" = "Cargando...";
+"home.loading_images" = "Cargando imágenes...";
+"home.no_locations" = "No se encontraron ubicaciones con coordenadas";
+"home.missing_location.title" = "¿Falta alguna ubicación?";
+"home.missing_location.action" = "Háznoslo saber";
+
+// Filters
+"filter.title" = "Filtros y Ordenar";
+"filter.sort_by" = "Ordenar Por";
+"filter.area" = "Filtrar por Área";
+"filter.visited_status" = "Filtrar por Estado de Visita";
+"filter.availability" = "Disponibilidad";
+"filter.show_open_now" = "Mostrar solo abiertos ahora";
+"filter.location_permission_needed" = "Se necesita permiso de ubicación para ordenar por distancia";
+"filter.sort.distance" = "Distancia";
+"filter.sort.alphabetical" = "A a Z";
+"filter.sort.area" = "Área";
+"filter.area.all" = "Todas las Áreas";
+"filter.area.financial" = "Distrito Financiero";
+"filter.area.soma" = "SOMA";
+"filter.area.mission" = "Mission";
+"filter.area.embarcadero" = "Embarcadero";
+"filter.visited.all" = "Todos";
+"filter.visited.visited" = "Visitados";
+"filter.visited.unvisited" = "No Visitados";
+"filter.types" = "Tipos";
+"filter.amenities" = "Amenities";
+"filter.amenity.outdoor" = "Outdoor";
+"filter.amenity.indoor" = "Indoor";
+"filter.amenity.outdoor_wifi" = "Wi‑Fi";
+"filter.amenity.restrooms" = "Restrooms";
+"filter.amenity.food" = "Food";
+"filter.open_now_label" = "Abierto ahora";
+"filter.availability_label" = "Disponibilidad";
+
+// Location Detail
+"detail.about_space" = "Acerca de este espacio";
+"detail.amenities" = "Servicios";
+"detail.hours" = "Horarios";
+"detail.location" = "Ubicación";
+"detail.food" = "Comida";
+"detail.food_service" = "Servicio de Comida";
+"detail.restrooms" = "Baños";
+"detail.accessible" = "Accesible";
+"detail.rating_reviews" = "Valoraciones y reseñas";
+"detail.reviews_count" = "%d reseñas";
+
+// Favorites
+"favorites.title" = "Favoritos";
+"favorites.empty.title" = "Aún no hay favoritos";
+"favorites.empty.message" = "Comienza a explorar y toca el ícono de corazón para guardar tus POPOS favoritos";
+"favorites.filter.all" = "Todos";
+"favorites.filter.visited_only" = "Solo visitados";
+"favorites.filter.favorites_only" = "Solo no visitados";
+"favorites.filter.empty.title" = "Ningún favorito coincide con este filtro";
+"favorites.filter.empty.message" = "Prueba «Todos» para ver todos los favoritos, o marca lugares como visitados en su ficha.";
+
+// Settings
+"settings.title" = "Configuración";
+"settings.account" = "Cuenta";
+"settings.signed_in_as" = "Iniciado sesión como";
+"settings.sign_in_up" = "Iniciar Sesión / Registrarse";
+"settings.edit_account" = "Editar cuenta";
+"settings.theme" = "Tema";
+"settings.theme.light" = "Claro";
+"settings.theme.dark" = "Oscuro";
+"settings.theme.system" = "Sistema";
+"settings.language" = "Idioma";
+"settings.language.system" = "Sistema";
+"settings.language.english" = "Inglés";
+"settings.language.spanish" = "Español";
+"settings.language.chinese" = "Chino (Simplificado)";
+"settings.language.japanese" = "Japonés";
+"settings.language.filipino" = "Filipino";
+"settings.language.korean" = "Coreano";
+"settings.language.french" = "Francés";
+"settings.language.kazakh" = "Kazajo";
+"settings.language.cantonese" = "Cantonés";
+"settings.language.hebrew" = "Hebreo";
+"settings.language.german" = "Alemán";
+"settings.default_map" = "Mapa Predeterminado";
+"settings.accent_color" = "Color de Acento";
+"settings.accent_color.blue" = "Azul";
+"settings.accent_color.green" = "Verde";
+"settings.accent_color.red" = "Rojo";
+"settings.accent_color.purple" = "Morado";
+"settings.accent_color.orange" = "Naranja";
+"settings.accent_color.teal" = "Verde Azulado";
+"settings.accent_color.pink" = "Rosa";
+"settings.accent_color.indigo" = "Índigo";
+"settings.map.apple" = "Mapas de Apple";
+"settings.map.google" = "Mapas de Google";
+"settings.map.ask" = "Preguntar Cada Vez";
+
+// Map Selection
+"map.choose.title" = "Elegir Mapa";
+"map.choose.message" = "¿Qué aplicación de mapas te gustaría usar para navegación?";
+"settings.notifications" = "Notificaciones";
+"settings.preferences" = "Preferencias";
+"settings.about_app" = "Acerca de la App";
+"settings.about_popos" = "Acerca de POPOS";
+"settings.faq" = "Preguntas Frecuentes";
+"settings.changelog" = "Registro de Cambios";
+"settings.about_me" = "Acerca de Mí";
+"settings.links" = "Enlaces";
+"settings.legal" = "Legal";
+"settings.terms_of_use" = "Términos de uso";
+"settings.contact_us" = "Contáctanos";
+"settings.support_us" = "Apóyanos";
+"settings.rate_us" = "Califícanos";
+"settings.restart_tutorial" = "Reiniciar Tutorial";
+"settings.reset_data" = "Restablecer Datos";
+"settings.debug" = "Depuración";
+"settings.version_format" = "Versión %@";
+"settings.build_format" = "Compilación %@";
+
+// Alerts
+"alert.restart_tutorial.title" = "Reiniciar Tutorial";
+"alert.restart_tutorial.message" = "¿Estás seguro de que quieres reiniciar el tutorial? Tendrás que cerrar y volver a abrir la app para verlo.";
+"alert.factory_reset.title" = "Restablecimiento de Fábrica";
+"alert.factory_reset.message" = "Esto restablecerá completamente la app a los valores predeterminados de fábrica. Todos los datos se eliminarán permanentemente, incluyendo:\n• Tus favoritos\n• Tus preferencias\n• Configuración de tema\n• Todos los datos de la app\n\nEsta acción no se puede deshacer.";
+"alert.reset_complete.title" = "Restablecimiento Completo";
+"alert.reset_complete.message" = "Tienes que cerrar y volver a abrir la app para que los cambios surtan efecto.";
+"alert.notifications.enabled" = "¡Genial, las notificaciones ya están funcionando! Deberías ver una notificación de prueba.";
+"alert.notifications.disabled.title" = "Notificaciones Desactivadas";
+"alert.notifications.disabled" = "Las notificaciones se han desactivado. No recibirás recordatorios de POPOS.";
+"alert.notifications.disabled_title" = "Desactivaste las notificaciones.";
+
+// Notifications
+"notification.recommended_permissions" = "Permisos Recomendados";
+"notification.recommended_message" = "Para obtener la mejor experiencia con SF POPOS, recomendamos habilitar estos permisos:";
+"notification.all_enabled" = "✓ ¡Todos los permisos habilitados! ¡Bienvenido a SF POPOS!";
+"notification.skip_for_now" = "Omitir por Ahora";
+"notification.enabled" = "Habilitado";
+"notification.location.title" = "Acceso a Ubicación";
+"notification.location.description" = "Encuentra POPOS cerca de ti y obtén direcciones";
+"notification.location.enable_later" = "Siempre puedes habilitar la ubicación más tarde en la configuración de la app";
+"notification.notifications.title" = "Notificaciones";
+"notification.notifications.description" = "Recibe actualizaciones sobre nuevas funciones y POPOS";
+"notification.welcome.title" = "¡Bienvenido a SF POPOS!";
+"notification.welcome.body" = "Los POPOS son públicos, pero por favor sé respetuoso. Manténlos limpios y acogedores para todos. ¡Disfruta explorando!";
+"notification.welcome_back" = "¡Bienvenido de nuevo, %@!";
+"notification.welcome_new.title" = "¡Bienvenido, %@!";
+"notification.welcome_new.body" = "Bienvenido a la app de espacios públicos de propiedad privada de San Francisco, donde puedes encontrar todas las ubicaciones en San Francisco completamente gratis.";
+
+// About POPOS
+"about_popos.title" = "Acerca de POPOS";
+"about_popos.what_are" = "¿Qué son los POPOS?";
+"about_popos.what_are_description" = "POPOS significa Espacios Públicos Abiertos de Propiedad Privada. Son plazas, jardines, terrazas en la azotea y patios únicos que los desarrolladores privados deben poner a disposición del público a cambio de permiso para construir edificios más altos o densos.";
+"about_popos.discover" = "Descubre los Espacios Ocultos de San Francisco";
+"about_popos.discover_description" = "Con esta app, puedes explorar más de 40 de estos lugares ocultos repartidos por San Francisco. Ya sea que busques un lugar tranquilo para relajarte, un descanso para almorzar con vistas, o simplemente quieras descubrir nuevos rincones de la ciudad, SF POPOS facilita encontrar y disfrutar estos oasis urbanos escondidos.";
+"about_popos.what_you_can_do" = "Lo Que Puedes Hacer";
+"about_popos.feature.map" = "Explorar ubicaciones en un mapa interactivo";
+"about_popos.feature.details" = "Ver información detallada sobre cada espacio";
+"about_popos.feature.favorites" = "Guardar tus POPOS favoritos para acceso rápido";
+"about_popos.feature.photos" = "Explorar fotos de cada ubicación";
+"about_popos.feature.nearby" = "Encontrar POPOS cerca de ti";
+"about_popos.hero.volume" = "VOLUMEN 02";
+"about_popos.hero.title" = "Santuarios\nUrbanos";
+"about_popos.mission.philosophy" = "NUESTRA FILOSOFÍA";
+"about_popos.mission.title" = "La Misión POPOS";
+"about_popos.mission.quote" = "Creemos que cada ciudadano merece acceso a la naturaleza y la tranquilidad dentro de la jungla urbana.";
+"about_popos.mission.description" = "SF POPOS es tu guía curada a las plazas ocultas, atrios y terrazas solares escondidas en el corazón de San Francisco. Descubre espacios donde la ciudad respira.";
+"about_popos.visual_diversity.title" = "DIVERSIDAD VISUAL";
+"about_popos.visual_diversity.atriums" = "Atrios";
+"about_popos.visual_diversity.plazas" = "Plazas";
+"about_popos.visual_diversity.terraces" = "Terrazas";
+"about_popos.visual_diversity.urban_groves" = "Arboledas Urbanas";
+"about_popos.visual_diversity.urban_groves_subtitle" = "Explora más de 70 espacios naturales";
+"about_popos.features.title" = "Características de la App";
+"about_popos.features.smart_discovery.title" = "Descubrimiento Inteligente";
+"about_popos.features.smart_discovery.description" = "Seguimiento GPS en tiempo real para encontrar el POPOS más cercano a tu ubicación actual. Filtra por área, distancia y disponibilidad.";
+"about_popos.features.favorites.title" = "Guardar Favoritos";
+"about_popos.features.favorites.description" = "Marca tus espacios favoritos para acceso rápido. Tus favoritos se sincronizan en todos tus dispositivos.";
+"about_popos.features.detailed_info.title" = "Información Detallada";
+"about_popos.features.detailed_info.description" = "Ver horarios, comodidades, características de accesibilidad, fotos y descripciones detalladas para cada ubicación POPOS.";
+"about_popos.footer.app_name" = "EXPLORADOR SF POPOS";
+"about_popos.footer.description" = "Impulsado por datos del Departamento de Planificación de San Francisco. Curado para el urbanita moderno.";
+
+// About Me
+"about_me.title" = "Acerca de Mí";
+"about_me.name" = "Samuel Snow";
+"about_me.role" = "Desarrollador iOS y Entusiasta de SF";
+"about_me.location" = "San Francisco, CA";
+"about_me.about_samuel" = "Acerca de Samuel";
+"about_me.about_description" = "Con sede en San Francisco, soy un estudiante y desarrollador apasionado que adora crear apps que ayudan a las personas a descubrir y disfrutar su ciudad. Construí SF POPOS porque creo que todos deberían conocer estos increíbles espacios ocultos en San Francisco.";
+"about_me.why_created" = "Por Qué Creé Esta App";
+"about_me.story_title" = "La Historia Detrás de SF POPOS";
+"about_me.story_part1" = "Se me ocurrió esta idea durante una pasantía con la Ciudad de San Francisco en el departamento de Planificación Urbana. Uno de nuestros proyectos involucraba mirar instalaciones de arte público en San Francisco, y me di cuenta de que los sitios web existentes estaban desactualizados. Incluso hay una app para eso, pero también es bastante antigua y torpe.";
+"about_me.story_part2" = "Siempre he querido construir mi propia app móvil, y este proyecto fue la oportunidad perfecta. Combinó mi interés en la tecnología con una necesidad real que vi durante mi pasantía. Además, fue simplemente divertido de crear, así que así es como surgió esta app.";
+"about_me.quick_facts" = "Datos Rápidos";
+"about_me.fact.student" = "Estudiante";
+"about_me.fact.student_subtitle" = "Aprendiendo y Creciendo";
+"about_me.fact.ios_dev" = "Desarrollador iOS";
+"about_me.fact.ios_dev_subtitle" = "Apps Móviles";
+"about_me.fact.sf_local" = "Local de SF";
+"about_me.fact.sf_local_subtitle" = "Experto en la Ciudad";
+"about_me.fact.tech" = "Entusiasta de la Tecnología";
+"about_me.fact.tech_subtitle" = "Siempre Aprendiendo";
+"about_me.lets_connect" = "Conectémonos";
+"about_me.visit_website" = "Visita mi sitio web";
+
+// App Title
+"app.title" = "SF POPOS";
+
+// Navigation Titles
+"nav.search" = "Buscar";
+"nav.faq" = "Preguntas Frecuentes";
+"faq.search.prompt" = "Buscar en preguntas frecuentes";
+"nav.changelog" = "Registro de Cambios";
+"nav.about_me" = "Acerca de Mí";
+"nav.share_feedback" = "Compartir Comentarios";
+"nav.roadmap" = "Hoja de Ruta";
+"nav.help_support" = "Ayuda y Soporte";
+
+// Tab Bar
+"tab.home" = "Inicio";
+"tab.map" = "Mapa";
+"tab.favorites" = "Favoritos";
+"tab.settings" = "Configuración";
+"tab.search" = "Buscar";
+
+// Surprise Me
+"surprise.finding_best" = "Encontrando los mejores POPOS";
+"surprise.no_open_locations" = "No hay POPOS abiertos en este momento. ¡Intenta más tarde!";
+"surprise.dialog.no_open_title" = "Sin ubicaciones abiertas";
+"surprise.dialog.finding_title" = "Buscando tu sorpresa...";
+"surprise.dialog.discovering" = "Descubriendo un POPOS abierto cerca de ti...";
+"surprise.reload.1" = "¿Todavía no es tu estilo?";
+"surprise.reload.2" = "Hmm, déjame intentar de nuevo...";
+"surprise.reload.3" = "¡Está bien, voy a seguir intentando!";
+"surprise.reload.4" = "¿En serio?";
+"surprise.reload.5" = "Eres exigente, ¿verdad? 😅";
+"surprise.reload.6" = "¡Está bien, está bien, una vez más!";
+"surprise.reload.7" = "¡Esto se está volviendo ridículo! 😂";
+"surprise.reload.8" = "¿Sabes qué? ¡Respeto la dedicación!";
+"surprise.reload.9" = "¡Bien, bien, aquí hay otro!";
+"surprise.reload.10" = "¿Estás siquiera intentando que te gusten estos? 🤔";
+"surprise.reload.11" = "Está bien, este es el último... ¡solo bromeo!";
+"surprise.reload.12" = "¿Estás realmente comprometido con esto, eh?";
+"surprise.reload.13" = "¡Admiro tu persistencia! 💪";
+"surprise.reload.14" = "¡En este punto, solo elige uno ya! 😆";
+
+// Status
+"status.open" = "Abierto";
+"status.closed" = "Cerrado";
+"status.permanently_closed" = "Cerrado Permanentemente";
+"status.open_24_7" = "Abierto 24/7";
+"status.open_until" = "Abierto hasta %@";
+"status.closed_opens_today" = "Cerrado - Abre hoy a las %@";
+"status.closed_opens_day" = "Cerrado - Abre el %@ a las %@";
+"status.closed_opens_day_no_time" = "Cerrado - Abre el %@";
+"status.today" = "Hoy: %@";
+
+// Distance
+"distance.feet" = "%.0f pies";
+"distance.miles" = "%.1f mi";
+
+// Closed Messages
+"detail.closed.543_howard" = "El edificio de oficinas está en alquiler y ya no está abierto";
+"detail.closed.crocker_galleria" = "Este POPOS está cerrado/ya no es público";
+
+// Changelog Section Titles
+"changelog.section.new_features" = "Nuevas Funciones";
+"changelog.section.ui_improvements" = "Mejoras de UI/UX";
+"changelog.section.technical" = "Mejoras Técnicas";
+"changelog.section.bug_fixes" = "Corrección de Errores";
+"changelog.section.removed" = "Eliminado";
+"changelog.date.initial_release" = "Lanzamiento Inicial";
+"changelog.date.december_23_2025" = "23 de diciembre de 2025";
+"changelog.date.december_15_2025" = "15 de diciembre de 2025";
+"changelog.date.december_18_2025" = "18 de diciembre de 2025";
+"changelog.date.december_11_2025" = "11 de diciembre de 2025";
+"changelog.date.november_25_2025" = "25 de noviembre de 2025";
+"changelog.date.november_14_2024" = "14 de noviembre de 2024";
+"changelog.date.november_13_2024" = "13 de noviembre de 2024";
+"changelog.date.september_27_2025" = "27 de septiembre de 2025";
+"changelog.date.september_26_2025" = "26 de septiembre de 2025";
+"changelog.date.september_5_2025" = "5 de septiembre de 2025";
+"changelog.date.august_30_2025" = "30 de agosto de 2025";
+"changelog.date.august_23_2025" = "23 de agosto de 2025";
+"changelog.date.august_16_2025" = "16 de agosto de 2025";
+"changelog.date.august_12_2025" = "12 de agosto de 2025";
+"changelog.date.february_11_2026" = "11 de febrero de 2026";
+"changelog.date.march_21_2026" = "21 de marzo de 2026";
+"changelog.date.april_28_2026" = "28 de abril de 2026";
+
+// Changelog v1.6.9
+"changelog.v1_6_9.new_features.1" = "Nueva pantalla de incorporación";
+"changelog.v1_6_9.bug_fixes.1" = "Correcciones de errores menores";
+
+// Days of Week
+"day.sunday" = "Domingo";
+"day.monday" = "Lunes";
+"day.tuesday" = "Martes";
+"day.wednesday" = "Miércoles";
+"day.thursday" = "Jueves";
+"day.friday" = "Viernes";
+"day.saturday" = "Sábado";
+
+// Actions
+"action.favorite" = "Favorito";
+"action.visited" = "Visitado";
+"action.mark_visited" = "Marcar como Visitado";
+
+// Authentication
+"auth.name" = "Nombre";
+"auth.email" = "Correo Electrónico";
+"auth.password" = "Contraseña";
+"auth.confirm_password" = "Confirmar Contraseña";
+"auth.sign_in" = "Iniciar Sesión";
+"auth.sign_up" = "Registrarse";
+"auth.create_account" = "Crear Cuenta";
+"auth.forgot_password" = "¿Olvidaste tu Contraseña?";
+"auth.already_have_account" = "¿Ya tienes una cuenta? Iniciar Sesión";
+"auth.dont_have_account" = "¿No tienes una cuenta? Registrarse";
+"auth.success" = "Éxito";
+"auth.account_created" = "¡Cuenta creada exitosamente!";
+"auth.signed_in" = "¡Sesión iniciada exitosamente!";
+"auth.error.title" = "Error";
+"auth.error.passwords_not_match" = "Las contraseñas no coinciden";
+"auth.error.password_length" = "La contraseña debe tener al menos 6 caracteres";
+"auth.error.window_scene" = "No se pudo encontrar la escena de la ventana";
+"auth.error.root_view_controller" = "No se pudo encontrar el controlador de vista raíz";
+"auth.error.failed_create_user" = "Error al crear usuario";
+"auth.error.failed_sign_in" = "Error al iniciar sesión";
+"auth.error.failed_sign_in_google" = "Error al iniciar sesión con Google";
+"auth.error.failed_sign_in_apple" = "Error al iniciar sesión con Apple";
+"auth.error.apple_invalid_credential" = "No se pudieron leer las credenciales de Iniciar sesión con Apple.";
+"auth.error.failed_get_token" = "Error al obtener el token de Google";
+"auth.error.no_client_id" = "No se encontró el ID de cliente en la configuración de Firebase";
+"auth.error.failed_create_profile" = "Error al crear el perfil de usuario: %@";
+"auth.error.failed_update_name" = "Error al actualizar el nombre: %@";
+"auth.error.no_user" = "No hay usuario conectado";
+"auth.error.failed_convert_image" = "Error al convertir la imagen a datos";
+"auth.error.failed_get_url" = "Error al obtener la URL de descarga";
+"auth.error.user_disabled" = "Esta cuenta ha sido deshabilitada";
+"auth.error.email_in_use" = "Este correo electrónico ya está en uso";
+"auth.error.wrong_password" = "Contraseña incorrecta";
+"auth.error.user_not_found" = "No se encontró una cuenta con este correo electrónico";
+"auth.error.weak_password" = "La contraseña es demasiado débil";
+"auth.error.invalid_email" = "Dirección de correo electrónico inválida";
+"auth.error.network_error" = "Error de red. Por favor verifica tu conexión e intenta de nuevo.";
+"auth.error.sign_in_cancelled" = "Inicio de sesión cancelado. Por favor intenta de nuevo.";
+"auth.error.requires_recent_login" = "Por seguridad, vuelve a iniciar sesión e intenta eliminar tu cuenta de nuevo.";
+"auth.error.reauth_failed" = "Contraseña incorrecta o falló la reautenticación.";
+"auth.forgot_password.title" = "Restablecer Contraseña";
+"auth.forgot_password.enter_email" = "Ingresa tu dirección de correo electrónico";
+"auth.forgot_password.footer" = "Te enviaremos un enlace para restablecer tu contraseña.";
+"auth.forgot_password.send_link" = "Enviar Enlace de Restablecimiento";
+"auth.forgot_password.success_message" = "¡Correo de restablecimiento de contraseña enviado! Por favor revisa tu bandeja de entrada y sigue las instrucciones para restablecer tu contraseña.";
+
+// Account
+"account.title" = "Cuenta";
+"account.name" = "Nombre";
+"account.name.not_set" = "No establecido";
+"account.name.cannot_change" = "El nombre no se puede cambiar después de crear la cuenta";
+"account.role" = "Rol";
+"account.role.admin" = "Administrador";
+"account.profile" = "Perfil";
+"account.profile_picture" = "Foto de Perfil";
+"account.profile_picture.change" = "Cambiar Foto";
+"account.profile_picture.source.camera" = "Cámara";
+"account.profile_picture.source.photos" = "Fotos";
+"account.profile_picture.remove" = "Eliminar Foto";
+"account.profile_picture.remove_button" = "Eliminar";
+"account.profile_picture.remove.message" = "¿Estás seguro de que quieres eliminar tu foto de perfil?";
+"account.profile_picture.updated" = "¡Foto de perfil actualizada exitosamente!";
+"account.profile_picture.removed" = "¡Foto de perfil eliminada exitosamente!";
+"account.email" = "Correo Electrónico";
+"account.email.your_address" = "tu dirección de correo electrónico";
+"account.user_id" = "ID de Usuario";
+"account.unknown" = "Desconocido";
+"account.copy_email" = "Copiar Correo";
+"account.copy_user_id" = "Copiar ID de Usuario";
+"account.copy_date" = "Copiar Fecha";
+"account.copy_hint" = "Mantén presionado cualquier elemento para copiar al portapapeles";
+"account.created" = "Cuenta Creada";
+"account.sign_up_method" = "Método de Registro";
+"account.information" = "Información de la Cuenta";
+"account.actions" = "Acciones";
+"account.reset_password" = "Restablecer Contraseña";
+"account.reset_password.send_email" = "Enviar Correo de Restablecimiento";
+"account.reset_password.message" = "¿Estás seguro de que quieres restablecer tu contraseña? Se enviará un correo de restablecimiento de contraseña a %@.";
+"account.reset_password.success" = "¡Correo de restablecimiento de contraseña enviado! Por favor revisa tu bandeja de entrada.";
+"account.log_out" = "Cerrar Sesión";
+"account.log_out.message" = "¿Estás seguro de que quieres cerrar sesión?";
+"account.success" = "Éxito";
+"account.error" = "Error";
+"account.error.load_image" = "Error al cargar la imagen: %@";
+"account.delete_account" = "Eliminar Cuenta";
+"account.delete_account.title" = "¿Estás seguro?";
+"account.delete_account.message" = "Esto eliminará permanentemente tu cuenta y todos los datos asociados. Esta acción no se puede deshacer. La extensión de Firebase eliminará automáticamente tus datos de Firestore, Realtime Database y Cloud Storage.";
+"account.delete_account.confirm" = "Eliminar";
+"account.delete_account.enter_password" = "Introduce tu contraseña para confirmar";
+"account.delete_account.deleting" = "Eliminando cuenta…";
+"button.ok" = "OK";
+"button.dismiss" = "Descartar";
+
+// Tipping
+"tipping.title" = "Apoya SF POPOS";
+"tipping.description" = "¿Te encanta explorar los espacios ocultos de San Francisco? ¡Tu apoyo nos ayuda a mantener la aplicación gratuita y agregar más POPOS!";
+"tipping.thanks" = "¡Gracias por tu apoyo!";
+"tipping.pending" = "¡La compra está pendiente!";
+"tipping.cancelled" = "El usuario canceló la compra.";
+"tipping.error.unverified" = "La compra fue exitosa, pero la tienda de aplicaciones no pudo verificarla. Por favor, inténtalo de nuevo.";
+"tipping.error.failed" = "Hubo un error al procesar tu compra. Por favor, inténtalo de nuevo.";
+
+// POPOS Descriptions
+"popos.100_first.description" = "Espacio abierto de dos niveles con una terraza soleada con extenso paisajismo, características de agua y esculturas de arte. El nivel de la arcada se conecta con Mission Street con una gran escalera que lleva a la terraza elevada arriba.";
+"popos.100_pine.description" = "Jardín urbano con fuentes de agua, paisajismo e instalaciones de arte. Este espacio ofrece un retiro tranquilo en el Distrito Financiero con caminos accesibles que se conectan con Front Street.";
+"popos.101_california.description" = "Gran plaza con asientos en terrazas bellamente diseñados y abundantes plantaciones. Ubicada en la esquina de California y Davis Streets, este espacio cuenta con más de 1,000 pies lineales de asientos en escalones en terrazas con cojines disponibles para comodidad.";
+"popos.101_second.description" = "Parque interior estilo invernadero con árboles grandes, ventanas de piso a techo e instalaciones de arte. Este espacio de dos niveles incluye un café y ofrece tanto asientos en bancos como mesas con sillas movibles.";
+"popos.123_mission.description" = "Gran plaza de jardín urbano con extenso paisajismo, árboles, una cascada e instalaciones de arte. El espacio incluye áreas de asientos separadas con 122 pies lineales de asientos en bancos y cuenta con servicio de comida.";
+"popos.135_main.description" = "Parque interior ubicado en el vestíbulo principal con una cascada en vidrio que crea un efecto de ruido blanco. Cuenta con amplios asientos incluyendo cuatro mesas con sillas movibles y siete sofás de salón. Abierto solo durante horarios comerciales.";
+"popos.14_fremont.description" = "Pasaje peatonal que conecta Fremont y First Street que se abre a una plaza interior. Cuenta con cajas de plantadores con suculentas, extensos asientos con mesas y bancos, y servicio de comida. A menudo opera un mercado de agricultores aquí.";
+"popos.150_california.description" = "Terraza con vista en el sexto piso con extensas vistas de la ciudad y la bahía. Cuenta con abundantes plantaciones moradas, árboles altos, una instalación de arte atractiva y varias opciones de asientos incluyendo mesas con sillas y asientos en repisas.";
+"popos.160_spear.description" = "Callejón al aire libre bien ajardinado fuera de Spear Street con pastos diversos, árboles y una pared verde. Incluye repisas alrededor de espacios verdes para asientos y sillas movibles alrededor de mesas. Servicio de comida disponible cerca.";
+"popos.2_folsom.description" = "Gran plaza de jardín urbano con paisajismo diverso y esculturas de arte. El espacio incluye varias áreas de asientos distintas con 76 asientos en total, creando múltiples puntos de reunión en toda la plaza.";
+"popos.201_mission.description" = "Jardín urbano con asientos a lo largo de áreas de retroceso del edificio. Este espacio oculto ofrece un retiro tranquilo con paisajismo y asientos que se vuelven visibles al acercarse a la entrada del edificio.";
+"popos.201_spear.description" = "Plaza con asientos a lo largo de plantadores, ofreciendo vistas del área de Embarcadero. Este espacio proporciona un lugar de descanso conveniente cerca del paseo marítimo con asientos lineales integrados en el diseño del paisaje.";
+"popos.222_second.description" = "Espacio estilo invernadero cerrado con ventanas y puertas operables de piso a techo en el vestíbulo a nivel de calle. Cuenta con paredes de madera cálidas, arte llamativo, 63 sillas movibles, 15 mesas y más de 300 pies lineales de asientos. Incluye café y Wi-Fi.";
+"popos.235_main.description" = "Plaza combinada y parque interior en la esquina de 2nd y Clementina Streets. El jardín urbano cuenta con bambú y árboles de la calle, mientras que el parque interior incluye arbustos y pavimento interesante. Servido por un café con varias opciones de asientos.";
+"popos.343_sansome.description" = "Terraza con vista en el decimoquinto piso que ofrece excelentes vistas de los edificios circundantes, calles y la Bahía de San Francisco. Cuenta con abundantes maceteros de flores, árboles que dan sombra, pavimento interesante, arte incluyendo un gran reloj de sol y varios tipos de asientos.";
+"popos.425_market.description" = "Plaza abierta entre edificios con 15 árboles, 12 maceteros grandes con flores y asientos en bancos. Este jardín urbano proporciona un oasis verde en el Distrito Financiero con 8 bancos con respaldo y 4 bancos adicionales para asientos cómodos.";
+"popos.456_montgomery.description" = "Plaza hundida ajardinada con flores y pequeñas fuentes de agua. Accesible mediante escaleras mecánicas, este espacio elegante cuenta con 72 pies de asientos lineales, 8 sillas movibles y 2 mesas. El diseño hundido crea una sensación de separación de la actividad de la calle.";
+"popos.49_stevenson.description" = "Pasaje peatonal que conecta Stevenson y Jessie Streets con pavimento de mármol, plantas en macetas y una escultura de arte. Cuenta con cajas de plantadores y asientos con mesas fuera del café. Múltiples restaurantes están ubicados a lo largo de este pasaje.";
+"popos.50_beale.description" = "Gran plaza bien ajardinada con más de 30 árboles y maceteros grandes abiertos que atraen pájaros. Cuenta con 40 asientos en bancos y más de 100 pies lineales de asientos en plantadores, ofreciendo múltiples opciones de asientos en todo el espacio.";
+"popos.543_howard.description" = "Espacio público con áreas de asientos y paisajismo de jardín. Este espacio accesible proporciona un ambiente cómodo para relajación y reunión en el distrito SOMA.";
+"popos.55_second.description" = "Gran parque interior ubicado dentro de un edificio histórico con pisos de madera, mesas con sillas y cómodas sillas de cuero en una sección alfombrada. Cuenta con grandes ventanas con vista a Stevenson Street, arte en las paredes y juegos recreativos incluyendo Connect4 gigante, ping pong y cornhole.";
+"popos.555_california.description" = "Jardín urbano elevado a lo largo de California Street con pastos altos, arbustos y una piscina central rodeada de plantas. Incluye 24 pequeños asientos de banco de madera ubicados en el borde este de la plaza elevada, ofreciendo vistas del área circundante.";
+"popos.555_mission.description" = "Gran plaza con 9 árboles, grava permeable y arbustos. Incluye 100 pies lineales de asientos en bancos y varias áreas de asientos distintas con diferentes estilos de asientos. El espacio cuenta con elementos de arte y paisajismo y es servido por servicio de comida.";
+"popos.560_mission.description" = "Gran plaza y parque interior con una escultura en un estanque de agua, un gran bosque de bambú y varias formas de asientos. Incluye 64 sillas movibles con 15 mesas, 134 pies lineales de asientos en repisas y más de 30 pies lineales de asientos en bancos. Servido por un café.";
+"popos.611_folsom.description" = "Plaza de ladrillo con 7 árboles y 6 arbustos con elementos arquitectónicos interesantes y uso no convencional de ladrillo. Incluye más de 200 pies de asientos profundos en repisas de ladrillo, obras de arte y árboles creando un ambiente urbano único.";
+"popos.71_stevenson.description" = "Pasaje peatonal que conecta Stevenson y Jessie Streets con pavimento de mármol, plantas en macetas y una fuente. Cuenta con cajas de plantadores y asientos con mesas fuera del café. Múltiples restaurantes están ubicados a lo largo de este pasaje.";
+"popos.citigroup_center.description" = "Atrio construido con mármol y cubierto con vidrio, creando un ambiente tipo invernadero. Cuenta con amplios asientos en mesas con sillas movibles y es servido por un café y delicatessen. El espacio proporciona una atmósfera brillante y aireada en el Distrito Financiero.";
+"popos.crocker_galleria.description" = "Terraza soleada en el tercer piso accesible a través de un pasillo oscuro desde el centro comercial. Cuenta con 8 maceteros grandes con árboles y arbustos alrededor de maceteros de borde, con 24 bancos que miden 7 pies 8 pulgadas. Servicio de comida disponible en el edificio de abajo.";
+"popos.ecker_square.description" = "Plaza ubicada a lo largo de Mission Street en la entrada de One Market Plaza. Cuenta con algunos maceteros con bancos y sirve como espacio de reunión cerca del paseo marítimo. Restaurantes y cafés están ubicados dentro de One Market Plaza, abiertos durante horarios comerciales.";
+"popos.embarcadero_center.description" = "Centro comercial peatonal en niveles de suelo y segundo nivel a lo largo de Commercial Street entre Drumm y Sansome. Cuenta con árboles, helechos, pérgolas, maceteros, fuentes, obras de arte y asientos en bancos en todas partes. Accesible mediante elaborados sistemas de escaleras flanqueados por cascadas.";
+"popos.empire_park.description" = "Jardín urbano con una fuente de agua, muchas plantas y sombra, y una diversidad de árboles. Incluye 15 sillas con mesas, 8 asientos en bancos en el parque y 8 a lo largo de Commercial Street. La puerta en la acera se abre durante las horas de luz del día. Servicio de comida disponible a lo largo de Commercial Street.";
+"popos.foundry_square_i.description" = "Una de tres plazas en la intersección de 1st y Howard Streets formando Foundry Square. Cuenta con 8 árboles, esculturas de arte y asientos cerca de un café. Incluye 20 asientos lineales y 24 sillas movibles.";
+"popos.foundry_square_ii.description" = "Una de tres plazas en la intersección de 1st y Howard formando Foundry Square. Cuenta con 8 árboles, una escultura, elementos de paisaje y asientos cerca de servicios de comida. Incluye 44 sillas movibles y 45 asientos lineales en los lados de las cajas de plantadores.";
+"popos.foundry_square_iii.description" = "Una de tres plazas en la intersección de 1st y Howard formando Foundry Square. Cuenta con 8 árboles, maceteros de palmeras, 44 pies lineales de asientos en repisas, 21 asientos en cajas de plantadores, 7 mesas con 28 sillas y una escultura. Servido por servicio de comida.";
+"popos.foundry_square_iv.description" = "Parque interior y plaza exterior cerca de la entrada principal del edificio. Cuenta con 8 árboles, jardín de arte, asientos con 25 asientos movibles, 6 mesas y 47 asientos lineales en bancos. Incluye un área de café con Wi-Fi y baños.";
+"popos.golden_gate_university.description" = "Asientos de concreto se extienden a lo largo del pasaje que conecta la entrada hundida de Golden Gate University con la acera en Mission Street. Cuenta con más de 200 pies de asientos lineales en bancos, proporcionando un espacio público simple pero funcional.";
+"popos.marathon_plaza.description" = "Gran jardín urbano triangular frente a Second Street con una característica de agua, paisajismo exuberante incluyendo céspedes de hierba real y maceteros, y amplios asientos. Cuenta con 33 mesas con 66 sillas movibles y más de 200 pies de asientos en bancos. Delicatessen y restaurante abiertos al parque proporcionan comida y asientos adicionales.";
+"popos.market_center.description" = "Gran plaza con 9 árboles, grava permeable y arbustos. Incluye 100 pies lineales de asientos en bancos y varias áreas de asientos distintas con diferentes estilos de asientos. El espacio cuenta con elementos de arte y paisajismo y es servido por servicio de comida.";
+"popos.millenium_tower_atrium.description" = "Atrio y plaza con extensas obras de arte, 4 árboles con luces, 10 plantas medianas y varios tipos de asientos con mesas. Incluye 41 sillas movibles y 24 asientos lineales. Servido por un bar y restaurante en las instalaciones con ventanas altas arriba.";
+"popos.one_bush_plaza.description" = "Jardín urbano hundido con sauces, plantaciones y diseño arquitectónico interesante. Incluye una fuente de agua y es accesible mediante escaleras desde Bush Street y pasillos curvos desde Market Street. El diseño hundido crea una sensación de separación de la actividad de la calle.";
+"popos.one_kearny.description" = "Terraza en la azotea del undécimo piso con extensas vistas de Market Street y arquitectura de azotea de edificios cercanos. Cuenta con setos y otros tipos de plantas, 10 bancos de seis pies con aproximadamente 20 asientos lineales. Accesible mediante ascensor después de registrarse en el vestíbulo.";
+"popos.shaw_alley.description" = "Gran plaza con 9 árboles, grava permeable y arbustos. Incluye 100 pies lineales de asientos en bancos y varias áreas de asientos distintas con diferentes estilos de asientos. El espacio cuenta con elementos de arte y paisajismo y es servido por servicio de comida.";
+"popos.sky_terrace.description" = "Jardín urbano con asientos a lo largo de áreas de retroceso del edificio. Este espacio oculto ofrece un retiro tranquilo con paisajismo y asientos que se vuelven visibles al acercarse a la entrada del edificio.";
+"popos.the_clancy.description" = "Patio de Marriott con múltiples espacios incluyendo fragmentos con árboles de la calle, cajas de plantadores con arbustos y flores, y un patio interior. Incluye bancos a lo largo de retrocesos de acera y un fragmento bajo nivel con entrada de escalera. Servicio de café disponible.";
+"popos.transamerica_redwood_park.description" = "Parque urbano extensamente ajardinado al pie de la Pirámide Transamerica con muchos árboles de secuoya, cobertura del suelo diversa, flores y arbustos. Incluye una fuente de agua alta, esculturas y amplios asientos con más de 100 pies lineales de asientos en cajas y espacio para 30+ en escalones. Múltiples espacios más pequeños están definidos dentro del parque.";
+"popos.daggett_park.description" = "Vibrante parque público de 0.88 acres en el área de Showplace Square de San Francisco. Cuenta con un gran césped central, un parque para perros cercado y elementos de juego escultóricos únicos. Hogar de 'Shadow Kingdom,' una instalación de arte público de Adriane Colburn con cinco paneles de acero inoxidable que forman la forma de un oso pardo de California.";
+
+// POPOS Names
+"popos.100_first.name" = "100 First";
+"popos.100_pine.name" = "100 Pine";
+"popos.101_california.name" = "101 California";
+"popos.101_second.name" = "101 Second";
+"popos.123_mission.name" = "123 Mission";
+"popos.135_main.name" = "135 Main";
+"popos.14_fremont.name" = "14 Fremont";
+"popos.150_california.name" = "150 California";
+"popos.160_spear.name" = "160 Spear";
+"popos.2_folsom.name" = "2 Folsom";
+"popos.201_mission.name" = "201 Mission";
+"popos.201_spear.name" = "201 Spear";
+"popos.222_second.name" = "222 Second";
+"popos.235_main.name" = "235 Main";
+"popos.343_sansome.name" = "343 Sansome";
+"popos.425_market.name" = "425 Market";
+"popos.456_montgomery.name" = "456 Montgomery";
+"popos.49_stevenson.name" = "49 Stevenson";
+"popos.50_beale.name" = "50 Beale";
+"popos.543_howard.name" = "543 Howard";
+"popos.55_second.name" = "55 Second";
+"popos.555_california.name" = "555 California";
+"popos.555_mission.name" = "555 Mission";
+"popos.560_mission.name" = "560 Mission";
+"popos.611_folsom.name" = "611 Folsom";
+"popos.71_stevenson.name" = "71 Stevenson";
+"popos.citigroup_center.name" = "Centro Citigroup";
+"popos.crocker_galleria.name" = "Galería Crocker";
+"popos.ecker_square.name" = "Plaza Ecker";
+"popos.embarcadero_center.name" = "Centro Embarcadero";
+"popos.empire_park.name" = "Parque Empire";
+"popos.foundry_square_i.name" = "Plaza Foundry I";
+"popos.foundry_square_ii.name" = "Plaza Foundry II";
+"popos.foundry_square_iii.name" = "Plaza Foundry III";
+"popos.foundry_square_iv.name" = "Plaza Foundry IV";
+"popos.golden_gate_university.name" = "Universidad Golden Gate";
+"popos.marathon_plaza.name" = "Plaza Marathon";
+"popos.market_center.name" = "Centro Market";
+"popos.millenium_tower_atrium.name" = "Atrio Torre Millenium";
+"popos.one_bush_plaza.name" = "Plaza One Bush";
+"popos.one_kearny.name" = "One Kearny";
+"popos.shaw_alley.name" = "Callejón Shaw";
+"popos.sky_terrace.name" = "Terraza Sky";
+"popos.the_clancy.name" = "The Clancy";
+"popos.transamerica_redwood_park.name" = "Parque Redwood Transamerica";
+"popos.daggett_park.name" = "Parque Daggett";
+
+// Amenities
+"amenity.terrace" = "Terraza";
+"amenity.indoor" = "Interior";
+"amenity.seating" = "Asientos";
+"amenity.garden" = "Jardín";
+"amenity.plaza" = "Plaza";
+"amenity.greenhouse" = "Invernadero";
+"amenity.walkway" = "Pasaje";
+"amenity.art" = "Arte";
+"amenity.wifi" = "WiFi";
+"amenity.atrium" = "Atrio";
+"amenity.park" = "Parque";
+"amenity.dog_park" = "Parque para perros";
+"amenity.good_for_kids" = "Apto para niños";
+
+// FAQ
+"faq.question.app_size" = "¿Por qué la app es tan grande?";
+"faq.answer.app_size" = "La app ocupa mucho espacio en tu dispositivo debido a que hay muchas imágenes que necesitan usarse para que esta app funcione. Lo bueno de esto es que no usamos una base de datos, por lo que puedes usar esta app mientras tu dispositivo está sin conexión.";
+"faq.question.more_popos" = "¿Cuándo veremos el resto de los POPOS agregados a la app?";
+"faq.answer.more_popos" = "Estamos trabajando duro para agregar tantos POPOS como sea posible, pero tomará tiempo.";
+"faq.question.send_feedback" = "¿Cómo puedo enviar comentarios sobre la app?";
+"faq.answer.send_feedback" = "Si estás interesado en enviar comentarios, ¡primero que nada gracias! Puedes hacer clic ";
+"faq.answer.send_feedback.link" = "aquí";
+"faq.question.bug" = "Encontré un error en la app";
+"faq.answer.bug" = "Lamentamos mucho saber que encontraste un error en la app. Si lo deseas, puedes enviárnoslo ";
+"faq.answer.bug.link" = "aquí";
+"faq.answer.bug.suffix" = " y haremos nuestro mejor esfuerzo para solucionarlo lo antes posible.";
+"faq.question.location_permission" = "¿Por qué la app necesita permiso de ubicación?";
+"faq.answer.location_permission" = "Usamos tu ubicación para encontrar los POPOS más cercanos a ti para mejorar tu experiencia.";
+"faq.question.offline" = "¿Cómo funciona la funcionalidad sin conexión?";
+"faq.answer.offline" = "La app funciona sin Wi-Fi porque todo se descarga localmente en tu dispositivo.";
+"faq.question.map_visibility" = "¿Por qué no puedo ver algunos POPOS en el mapa?";
+"faq.answer.map_visibility" = "A veces no puedes ver nada en el mapa debido a permisos de ubicación, software del dispositivo desactualizado u otra cosa.";
+"faq.question.update_frequency" = "¿Con qué frecuencia se actualiza la app?";
+"faq.answer.update_frequency" = "Intentamos actualizar nuestra app al menos una vez al mes.";
+"faq.question.add_favorites" = "¿Cómo agrego un POPOS a mis favoritos?";
+"faq.answer.add_favorites" = "Puedes agregar un POPOS a tus favoritos tocando el ícono de corazón en cualquier tarjeta de POPOS o en la vista de detalles. El corazón se volverá rojo cuando se agregue a tus favoritos.";
+"faq.question.share" = "¿Puedo compartir ubicaciones de POPOS con amigos?";
+"faq.answer.share" = "¡Por supuesto que puedes! Puedes hacer clic en el ícono de compartir dentro de cualquier detalle de POPOS y compartir los detalles con tus amigos.";
+"faq.question.report_incorrect" = "¿Cómo reporto información incorrecta sobre un POPOS?";
+"faq.answer.report_incorrect" = "Puedes reportar datos incorrectos o un lugar que ya no existe en ";
+"faq.answer.report_incorrect.link" = "este formulario";
+"faq.answer.report_incorrect.suffix" = ".";
+"faq.question.map_vs_list" = "¿Cuál es la diferencia entre la vista de mapa y la vista de lista?";
+"faq.answer.map_vs_list" = "La vista de mapa muestra las ubicaciones de POPOS en un mapa interactivo donde puedes ver su distribución geográfica. La vista de lista muestra los POPOS en un formato de lista desplazable, lo que facilita navegar por ellos rápidamente.";
+"faq.question.free" = "¿Es gratis usar esta app?";
+"faq.answer.free" = "¡SÍ! La app es 100% gratuita de usar sin anuncios ni compras dentro de la app.";
+"faq.question.internet_required" = "¿Necesito una conexión a internet para usar la app?";
+"faq.answer.internet_required" = "¡No! La app funciona perfectamente sin conexión excepto para la funcionalidad del mapa.";
+"faq.question.contact_developer" = "¿Cómo contacto al desarrollador?";
+"faq.answer.contact_developer" = "Contáctanos en nuestro sitio web ";
+"faq.answer.contact_developer.link" = "aquí";
+"faq.answer.contact_developer.suffix" = ".";
+"faq.question.suggest_features" = "¿Puedo sugerir nuevas funciones para la app?";
+"faq.answer.suggest_features" = "¡Absolutamente! Nos encanta escuchar tus ideas. Puedes enviar sugerencias de funciones ";
+"faq.answer.suggest_features.link" = "aquí";
+"faq.answer.suggest_features.suffix" = ".";
+"faq.question.different" = "¿Qué hace que esta app sea diferente de otras guías de San Francisco?";
+"faq.answer.different" = "SF POPOS se enfoca específicamente en los Espacios Públicos Abiertos de Propiedad Privada de San Francisco: espacios verdes ocultos que a menudo son pasados por alto por otras guías. Nuestra app está diseñada para funcionar sin conexión y proporciona información detallada sobre estos espacios públicos únicos.";
+"faq.question.slow" = "La app está funcionando lentamente, ¿qué debo hacer?";
+"faq.answer.slow" = "Intenta cerrar y volver a abrir la app, o reinicia tu dispositivo. Si el problema persiste, puedes restablecer los datos de la app en la configuración del Perfil.";
+"faq.question.notifications" = "No estoy recibiendo notificaciones, ¿cómo lo soluciono?";
+"faq.answer.notifications" = "Asegúrate de que las notificaciones estén habilitadas en la configuración de tu dispositivo y en la configuración de notificaciones de la app. También puedes intentar desactivar y volver a activar las notificaciones en la pestaña Perfil.";
+"faq.question.map_location" = "El mapa no muestra mi ubicación correctamente, ¿qué está mal?";
+"faq.answer.map_location" = "Verifica que los permisos de ubicación estén habilitados para la app en la configuración de tu dispositivo. Asegúrate de que los servicios de ubicación de tu dispositivo estén activados e intenta reiniciar la app.";
+"faq.question.reset_app" = "¿Cómo restablezco la app si algo sale mal?";
+"faq.answer.reset_app" = "Puedes restablecer la app a los valores predeterminados de fábrica yendo a Perfil > Restablecer Datos. Esto borrará todos tus datos y configuraciones, así que úsalo como último recurso.";
+
+// Changelog v1.6.8
+"changelog.v1_6_8.new_features.1" = "Se agregó soporte para múltiples idiomas, incluyendo inglés, español, chino (simplificado), japonés, filipino, coreano, francés, kazajo, cantonés, hebreo y alemán, con más próximamente";
+"changelog.v1_6_8.new_features.2" = "Ahora puedes filtrar ubicaciones directamente en el mapa para descubrimiento más rápido";
+"changelog.v1_6_8.new_features.3" = "Se agregó una nueva ubicación POPOS: Daggett Park";
+"changelog.v1_6_8.new_features.4" = "Los filtros son más inteligentes y ahora excluyen automáticamente las ubicaciones cerradas";
+"changelog.v1_6_8.new_features.5" = "Nueva opción de filtro para lugares que están abiertos las 24 horas";
+"changelog.v1_6_8.new_features.6" = "Se actualizaron los accesos directos de la app para acceso más rápido a funciones clave";
+"changelog.v1_6_8.new_features.7" = "Se mejoró la experiencia de carga de Sorpréndeme";
+"changelog.v1_6_8.new_features.8" = "Las notificaciones push han sido actualizadas y mejoradas";
+"changelog.v1_6_8.ui_improvements.1" = "Las imágenes ahora son más grandes en tabletas, facilitando la visualización de ubicaciones";
+"changelog.v1_6_8.ui_improvements.2" = "Se corrigió un problema en tabletas donde los resultados de búsqueda aparecían demasiado grandes";
+"changelog.v1_6_8.ui_improvements.3" = "Se limpiaron y mejoraron los enlaces dentro de la app";
+"changelog.v1_6_8.ui_improvements.4" = "Se actualizó la página Acerca de con información más clara y actualizada";
+"changelog.v1_6_8.technical.1" = "Se corrigieron errores menores y se realizaron mejoras generales de rendimiento";
+"changelog.v1_6_8.technical.2" = "Al eliminar la app, ahora puedes dejar comentarios para ayudar a dar forma a futuras actualizaciones";
+"changelog.v1_6_8.removed.1" = "Se eliminó App Clip";
+
+// Changelog v1.6.7
+"changelog.v1_6_7.new_features.1" = "Se agregó Google/cuenta para que puedas iniciar sesión en tus cuentas y guardar todos tus datos en tu cuenta";
+"changelog.v1_6_7.new_features.2" = "Nueva página de búsqueda";
+"changelog.v1_6_7.ui_improvements.1" = "Eliminar el encabezado de la página del mapa";
+"changelog.v1_6_7.ui_improvements.2" = "La barra de navegación inferior ahora se muestra en todas las páginas excepto en las superposiciones de POPOS";
+"changelog.v1_6_7.bug_fixes.1" = "Errores menores y correcciones";
+
+// Changelog v1.6.6
+"changelog.v1_6_6.new_features.1" = "Se agregó un nuevo interruptor para elegir cómo se abren tus enlaces dentro de la app";
+"changelog.v1_6_6.ui_improvements.1" = "Actualizada la UI de la página de Inicio";
+"changelog.v1_6_6.ui_improvements.2" = "Actualizada la UI de la página de configuración";
+"changelog.v1_6_6.bug_fixes.1" = "Errores menores y correcciones";
+
+// Changelog v1.6.5
+"changelog.v1_6_5.technical.1" = "Se agregó soporte para iOS 26";
+"changelog.v1_6_5.bug_fixes.1" = "Se corrigieron varios errores menores y mejoras";
+
+// Changelog v1.6.4
+"changelog.v1_6_4.new_features.1" = "¡Ahora disponible en tu Apple Watch!";
+"changelog.v1_6_4.technical.1" = "Cambiado a construcción nativa en iOS";
+"changelog.v1_6_4.bug_fixes.1" = "Se corrigieron varios errores menores y mejoras";
+"changelog.v1_6_4.bug_fixes.2" = "Se corrigió un problema donde los usuarios no podían encontrar su ubicación actual en el mapa";
+
+// Changelog v1.6.3
+"changelog.v1_6_3.bug_fixes.1" = "Correcciones y mejoras menores";
+
+// Changelog v1.6.2
+"changelog.v1_6_2.new_features.1" = "Se agregó un botón de cierre \"X\" a la superposición de permisos recomendados durante la incorporación, además de retroalimentación háptica";
+"changelog.v1_6_2.ui_improvements.1" = "Texto de incorporación actualizado a: \"Bienvenido a los espacios públicos abiertos de propiedad privada de San Francisco.\"";
+"changelog.v1_6_2.ui_improvements.2" = "Iconos de iOS 26 actualizados";
+"changelog.v1_6_2.ui_improvements.3" = "Actualizada la UI de la página de inicio";
+"changelog.v1_6_2.ui_improvements.4" = "Actualizada la superposición de Lugares Visitados";
+"changelog.v1_6_2.bug_fixes.1" = "Se corrigió la información incorrecta mostrada durante la incorporación";
+"changelog.v1_6_2.bug_fixes.2" = "Se redujo el relleno excesivo en la página del Mapa";
+"changelog.v1_6_2.removed.1" = "Se eliminaron los Accesos Rápidos";
+
+// Changelog v1.6.1
+"changelog.v1_6_1.bug_fixes.1" = "Se corrigió un problema donde, cuando marcas un lugar como visitado, no se guardaba";
+
+// Changelog v1.6
+"changelog.v1_6.new_features.1" = "Se agregaron enlaces legales a la página de perfil";
+"changelog.v1_6.new_features.2" = "Se agregó integración del clima";
+"changelog.v1_6.new_features.3" = "Se agregaron mensajes de carga";
+"changelog.v1_6.new_features.4" = "Se agregó arrastrar para recargar";
+"changelog.v1_6.new_features.5" = "Se agregó copiar al portapapeles";
+"changelog.v1_6.new_features.6" = "Se agregó FAQ";
+"changelog.v1_6.new_features.7" = "Se agregó soporte para iOS 26";
+"changelog.v1_6.new_features.8" = "Se agregó soporte para Android 16";
+"changelog.v1_6.new_features.9" = "Se agregó mapa interactivo en el modal de detalles de POPOS";
+"changelog.v1_6.new_features.10" = "Se agregó botón de sorpresa";
+"changelog.v1_6.new_features.11" = "Se agregaron Lugares Visitados";
+"changelog.v1_6.ui_improvements.1" = "Actualizada la UI de Detalles de POPOS";
+"changelog.v1_6.ui_improvements.2" = "Se actualizaron algunos enlaces";
+"changelog.v1_6.ui_improvements.3" = "Actualizado borde a borde";
+"changelog.v1_6.ui_improvements.4" = "Mapa actualizado";
+"changelog.v1_6.ui_improvements.5" = "Iconos actualizados";
+"changelog.v1_6.ui_improvements.6" = "UI de la página de inicio actualizada";
+"changelog.v1_6.ui_improvements.7" = "Compartir actualizado";
+"changelog.v1_6.bug_fixes.1" = "Se corrigió un problema con \"Califícanos\"";
+"changelog.v1_6.bug_fixes.2" = "Se corrigió un problema con la barra de búsqueda";
+"changelog.v1_6.removed.1" = "Se eliminaron \"Búsquedas Recientes\"";
+"changelog.v1_6.removed.2" = "Se eliminó la Barra de Búsqueda de Favoritos";
+"changelog.v1_6.removed.3" = "Se eliminó el nombre del usuario agregado a la pantalla de carga";
+
+// Changelog v1.5
+"changelog.v1_5.new_features.1" = "Las tarjetas de POPOS ahora muestran la distancia";
+"changelog.v1_5.new_features.2" = "Funcionalidad de restablecer datos";
+"changelog.v1_5.new_features.3" = "Modo desarrollador";
+"changelog.v1_5.new_features.4" = "Nombre del usuario agregado a la pantalla de carga";
+"changelog.v1_5.new_features.5" = "Temas mejorados";
+"changelog.v1_5.new_features.6" = "Notificaciones actualizadas";
+"changelog.v1_5.ui_improvements.1" = "Página de perfil actualizada";
+"changelog.v1_5.ui_improvements.2" = "UI de la página de configuración actualizada";
+"changelog.v1_5.ui_improvements.3" = "Filtros actualizados";
+"changelog.v1_5.bug_fixes.1" = "Se corrigió el mensaje de bienvenida en la página de inicio que se cargaba cada vez";
+"changelog.v1_5.removed.1" = "543 Howard (El edificio de oficinas está en alquiler y ya no está abierto)";
+
+// Changelog v1.4
+"changelog.v1_4.new_features.1" = "Se agregó soporte completo para notificaciones push";
+"changelog.v1_4.new_features.2" = "Se agregaron recordatorios útiles de etiqueta para visitantes de POPOS";
+"changelog.v1_4.new_features.3" = "Mejorada la capacidad de respuesta y el rendimiento de la app";
+"changelog.v1_4.ui_improvements.1" = "Logo actualizado";
+"changelog.v1_4.ui_improvements.2" = "Interfaz de usuario y diseño actualizados";
+"changelog.v1_4.ui_improvements.3" = "Espaciado y organización actualizados en toda la app";
+"changelog.v1_4.technical.1" = "Se integró expo-notifications";
+"changelog.v1_4.technical.2" = "Se mejoraron los tiempos de carga de la app";
+"changelog.v1_4.bug_fixes.1" = "Se corrigieron fallos del mapa en dispositivos Android";
+"changelog.v1_4.bug_fixes.2" = "Se resolvieron varios problemas específicos de la plataforma";
+
+// Changelog v1.3
+"changelog.v1_3.new_features.1" = "Incorporación completamente rediseñada con fondo blanco mínimo, efecto de máquina de escribir y animaciones suaves";
+"changelog.v1_3.new_features.2" = "Se agregó solicitud de permiso de ubicación con activación automática";
+"changelog.v1_3.new_features.3" = "Se reemplazaron los puntos con una barra de progreso animada elegante";
+"changelog.v1_3.new_features.4" = "Se agregó animación de confeti al completar la incorporación";
+"changelog.v1_3.new_features.5" = "Se agregó retroalimentación háptica sutil para todas las interacciones de botones durante la incorporación";
+"changelog.v1_3.ui_improvements.1" = "Mejoradas las animaciones de desvanecimiento y deslizamiento hacia arriba de los botones";
+"changelog.v1_3.ui_improvements.2" = "Se agregó navegación inteligente hacia atrás/adelante";
+"changelog.v1_3.ui_improvements.3" = "Se corrigieron problemas de relleno y espaciado en la página de perfil";
+"changelog.v1_3.ui_improvements.4" = "Mejorados el relleno y los márgenes en la página de favoritos";
+"changelog.v1_3.ui_improvements.5" = "Logo de la app actualizado";
+"changelog.v1_3.ui_improvements.6" = "Se agregó flujo de incorporación de 4 pantallas con integración de permiso de ubicación";
+"changelog.v1_3.ui_improvements.7" = "Soporte de tema claro/oscuro actualizado durante toda la incorporación";
+"changelog.v1_3.technical.1" = "Mejorado el rendimiento de las animaciones con limpieza adecuada, gestión de referencias y uso de controlador nativo";
+"changelog.v1_3.technical.2" = "Se corrigieron los patrones de uso de hooks para prevenir errores de \"Rendered more hooks\"";
+"changelog.v1_3.technical.3" = "Se agregó limpieza adecuada para todas las animaciones, tiempos de espera e intervalos para prevenir fugas de memoria";
+"changelog.v1_3.technical.4" = "Se implementó seguimiento inteligente de pantalla para prevenir conflictos de animación durante la navegación";
+"changelog.v1_3.bug_fixes.1" = "Se corrigió el comportamiento defectuoso al navegar rápidamente entre pantallas de incorporación";
+"changelog.v1_3.bug_fixes.2" = "Se resolvieron problemas con botones que aparecían en pantallas incorrectas o mostraban opciones duplicadas";
+"changelog.v1_3.bug_fixes.3" = "Se corrigió la limpieza de animaciones que estaba causando problemas de rendimiento y defectos visuales";
+"changelog.v1_3.bug_fixes.4" = "Se resolvieron problemas específicos de Android e iOS";
+
+// Changelog v1.2
+"changelog.v1_2.new_features.1" = "Se agregaron animaciones Lottie a la incorporación";
+"changelog.v1_2.new_features.2" = "Se agregó botón de restablecer experiencia de incorporación";
+"changelog.v1_2.new_features.3" = "Se agregó soporte para tabletas";
+"changelog.v1_2.ui_improvements.1" = "Se movió \"Reportar Problema\" a la sección \"Contribuir a SF POPOS\"";
+"changelog.v1_2.ui_improvements.2" = "Se agregó una sección dedicada \"Tutorial e Incorporación\"";
+"changelog.v1_2.ui_improvements.3" = "Se eliminaron Acciones Rápidas";
+"changelog.v1_2.ui_improvements.4" = "Transiciones corregidas";
+"changelog.v1_2.technical.1" = "Se integraron múltiples animaciones Lottie";
+"changelog.v1_2.technical.2" = "Se actualizaron las secciones de perfil con mejor agrupación";
+"changelog.v1_2.technical.3" = "Se actualizó la incorporación con animaciones relevantes";
+"changelog.v1_2.bug_fixes.1" = "Se corrigió la animación del mapa que no encajaba correctamente en el contenedor circular";
+"changelog.v1_2.bug_fixes.2" = "Se resolvieron problemas de diseño de la página de perfil y se mejoró el flujo de usuario";
+"changelog.v1_2.bug_fixes.3" = "Se corrigieron problemas de texto duplicado (\"Abierto Abierto\", \"Cerrado Cerrado\") y se mejoró la precisión del estado de horarios";
+"changelog.v1_2.bug_fixes.4" = "Se agregó visualización adecuada del estado \"Desconocido\" para lugares con información de horarios poco clara o no disponible";
+
+// Changelog v1.1.0
+"changelog.v1_1_0.new_features.1" = "Se agregó una nueva pantalla de incorporación destacando que la app es completamente gratuita";
+"changelog.v1_1_0.new_features.2" = "Se agregó una nueva sección en el perfil para enviar nuevas ubicaciones de POPOS a través de Google Forms";
+"changelog.v1_1_0.ui_improvements.1" = "Sistema de filtrado actualizado con 5 características principales";
+"changelog.v1_1_0.ui_improvements.2" = "Se eliminó la sección \"Resumen de la App\" de la página de perfil";
+"changelog.v1_1_0.ui_improvements.3" = "Se eliminó el efecto de resplandor de la barra de búsqueda en la página de favoritos";
+"changelog.v1_1_0.ui_improvements.4" = "Se eliminaron los iconos de marca de verificación de las comodidades en las superposiciones de detalles de POPOS";
+"changelog.v1_1_0.ui_improvements.5" = "Se corrigió el problema de corte de texto para \"Miércoles\" en las superposiciones de horarios de POPOS";
+"changelog.v1_1_0.technical.1" = "Se resolvieron las asignaciones de iconos faltantes y las exportaciones de tipos para mejorar la confiabilidad";
+"changelog.v1_1_0.technical.2" = "Se eliminó la prop onError inválida y se mejoró el manejo de errores del mapa";
+"changelog.v1_1_0.technical.3" = "Se actualizó la funcionalidad \"Reportar un Problema\" para abrir en una vista web dentro de la app en lugar del navegador externo";
+"changelog.v1_1_0.technical.4" = "Se agregó funcionalidad \"Restablecer Tutorial\" para restablecer correctamente el estado de incorporación";
+"changelog.v1_1_0.technical.5" = "Se eliminaron filtros duplicados";
+"changelog.v1_1_0.technical.6" = "Se eliminaron la marca beta, las ventanas emergentes de bienvenida y los mensajes de \"gracias a nuestros probadores beta\"";
+"changelog.v1_1_0.bug_fixes.1" = "Se corrigieron todos los errores de compilación de TypeScript";
+"changelog.v1_1_0.bug_fixes.2" = "Se corrigió el texto que se cortaba en la visualización del horario semanal";
+"changelog.v1_1_0.bug_fixes.3" = "Se corrigió un problema donde la barra de navegación inferior no se actualizaba al cambiar temas";
+
+// Changelog v1.0.0
+"changelog.v1_0_0.new_features.1" = "Descubre las ubicaciones de POPOS de San Francisco";
+"changelog.v1_0_0.new_features.2" = "Mapa interactivo con detalles de ubicación";
+"changelog.v1_0_0.new_features.3" = "Sistema de favoritos para guardar ubicaciones preferidas";
+"changelog.v1_0_0.new_features.4" = "Capacidades de búsqueda y filtrado";
+"changelog.v1_0_0.new_features.5" = "Soporte de tema Oscuro/Claro";
+
+// Feedback Form
+"feedback.title" = "Formulario de Comentarios SF POPOS";
+"feedback.header.title" = "Lamentamos verte ir";
+"feedback.header.message" = "Tus comentarios ayudan a mejorar SF POPOS para todos. Solo tomará un minuto.";
+"feedback.deletion_reasons.title" = "¿Por qué estás eliminando SF POPOS?";
+"feedback.deletion_reasons.footer" = "Selecciona todas las que apliquen.";
+"feedback.deletion_reason.not_used_enough" = "No usé la app lo suficiente";
+"feedback.deletion_reason.confusing" = "La app era confusa de usar";
+"feedback.deletion_reason.could_not_find_popos" = "No pude encontrar POPOS útiles";
+"feedback.deletion_reason.bugs" = "La app tenía errores o problemas de rendimiento";
+"feedback.deletion_reason.missing_features" = "Faltaban funciones que quería";
+"feedback.deletion_reason.just_trying" = "Solo la estaba probando";
+"feedback.deletion_reason.other" = "Otro";
+"feedback.features_used.title" = "¿Qué funciones usaste más?";
+"feedback.features_used.footer" = "Opcional.";
+"feedback.feature.map_view" = "Vista de mapa";
+"feedback.feature.list_view" = "Vista de lista";
+"feedback.feature.filters" = "Filtros";
+"feedback.feature.favorites" = "Favoritos";
+"feedback.feature.open_now" = "Alternar abierto ahora";
+"feedback.feature.none" = "Ninguna";
+"feedback.what_could_be_better.title" = "¿Qué podríamos haber hecho mejor?";
+"feedback.what_could_be_better.footer" = "Respuesta breve o párrafo.";
+"feedback.feature_to_come_back.title" = "¿Hay alguna función que te haría volver?";
+"feedback.feature_to_come_back.placeholder" = "Ingresa función...";
+"feedback.feature_to_come_back.footer" = "Respuesta breve.";
+"feedback.satisfaction.title" = "¿Qué tan satisfecho estabas con SF POPOS en general?";
+"feedback.satisfaction.very_dissatisfied" = "Muy insatisfecho";
+"feedback.satisfaction.very_satisfied" = "Muy satisfecho";
+"feedback.contact.section_title" = "¿Podemos contactarte para comentarios de seguimiento?";
+"feedback.contact.title" = "Sí, pueden contactarme";
+"feedback.contact.email_placeholder" = "Dirección de correo electrónico";
+"feedback.contact.footer" = "Opcional.";
+"feedback.submit" = "Enviar";
+"feedback.success.title" = "¡Gracias!";
+"feedback.success.message" = "Tus comentarios han sido enviados. Apreciamos que te hayas tomado el tiempo para ayudarnos a mejorar SF POPOS.";
+"feedback.error.title" = "Error";
+"feedback.list.title" = "Comentarios";
+"feedback.list.empty" = "Aún no hay envíos de comentarios";
+"feedback.list.error" = "Error al cargar comentarios";
+"feedback.list.no_results" = "No se encontraron resultados";
+"feedback.list.no_email" = "No se proporcionó correo electrónico";
+"feedback.list.search.placeholder" = "Buscar por correo electrónico";
+"feedback.list.open_email_confirm" = "¿Estás seguro de que quieres abrir esto en tu app de correo?";
+"feedback.list.open_email" = "Abrir en Mail";
+"feedback.list.filter_by_email" = "Filtrar por correo electrónico";
+"feedback.list.filter_all" = "Todos los correos";
+"feedback.list.sort.title" = "Ordenar";
+"feedback.list.sort.newest" = "Más recientes primero";
+"feedback.list.sort.oldest" = "Más antiguos primero";
+"feedback.list.deletion_reasons" = "Razones de eliminación:";
+"feedback.list.features_used" = "Funciones utilizadas:";
+"feedback.list.what_could_be_better" = "Qué podría ser mejor:";
+"feedback.list.feature_to_come_back" = "Función para volver:";
+"feedback.detail.title" = "Detalles de comentarios";
+"feedback.detail.submitted" = "Enviado";
+"feedback.detail.user_account" = "Cuenta de usuario";
+"feedback.detail.feedback" = "Comentarios";
+"feedback.detail.not_signed_in" = "El usuario no había iniciado sesión al enviar comentarios";
+"feedback.detail.no_account" = "No hay información de cuenta disponible";
+"feedback.detail.no_contact_email" = "No se proporcionó correo de contacto";
+"button.retry" = "Reintentar";
+"settings.developer.title" = "Desarrollador";
+"settings.developer.feedback" = "Ver comentarios";
+"settings.developer.footer" = "Ver y gestionar envíos de comentarios de usuarios.";
+
+"auth.welcome_back" = "Welcome back";
+"auth.your_email" = "Your Email";
+"auth.continue" = "Continue";
+"auth.log_in" = "Log in";
+"auth.login_with_google" = "Log in with Google";
+"auth.login_with_apple" = "Log in with Apple";
+"auth.sign_up_with_apple" = "Sign up with Apple";

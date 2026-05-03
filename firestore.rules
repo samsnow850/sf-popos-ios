@@ -1,24 +1,41 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Feedback admin + cross-user profile read for portal.
+    // Prefer setting custom claim { "admin": true } on your user via Admin SDK if token.email is ever missing.
+    function isAdmin() {
+      return request.auth != null && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        (request.auth.token.email != null
+          && request.auth.token.email.lower() == 'samuelerzhansnow@gmail.com')
+      );
+    }
+
     // Users collection - users can only read/write their own document
     match /users/{userId} {
-      // Allow read if the user is authenticated and requesting their own document
-      allow read: if request.auth != null && request.auth.uid == userId;
+      // Own document, or admins (feedback portal) may read submitter profiles
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
       
       // Allow create if the user is authenticated and creating their own document
       allow create: if request.auth != null 
+                    && request.auth.token.email != null
                     && request.auth.uid == userId
                     && request.resource.data.uid == userId
-                    && request.resource.data.email == request.auth.token.email;
+                    && 'email' in request.resource.data
+                    && request.resource.data.email is string
+                    && request.resource.data.email.lower() == request.auth.token.email.lower();
       
       // Allow update if the user is authenticated and updating their own document
-      // Protected fields (uid, email, createdAt) must remain unchanged
+      // Protected fields (uid, email, createdAt, role) must remain unchanged
       allow update: if request.auth != null 
                     && request.auth.uid == userId
                     && request.resource.data.uid == resource.data.uid
                     && request.resource.data.email == resource.data.email
-                    && request.resource.data.createdAt == resource.data.createdAt;
+                    && request.resource.data.createdAt == resource.data.createdAt
+                    && (!('role' in resource.data)
+                        ? !('role' in request.resource.data)
+                        : request.resource.data.role == resource.data.role);
       
       // Don't allow delete (users shouldn't delete their own accounts this way)
       allow delete: if false;
@@ -54,9 +71,18 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Default deny all other collections
+    // Feedback collection - anyone can submit; only admins can list/read/delete (admin portal)
+    match /feedback/{feedbackId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Deny reads on any path not matched above. Writes are denied by default unless a rule above allows them
+    // (avoid `write: if false` here so it cannot conflict with overlapping matches on /feedback/{id}).
     match /{document=**} {
-      allow read, write: if false;
+      allow read: if false;
     }
   }
 }
