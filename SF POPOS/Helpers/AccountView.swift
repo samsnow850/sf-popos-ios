@@ -317,7 +317,7 @@ struct AccountView: View {
             }
             .photosPicker(isPresented: $showPhotosLibraryPicker, selection: $selectedPhoto, matching: .images)
             .navigationTitle("account.title".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 loadProfileImage()
             }

@@ -29,6 +29,7 @@
 "button.go_to_settings" = "Go to Settings";
 "button.privacy_policy" = "Privacy Policy";
 "button.terms_conditions" = "Terms & Conditions";
+"welcome.not_affiliated" = "Sem vínculo com a cidade de San Francisco ou qualquer órgão do governo.";
 "button.enable" = "Enable";
 "button.not_now" = "Not Now";
 "button.done" = "Done";
@@ -43,6 +44,8 @@
 "home.empty_state.message" = "Try adjusting your filters to see more results";
 "home.loading" = "Loading...";
 "home.loading_images" = "Loading images...";
+"popos.image.coming_soon" = "Foto em breve";
+"popos.image.coming_soon.subtitle" = "Ainda estamos reunindo imagens deste local.";
 "home.no_locations" = "No locations with coordinates found";
 "home.missing_location.title" = "Are we missing a location?";
 "home.missing_location.action" = "Let us know";
@@ -94,7 +97,10 @@
 "favorites.filter.visited_only" = "Só visitados";
 "favorites.filter.favorites_only" = "Só não visitados";
 "favorites.filter.empty.title" = "Nenhum favorito corresponde a este filtro";
-"favorites.filter.empty.message" = "Experimente \"Todos\" para ver todos os favoritos ou marque lugares como visitados na tela de detalhes.";
+"favorites.filter.empty.message" = "Experimente \"Todos\" para ver todos os favoritos, ou marque lugares como visitados na tela de detalhes.";
+"favorites.segment.all" = "Todos";
+"favorites.segment.visited" = "Visitados";
+"favorites.segment.unvisited" = "Pra ir";
 
 // Settings
 "settings.title" = "Settings";
@@ -137,6 +143,7 @@
 "map.choose.title" = "Choose Map";
 "map.choose.message" = "Which map app would you like to use for navigation?";
 "settings.notifications" = "Notifications";
+"settings.tab_bar_haptics" = "Hápticos da barra de abas";
 "settings.preferences" = "Preferências";
 "settings.about_app" = "About the App";
 "settings.about_popos" = "About POPOS";
@@ -325,6 +332,7 @@
 "changelog.date.february_11_2026" = "February 11, 2026";
 "changelog.date.march_21_2026" = "21 de março de 2026";
 "changelog.date.april_28_2026" = "28 de abril de 2026";
+"changelog.date.may_7_2026" = "7 de maio de 2026";
 
 // Changelog v1.6.9
 "changelog.v1_6_9.new_features.1" = "New onboarding screen";

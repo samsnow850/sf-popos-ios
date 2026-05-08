@@ -94,7 +94,7 @@ struct FeedbackListView: View {
                 }
             }
             .navigationTitle("feedback.list.title".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "feedback.list.search.placeholder".localized)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

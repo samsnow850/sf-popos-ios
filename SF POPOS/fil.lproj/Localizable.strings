@@ -29,6 +29,7 @@
 "button.go_to_settings" = "Pumunta sa Settings";
 "button.privacy_policy" = "Privacy Policy";
 "button.terms_conditions" = "Terms & Conditions";
+"welcome.not_affiliated" = "Hindi kaugnay ng City of San Francisco o anumang ahensiya ng gobyerno.";
 "button.enable" = "I-enable";
 "button.not_now" = "Hindi Ngayon";
 "button.done" = "Tapos";
@@ -43,6 +44,8 @@
 "home.empty_state.message" = "Subukan mong ayusin ang iyong mga filter para makakita ng mas maraming resulta";
 "home.loading" = "Naglo-load...";
 "home.loading_images" = "Naglo-load ng mga larawan...";
+"popos.image.coming_soon" = "Larawan Malapit Nang Maipakita";
+"popos.image.coming_soon.subtitle" = "Kinukuha pa namin ang mga larawan para sa lugar na ito.";
 "home.no_locations" = "Walang nahanap na lokasyon na may coordinates";
 "home.missing_location.title" = "May kulang ba tayong lokasyon?";
 "home.missing_location.action" = "Ipaalam sa amin";
@@ -97,6 +100,9 @@
 "favorites.filter.favorites_only" = "Hindi pa bisitado";
 "favorites.filter.empty.title" = "Walang tumutugma sa filter";
 "favorites.filter.empty.message" = "Subukan ang \"Lahat\" para makita ang lahat ng paborito, o markahan bilang bisitado sa detail screen.";
+"favorites.segment.all" = "Lahat";
+"favorites.segment.visited" = "Nabisita";
+"favorites.segment.unvisited" = "Hindi pa";
 
 // Settings
 "settings.title" = "Settings";
@@ -135,6 +141,7 @@
 "settings.map.google" = "Google Maps";
 "settings.map.ask" = "Tanungin sa Bawat Oras";
 "settings.notifications" = "Notifications";
+"settings.tab_bar_haptics" = "Haptics ng Tab Bar";
 "settings.preferences" = "Preferences";
 "settings.about_app" = "Tungkol sa App";
 "settings.about_popos" = "Tungkol sa POPOS";
@@ -327,6 +334,7 @@
 "changelog.date.february_11_2026" = "Pebrero 11, 2026";
 "changelog.date.march_21_2026" = "March 21, 2026";
 "changelog.date.april_28_2026" = "Abril 28, 2026";
+"changelog.date.may_7_2026" = "Mayo 7, 2026";
 
 // Changelog v1.6.9
 "changelog.v1_6_9.new_features.1" = "Bagong onboarding screen";

@@ -29,6 +29,7 @@
 "button.go_to_settings" = "Go to Settings";
 "button.privacy_policy" = "Privacy Policy";
 "button.terms_conditions" = "Terms & Conditions";
+"welcome.not_affiliated" = "Sans lien avec la ville de San Francisco ni aucune administration publique.";
 "button.enable" = "Enable";
 "button.not_now" = "Not Now";
 "button.done" = "Done";
@@ -43,6 +44,8 @@
 "home.empty_state.message" = "Try adjusting your filters to see more results";
 "home.loading" = "Loading...";
 "home.loading_images" = "Loading images...";
+"popos.image.coming_soon" = "Photo bientôt disponible";
+"popos.image.coming_soon.subtitle" = "Nous collectons encore des images pour ce lieu.";
 "home.no_locations" = "No locations with coordinates found";
 "home.missing_location.title" = "Un lieu nous manque ?";
 "home.missing_location.action" = "Dites-le nous";
@@ -97,6 +100,9 @@
 "favorites.filter.favorites_only" = "Favoris non visités";
 "favorites.filter.empty.title" = "Aucun favori ne correspond à ce filtre";
 "favorites.filter.empty.message" = "Essayez « Tous » pour voir tous les favoris, ou marquez des lieux comme visités dans leur fiche.";
+"favorites.segment.all" = "Tous";
+"favorites.segment.visited" = "Visités";
+"favorites.segment.unvisited" = "À voir";
 
 // Settings
 "settings.title" = "Paramètres";
@@ -139,6 +145,7 @@
 "map.choose.title" = "Choisir une carte";
 "map.choose.message" = "Quelle application de cartes souhaitez-vous utiliser pour la navigation ?";
 "settings.notifications" = "Notifications";
+"settings.tab_bar_haptics" = "Retours haptiques de la barre d'onglets";
 "settings.preferences" = "Préférences";
 "settings.about_app" = "À propos de l'app";
 "settings.about_popos" = "À propos de POPOS";
@@ -327,6 +334,7 @@
 "changelog.date.february_11_2026" = "11 février 2026";
 "changelog.date.march_21_2026" = "21 mars 2026";
 "changelog.date.april_28_2026" = "28 avril 2026";
+"changelog.date.may_7_2026" = "7 mai 2026";
 
 // Changelog v1.6.9
 "changelog.v1_6_9.new_features.1" = "Nouvel écran d'intégration";

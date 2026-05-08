@@ -107,6 +107,42 @@ struct POPOSLocation: Identifiable, Hashable {
     }
 }
 
+extension POPOSLocation {
+    // Sentinel value used by POPOS records that do not yet ship with bundled photos.
+    // Detail view swaps in `LocationImagePlaceholderView` when this is set.
+    static let placeholderImageName = "placeholder/coming_soon"
+
+    // True if this location ships with an actual bundled image asset.
+    var hasBundledImage: Bool {
+        return !imageName.isEmpty && imageName != Self.placeholderImageName
+    }
+}
+
+// Compact "Photo Coming Soon" card for POPOS locations that don't yet have bundled imagery.
+// Sized to match the watch detail view's image slot.
+struct LocationImagePlaceholderView: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(white: 0.20), Color(white: 0.14)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            VStack(spacing: 4) {
+                Image(systemName: "photo.fill")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(.secondary)
+                Text("Photo Coming Soon")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 8)
+            }
+        }
+    }
+}
+
 // MARK: - Coordinate Mapping
 
 func getCoordinatesForLocation(name: String, address: String) -> (lat: Double?, lon: Double?) {
@@ -196,8 +232,13 @@ func getCoordinatesForLocation(name: String, address: String) -> (lat: Double?, 
 
 func applyCoordinatesToLocations(_ baseLocations: [POPOSLocation]) -> [POPOSLocation] {
     return baseLocations.map { location in
+        // Inline lat/lon (when supplied) wins over the fuzzy lookup table; the lookup
+        // is only a backstop for legacy entries that pre-date inline coordinates.
+        // This avoids partial-name false positives like "1 California" matching "100 California".
         let coords = getCoordinatesForLocation(name: location.name, address: location.address)
-        
+        let resolvedLat = location.latitude ?? coords.lat
+        let resolvedLon = location.longitude ?? coords.lon
+
         return POPOSLocation(
             id: location.id,
             name: location.name,
@@ -207,8 +248,8 @@ func applyCoordinatesToLocations(_ baseLocations: [POPOSLocation]) -> [POPOSLoca
             distance: location.distance,
             hours: location.hours,
             type: location.type,
-            latitude: coords.lat,
-            longitude: coords.lon,
+            latitude: resolvedLat,
+            longitude: resolvedLon,
             fullDescription: location.fullDescription,
             amenities: location.amenities,
             foodService: location.foodService,
@@ -547,7 +588,38 @@ class LocationDataManager: ObservableObject {
             POPOSLocation(name: "Sky Terrace", address: "201 Mission Street, San Francisco, CA", description: "Urban garden with seating along building setback areas. This hidden space offers a quiet retreat with landscaping and seating that becomes visible as you approach the building entrance.", imageName: "popos/Sky Terrace/Sky Terrace-1", distance: "0.3 mi", hours: "Mon-Fri: 9AM-5PM", amenities: "Seating, Art, WiFi"),
             POPOSLocation(name: "The Clancy", address: "299 2nd Street, San Francisco, CA", description: "Marriott Courtyard featuring multiple spaces including snippets with street trees, planter boxes with bushes and flowers, and an interior courtyard. Includes benches along sidewalk setbacks and a below-grade snippet with stair entry. Café service available.", imageName: "popos/The Clancy/The Clancy-1", distance: "0.4 mi", hours: "Mon-Fri: 8AM-6PM", amenities: "Seating, Art, WiFi"),
             POPOSLocation(name: "Transamerica Redwood Park", address: "600 Montgomery Street, San Francisco, CA", description: "Extensively landscaped urban park at the foot of the Transamerica Pyramid featuring many redwood trees, diverse ground cover, flowers, and shrubs. Includes a tall water fountain, sculptures, and ample seating with over 100 linear feet of seating on boxes and room for 30+ on steps. Multiple smaller spaces are defined within the park.", imageName: "popos/Transamerica Redwood Park/Transamerica Redwood Park-1", distance: "0.4 mi", hours: "Mon-Fri: 7AM-5:30PM", amenities: "Seating, Art, WiFi"),
-            POPOSLocation(name: "Daggett Park", address: "1000 16th Street, San Francisco, CA", description: "Vibrant 0.88-acre public park in San Francisco's Showplace Square area. Features a large central lawn, fenced dog park, and unique sculptural play elements. Home to 'Shadow Kingdom,' a public art installation by Adriane Colburn featuring five stainless steel panels that form the shape of a California grizzly bear.", imageName: "popos/Dagget Park/Daggett Park-1", distance: "0.6 mi", hours: "8AM-10PM", type: "Park", amenities: "Dog Park, Art, Seating, Good for kids", accessibility: "Wheelchair accessible entrance, Wheelchair accessible parking lot", rating: 4.4, reviewCount: 46)
+            POPOSLocation(name: "Daggett Park", address: "1000 16th Street, San Francisco, CA", description: "Vibrant 0.88-acre public park in San Francisco's Showplace Square area. Features a large central lawn, fenced dog park, and unique sculptural play elements. Home to 'Shadow Kingdom,' a public art installation by Adriane Colburn featuring five stainless steel panels that form the shape of a California grizzly bear.", imageName: "popos/Dagget Park/Daggett Park-1", distance: "0.6 mi", hours: "8AM-10PM", type: "Park", amenities: "Dog Park, Art, Seating, Good for kids", accessibility: "Wheelchair accessible entrance, Wheelchair accessible parking lot", rating: 4.4, reviewCount: 46),
+
+            // MARK: - POPOS without bundled imagery
+            // These render the "Photo Coming Soon" placeholder until photographed and added to the bundle.
+            POPOSLocation(name: "77 Van Ness", address: "77 Van Ness Ave, San Francisco, CA", description: "Front lobby indoor park with tables, chairs, and a featured sculpture. Three tables with nine movable chairs make this a quick stop near Civic Center.", imageName: POPOSLocation.placeholderImageName, distance: "0.6 mi", hours: "Mon-Fri: 8AM-6PM", type: "Indoor Park", latitude: 37.77613, longitude: -122.41971, amenities: "Indoor, Seating, Art, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "345 California", address: "345 California St, San Francisco, CA", description: "Large plaza fronting California Street, with two snippets on the east and west sides connected by an interior walkway. Served by a sandwich shop and café, with planters, trees, and ample chairs and tables.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79306, longitude: -122.40046, amenities: "Plaza, Seating, Food", foodService: "Sandwich shop and café", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "250 Howard", address: "250 Howard St, San Francisco, CA", description: "Urban park currently under construction. Check back for landscaping, seating, and amenity details once the space opens.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Under Construction", type: "Urban Park", latitude: 37.790744, longitude: -122.394009, amenities: "Restrooms"),
+            POPOSLocation(name: "333 Market", address: "333 Market St, San Francisco, CA", description: "Open plaza with one large tree, shrub planters, and 105 feet of linear seating along the edge. Minimal seating but a useful pause point on Market Street.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79175429, longitude: -122.39779067, amenities: "Plaza, Food, Restrooms", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "199 Fremont", address: "199 Fremont St, San Francisco, CA", description: "Large urban garden with extensive rock landscaping and artwork. Two adjoined areas — one served by food service — feature 15 trees, large planters, and boulders, with rock planter-box seating throughout.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78967, longitude: -122.39491, amenities: "Garden, Seating, Food, Restrooms", foodService: "Café", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "211 Main", address: "211 Main St, San Francisco, CA", description: "Open plaza with two benches, shrubs, some trees, and a gated children's play area connecting through to Spear Street. About 50 feet of linear seating.", imageName: POPOSLocation.placeholderImageName, distance: "0.3 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.7903972, longitude: -122.39288583, amenities: "Plaza, Restrooms", foodService: "No", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "Commercial Street", address: "235 Pine St, San Francisco, CA", description: "Linear pedestrian park along Commercial Street between Montgomery and Sansome. Features street trees, planters, eight permanent public seats, and many cafés and restaurants — with extra lunchtime seating provided by adjacent businesses.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Walkway", latitude: 37.79439, longitude: -122.40228, amenities: "Walkway, Seating, Food", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "120 Howard", address: "120 Howard St, San Francisco, CA", description: "Interior courtyard between two buildings with plants running the length of the snippet, served by an espresso cart. A quiet pocket between blocks.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Mon-Fri: 8AM-6PM", type: "Garden", latitude: 37.79107, longitude: -122.39305, amenities: "Garden, Food, Restrooms", foodService: "Cart", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "Rincon Center", address: "121 Spear St, San Francisco, CA", description: "Large indoor courtyard between Rincon Center 1 and 2. Several art sculptures, multiple seating types, decomposed granite paving, trees in the corners, and a café. Seventy-eight seats on benches and chairs, plus additional café seating.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Mon-Fri: 8AM-6PM", type: "Indoor Park", latitude: 37.79208, longitude: -122.39259, amenities: "Indoor, Seating, Art, Food, Restrooms", foodService: "Café", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "525 Market", address: "525 Market St, San Francisco, CA", description: "Two-level open space with granite-wall water fountains at sidewalk level and a landscaped second level with terraced steps, turf, planter ledges, and movable chairs. A green wall and abundant street trees define the edges.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.79034281, longitude: -122.3997369, amenities: "Garden, Seating, Food, Art", foodService: "Yes", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "600 California", address: "600 California St, San Francisco, CA", description: "Shady snippet on the northwest side of the building, accessed up the stairs from California Street through an artistic gateway. Features sculptural art and adjoins the open space of the adjacent building.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.79277, longitude: -122.40487, amenities: "Seating, Food, Art, Restrooms", foodService: "Café", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "200 California", address: "200 California St, San Francisco, CA", description: "Pedestrian seating area on a widened sidewalk in front of the building. Linear bench-style seating doubles as a planter box, and a small public sculpture sits next to the planter.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Walkway", latitude: 37.79347, longitude: -122.39889, amenities: "Walkway, Seating, Art", foodService: "No", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "Trinity Alley", address: "333 Bush St, San Francisco, CA", description: "Pedestrian alleyway with a living plant wall, trees, tall grasses, and around 50 linear seats with movable tables. Lined with restaurants on either side.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Walkway", latitude: 37.790618, longitude: -122.402717, amenities: "Walkway, Seating, Food, Restrooms", foodService: "Yes", restrooms: "No", accessibility: "Very Direct"),
+            POPOSLocation(name: "25 Jessie", address: "25 Jessie St, San Francisco, CA", description: "Urban garden combining a tall art piece with a water feature. Seating runs along the ledges of the raised water feature, with elevated planters and tall trees that draw the eye upward.", imageName: POPOSLocation.placeholderImageName, distance: "0.3 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78961221, longitude: -122.39879604, amenities: "Garden, Seating, Art", accessibility: "Slightly Indirect"),
+            POPOSLocation(name: "301 Howard", address: "301 Howard St, San Francisco, CA", description: "Compact landscaped seating area kitty-corner to 301 Howard.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78968512, longitude: -122.39426674, amenities: "Garden, Seating"),
+            POPOSLocation(name: "444 Market", address: "444 Market St, San Francisco, CA", description: "Plaza with trees that define the space and primarily hard paving underfoot. Includes 8 movable chairs, 4 tables, 7 linear seats attached to tables, around 50 feet of statue-ledge seating, and a solar charging station.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79167436, longitude: -122.39868154, amenities: "Plaza, Seating, Food, Art, Solar Charging", foodService: "Yes", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "180 Howard", address: "180 Howard St, San Francisco, CA", description: "Cul-de-sac walkway with benches at the end, trees, and a wall of planters with tall grass. About 12 linear seats.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Mon-Fri: 8AM-6PM", type: "Walkway", latitude: 37.79073351, longitude: -122.39221925, amenities: "Walkway, Seating, Food, Restrooms", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "595 Market", address: "595 Market St, San Francisco, CA", description: "Voluntary POPOS at 2nd Street and Stevenson. Most of the space is occupied by a restaurant's private seating; public seating is limited to the steps.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.78900186, longitude: -122.40072729, amenities: "Plaza, Food", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "221 Main", address: "221 Main St, San Francisco, CA", description: "Open plaza with succulents and grasses, planters, and 24 feet of linear seating.", imageName: POPOSLocation.placeholderImageName, distance: "0.3 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79015362, longitude: -122.39254577, amenities: "Plaza, Seating, Restrooms", foodService: "No", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "50 California", address: "50 California St, San Francisco, CA", description: "Plaza and wrap-around walkway with seating along planters. Good tree cover, 14 movable chairs, 117 linear feet of bench, plus another 30 feet on the other side of the building. Starbucks on premises.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.79380746, longitude: -122.39753052, amenities: "Plaza, Seating, Food, Art", foodService: "Starbucks", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "1 California", address: "1 California St, San Francisco, CA", description: "Wrap-around plaza area with seating near food services. Twelve tables with 46 fixed chairs, 38 linear feet of seating, and two cafés on the premises.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.79335343, longitude: -122.39728414, amenities: "Plaza, Seating, Food", foodService: "Two cafés", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "77 Beale", address: "77 Beale St, San Francisco, CA", description: "Plaza with 20+ planter trees, open planters, a waterfall feature, and 200+ linear feet of planter seating at varying heights. Landscaping draws birds.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79173693, longitude: -122.39622554, amenities: "Plaza, Seating", foodService: "No", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "1 Post", address: "1 Post St, San Francisco, CA", description: "Snippets surrounding the hexagonal fence of the Montgomery BART Station sunken plaza. Concrete steps with some planter boxes.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.78862256, longitude: -122.40264635, amenities: "Seating"),
+            POPOSLocation(name: "555 Market", address: "555 Market St, San Francisco, CA", description: "Extensive landscaping and water features tucked between two high-rises. Diverse plants and grasses with sculptural water elements; seating here is reserved for employees.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78975722, longitude: -122.4001579, amenities: "Garden, Art, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "650 California", address: "650 California St, San Francisco, CA", description: "Open space elevated with the street slope. A large art piece marks one entrance from California Street; seating runs along the ledges of planter boxes wrapping the building.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79305037, longitude: -122.40520017, amenities: "Plaza, Seating, Restrooms, Art", foodService: "No", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "Hampton Inn", address: "942 Mission St, San Francisco, CA", description: "Rooftop sun and view terrace with 360-degree city views. Six benches with capacity for 74 people, four tables, and six planters. Accessible by elevator after checking in at the front desk.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Mon-Fri: 10AM-5PM", type: "Terrace", latitude: 37.78219483, longitude: -122.407839, amenities: "Terrace, Seating, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "181 Fremont", address: "181 Fremont St, San Francisco, CA", description: "Indoor park with two trees along the wall, interesting paving, and around 20 movable seats around six tables. Mix of high stools, lounge chairs, and coffee tables. Andytown Coffee on premises and a sculpture outside. Reachable through the lobby to the 7th floor or directly from Salesforce Park.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Mon-Fri: 8AM-6PM", type: "Indoor Park", latitude: 37.789785, longitude: -122.395367, amenities: "Indoor, Seating, Food, Art, Restrooms", foodService: "Andytown Coffee", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "350 Bush", address: "350 Bush St, San Francisco, CA", description: "Connected POPOS with three components: an indoor park at 350 Bush, snippets at 465 Pine, and a view terrace at St. Mary's Square (500 Pine). Planters, indoor seating, and outdoor tables and chairs across all three spaces.", imageName: POPOSLocation.placeholderImageName, distance: "0.6 mi", hours: "Mon-Fri: 7AM-6PM", type: "Indoor Park", latitude: 37.7911099, longitude: -122.40337084, amenities: "Indoor, Garden, Terrace, Seating, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Direct")
         ]
         
         self.allLocations = applyCoordinatesToLocations(baseLocations)
@@ -714,9 +786,12 @@ struct WeeklyHoursView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") {
+                    Button {
                         dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
                     }
+                    .accessibilityLabel("Done")
                 }
             }
         }
@@ -983,6 +1058,9 @@ struct LocationDetailView: View {
     }
     
     private func loadImage() {
+        // Locations without bundled imagery render the "Photo Coming Soon" placeholder.
+        guard location.hasBundledImage else { return }
+
         DispatchQueue.global(qos: .userInitiated).async {
             // Use the original imageName directly - findImagePath will handle extracting
             // both the folder name and actual filename correctly
@@ -1015,8 +1093,14 @@ struct LocationDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 12) {
-                    // Image - only show if loaded, otherwise hide the section
-                    if let image = loadedImage {
+                    // Image — placeholder card for "coming soon" locations,
+                    // resolved photo otherwise, or hidden while loading / on failure.
+                    if !location.hasBundledImage {
+                        LocationImagePlaceholderView()
+                            .frame(height: 120)
+                            .clipped()
+                            .cornerRadius(8)
+                    } else if let image = loadedImage {
                         Image(uiImage: image)
                             .resizable()
                             .aspectRatio(contentMode: .fill)
@@ -1024,7 +1108,8 @@ struct LocationDetailView: View {
                             .clipped()
                             .cornerRadius(8)
                     }
-                    // If no image, just don't show anything - cleaner UI
+                    // If we have a real photo target but it hasn't loaded yet,
+                    // hide the slot (keeps the existing clean look on slow loads).
                     
                     // Name
                     Text(location.name)

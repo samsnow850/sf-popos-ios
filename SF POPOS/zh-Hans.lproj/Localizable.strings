@@ -29,6 +29,7 @@
 "button.go_to_settings" = "前往设置";
 "button.privacy_policy" = "隐私政策";
 "button.terms_conditions" = "条款和条件";
+"welcome.not_affiliated" = "与旧金山市政府及任何政府机构均无关。";
 "button.enable" = "启用";
 "button.not_now" = "稍后";
 "button.done" = "完成";
@@ -43,6 +44,8 @@
 "home.empty_state.message" = "尝试调整您的筛选条件以查看更多结果";
 "home.loading" = "加载中...";
 "home.loading_images" = "加载图片...";
+"popos.image.coming_soon" = "照片即将推出";
+"popos.image.coming_soon.subtitle" = "我们还在为这个地方收集图片。";
 "home.no_locations" = "未找到带坐标的位置";
 "home.missing_location.title" = "我们是否遗漏了某个地点？";
 "home.missing_location.action" = "告诉我们";
@@ -97,6 +100,9 @@
 "favorites.filter.favorites_only" = "仅未访问";
 "favorites.filter.empty.title" = "没有符合此筛选的收藏";
 "favorites.filter.empty.message" = "试试「全部」查看所有收藏，或在地点详情中标记为已访问。";
+"favorites.segment.all" = "全部";
+"favorites.segment.visited" = "已访问";
+"favorites.segment.unvisited" = "待访问";
 
 // Settings
 "settings.title" = "设置";
@@ -139,6 +145,7 @@
 "map.choose.title" = "选择地图";
 "map.choose.message" = "您想使用哪个地图应用进行导航？";
 "settings.notifications" = "通知";
+"settings.tab_bar_haptics" = "标签栏触感反馈";
 "settings.preferences" = "偏好设置";
 "settings.about_app" = "关于应用";
 "settings.about_popos" = "关于POPOS";
@@ -327,6 +334,7 @@
 "changelog.date.february_11_2026" = "2026年2月11日";
 "changelog.date.march_21_2026" = "2026年3月21日";
 "changelog.date.april_28_2026" = "2026年4月28日";
+"changelog.date.may_7_2026" = "2026年5月7日";
 
 // Changelog v1.6.9
 "changelog.v1_6_9.new_features.1" = "新的入门界面";

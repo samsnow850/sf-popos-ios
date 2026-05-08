@@ -7,7 +7,9 @@ import UIKit
 
 /// Loads branded OAuth button artwork from `SF POPOS/assets` (and asset catalog fallbacks).
 enum SignInBrandImage {
-    /// Black “Sign in with Apple” (and legacy names) for light surfaces or dark photo backdrops.
+    // MARK: - Apple (generic fallbacks)
+
+    /// Dark-style Apple artwork (for **light** system appearance on grouped sheet chrome).
     private static let appleDarkStyleBaseNames: [String] = [
         "appleid_button",
         "continue_with_apple",
@@ -15,23 +17,97 @@ enum SignInBrandImage {
         "continue_with_apple_light"
     ]
 
-    /// White / light-outline style for dark UI (e.g. dark mode sheet).
+    /// White / outline Apple artwork (for **dark** system appearance).
     private static let appleLightStyleBaseNames: [String] = [
         "appleid_button_white",
         "appleid_button"
     ]
 
-    /// White capsule-style Google button for dark backdrops (onboarding photo, dark surfaces).
+    // MARK: - Apple — auth sheet (wording-specific)
+
+    /// Sign **in** on a light sheet: dark “Sign in with Apple” artwork.
+    private static let appleSignInOnLightChrome: [String] = [
+        "sign_in_with_apple",
+        "appleid_sign_in",
+        "appleid_button",
+        "continue_with_apple",
+        "sign_in_with_apple_dark"
+    ]
+
+    /// Sign **in** on a dark sheet: white / light-outline artwork.
+    private static let appleSignInOnDarkChrome: [String] = [
+        "sign_in_with_apple_white",
+        "appleid_sign_in_white",
+        "appleid_button_white",
+        "appleid_button"
+    ]
+
+    /// Sign **up** on a light sheet.
+    private static let appleSignUpOnLightChrome: [String] = [
+        "sign_up_with_apple",
+        "signup_with_apple",
+        "appleid_sign_up",
+        "sign_in_with_apple",
+        "appleid_button",
+        "continue_with_apple"
+    ]
+
+    /// Sign **up** on a dark sheet.
+    private static let appleSignUpOnDarkChrome: [String] = [
+        "sign_up_with_apple_white",
+        "signup_with_apple_white",
+        "appleid_sign_up_white",
+        "sign_in_with_apple_white",
+        "appleid_button_white",
+        "appleid_button"
+    ]
+
+    // MARK: - Google (generic)
+
     private static let googleLightStyleNames: [String] = [
         "light_login_with_google",
         "ios_light_rd_SU",
         "continue_with_google_light"
     ]
 
-    /// Dark-style Google button for light surfaces (settings sheet in light mode).
     private static let googleDarkStyleNames: [String] = [
         "dark_login_with_google",
         "continue_with_google_dark"
+    ]
+
+    // MARK: - Google — auth sheet (Continue vs Sign up)
+
+    /// “Continue with Google” on a **light** sheet (dark capsule).
+    private static let googleContinueOnLightChrome: [String] = [
+        "continue_with_google_dark",
+        "dark_continue_with_google",
+        "dark_login_with_google"
+    ]
+
+    /// “Continue with Google” on a **dark** sheet (light capsule).
+    private static let googleContinueOnDarkChrome: [String] = [
+        "continue_with_google_light",
+        "light_continue_with_google",
+        "light_login_with_google",
+        "ios_light_rd_SU",
+        "continue_with_google_light"
+    ]
+
+    /// “Sign up with Google” on a **light** sheet.
+    private static let googleSignUpOnLightChrome: [String] = [
+        "dark_sign_up_with_google",
+        "sign_up_with_google_dark",
+        "signup_with_google_dark",
+        "dark_login_with_google"
+    ]
+
+    /// “Sign up with Google” on a **dark** sheet.
+    private static let googleSignUpOnDarkChrome: [String] = [
+        "light_sign_up_with_google",
+        "sign_up_with_google_light",
+        "signup_with_google_light",
+        "light_login_with_google",
+        "ios_light_rd_SU"
     ]
 
     // MARK: - Public
@@ -54,7 +130,27 @@ enum SignInBrandImage {
         return firstImage(named: fallback)
     }
 
-    /// Apple button for sheet chrome (`true` = dark mode → prefer white-outline asset).
+    /// Email auth sheet — **light** appearance uses dark-style artwork; **dark** appearance uses light/white artwork.
+    static func loadAuthSheetApple(isSignUp: Bool, colorSchemeIsDark: Bool) -> UIImage? {
+        let onLightChrome = isSignUp ? appleSignUpOnLightChrome : appleSignInOnLightChrome
+        let onDarkChrome = isSignUp ? appleSignUpOnDarkChrome : appleSignInOnDarkChrome
+        let primary = colorSchemeIsDark ? onDarkChrome : onLightChrome
+        if let img = firstImage(named: primary) { return img }
+        if let img = firstImage(named: colorSchemeIsDark ? onLightChrome : onDarkChrome) { return img }
+        return loadAppleButtonForSheet(colorSchemeIsDark: colorSchemeIsDark)
+    }
+
+    /// Email auth sheet — login uses “Continue with Google”; sign-up uses dedicated sign-up artwork when present.
+    static func loadAuthSheetGoogle(isSignUp: Bool, colorSchemeIsDark: Bool) -> UIImage? {
+        let onLightChrome = isSignUp ? googleSignUpOnLightChrome : googleContinueOnLightChrome
+        let onDarkChrome = isSignUp ? googleSignUpOnDarkChrome : googleContinueOnDarkChrome
+        let primary = colorSchemeIsDark ? onDarkChrome : onLightChrome
+        if let img = firstImage(named: primary) { return img }
+        if let img = firstImage(named: colorSchemeIsDark ? onLightChrome : onDarkChrome) { return img }
+        return loadGoogleCapsuleForAuthSheet(colorSchemeIsDark: colorSchemeIsDark)
+    }
+
+    /// Legacy helper — prefers generic Apple artwork for the auth sheet contrast rule.
     static func loadAppleButtonForSheet(colorSchemeIsDark: Bool) -> UIImage? {
         let primary = colorSchemeIsDark ? appleLightStyleBaseNames : appleDarkStyleBaseNames
         if let img = firstImage(named: primary) { return img }
@@ -115,9 +211,9 @@ enum SignInBrandImage {
         loadPNG(named: "continue_with_google_light")
     }
 
-    /// Auth sheet: `assets/light_login_with_google.png` in light mode, `assets/dark_login_with_google.png` in dark mode.
+    /// Fallback Google capsule when wording-specific files are missing.
     static func loadGoogleCapsuleForAuthSheet(colorSchemeIsDark: Bool) -> UIImage? {
-        let name = colorSchemeIsDark ? "dark_login_with_google" : "light_login_with_google"
+        let name = colorSchemeIsDark ? "light_login_with_google" : "dark_login_with_google"
         if let img = loadPNG(named: name) { return img }
         return loadGoogleButtonForSheet(colorSchemeIsDark: colorSchemeIsDark)
     }

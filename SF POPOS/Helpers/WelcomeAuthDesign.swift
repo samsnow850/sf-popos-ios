@@ -27,6 +27,11 @@ enum WelcomeAuthPalette {
     static let accent = Color(red: 106 / 255, green: 142 / 255, blue: 221 / 255)
     static let error = Color(red: 229 / 255, green: 115 / 255, blue: 115 / 255)
     static let subtleError = Color(red: 185 / 255, green: 113 / 255, blue: 113 / 255)
+
+    /// Placeholder text inside bordered fields: strong contrast on the auth card in dark mode.
+    static func fieldPlaceholderStyle(for colorScheme: ColorScheme) -> Color {
+        colorScheme == .dark ? Color.white.opacity(0.7) : Color.primary.opacity(0.42)
+    }
 }
 
 // MARK: - Underline tabs (`selection` drives one screen — no separate navigation for mode)

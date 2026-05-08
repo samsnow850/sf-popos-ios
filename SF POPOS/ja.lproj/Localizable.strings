@@ -29,6 +29,7 @@
 "button.go_to_settings" = "設定へ";
 "button.privacy_policy" = "プライバシーポリシー";
 "button.terms_conditions" = "利用規約";
+"welcome.not_affiliated" = "サンフランシスコ市や政府機関とは関係ありません。";
 "button.enable" = "有効にする";
 "button.not_now" = "今はしない";
 "button.done" = "完了";
@@ -43,6 +44,8 @@
 "home.empty_state.message" = "フィルターを調整して、より多くの結果を表示してください";
 "home.loading" = "読み込み中...";
 "home.loading_images" = "画像を読み込み中...";
+"popos.image.coming_soon" = "写真は近日公開";
+"popos.image.coming_soon.subtitle" = "この場所の画像を準備中です。";
 "home.no_locations" = "座標のある場所が見つかりませんでした";
 "home.missing_location.title" = "掲載されていない場所はありますか？";
 "home.missing_location.action" = "お知らせください";
@@ -97,6 +100,9 @@
 "favorites.filter.favorites_only" = "未訪問のみ";
 "favorites.filter.empty.title" = "この条件に合うお気に入りはありません";
 "favorites.filter.empty.message" = "「すべて」で一覧を表示するか、詳細画面で訪問済みにしてください。";
+"favorites.segment.all" = "すべて";
+"favorites.segment.visited" = "訪問済";
+"favorites.segment.unvisited" = "未訪問";
 
 // Settings
 "settings.title" = "設定";
@@ -135,6 +141,7 @@
 "settings.map.google" = "Googleマップ";
 "settings.map.ask" = "毎回確認";
 "settings.notifications" = "通知";
+"settings.tab_bar_haptics" = "タブバーの触覚フィードバック";
 "settings.preferences" = "環境設定";
 "settings.about_app" = "アプリについて";
 "settings.about_popos" = "POPOSについて";
@@ -327,6 +334,7 @@
 "changelog.date.february_11_2026" = "2026年2月11日";
 "changelog.date.march_21_2026" = "2026年3月21日";
 "changelog.date.april_28_2026" = "2026年4月28日";
+"changelog.date.may_7_2026" = "2026年5月7日";
 
 // Changelog v1.6.9
 "changelog.v1_6_9.new_features.1" = "新しいオンボーディング画面";

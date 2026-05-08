@@ -48,7 +48,7 @@ private enum AuthPresentationBridge {
     }
 }
 
-/// Google uses `assets/light_login_with_google.png` / `assets/dark_login_with_google.png` by appearance; Apple uses bundled artwork.
+/// OAuth row: **light** system appearance → dark-style artwork; **dark** appearance → light/white artwork. Login uses Continue / Sign in assets; sign-up uses dedicated sign-up artwork when bundled.
 private struct AuthSocialBrandedButtons: View {
     let isSignUpWording: Bool
     let onGoogle: () -> Void
@@ -71,7 +71,7 @@ private struct AuthSocialBrandedButtons: View {
                                 .scaledToFit()
                                 .frame(height: 48)
                         } else {
-                            Text("onboarding.continue_google".localized)
+                            Text(isSignUpWording ? "auth.sign_up_with_google".localized : "onboarding.continue_google".localized)
                                 .font(.system(size: 15, weight: .medium))
                                 .foregroundStyle(.primary)
                                 .frame(width: 220, height: 48)
@@ -118,14 +118,24 @@ private struct AuthSocialBrandedButtons: View {
             refreshGoogleArt()
             refreshAppleArt()
         }
+        .onChange(of: isSignUpWording) { _, _ in
+            refreshGoogleArt()
+            refreshAppleArt()
+        }
     }
 
     private func refreshGoogleArt() {
-        googleImage = SignInBrandImage.loadGoogleCapsuleForAuthSheet(colorSchemeIsDark: colorScheme == .dark)
+        googleImage = SignInBrandImage.loadAuthSheetGoogle(
+            isSignUp: isSignUpWording,
+            colorSchemeIsDark: colorScheme == .dark
+        )
     }
 
     private func refreshAppleArt() {
-        appleImage = SignInBrandImage.loadAppleButtonForSheet(colorSchemeIsDark: colorScheme == .dark)
+        appleImage = SignInBrandImage.loadAuthSheetApple(
+            isSignUp: isSignUpWording,
+            colorSchemeIsDark: colorScheme == .dark
+        )
     }
 }
 
@@ -133,6 +143,7 @@ private struct AuthSocialBrandedButtons: View {
 
 private struct EmailPasswordAuthForm: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var authManager = AuthManager.shared
     @FocusState private var focusedField: AuthFormField?
 
@@ -207,7 +218,7 @@ private struct EmailPasswordAuthForm: View {
                             Image(systemName: "person.fill")
                                 .foregroundStyle(.secondary)
                                 .font(.system(size: 16))
-                            TextField("", text: $name, prompt: Text("auth.name".localized).foregroundStyle(.tertiary))
+                            TextField("", text: $name, prompt: Text("auth.name".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                                 .textContentType(.name)
                                 .focused($focusedField, equals: .name)
                                 .submitLabel(.next)
@@ -224,7 +235,7 @@ private struct EmailPasswordAuthForm: View {
                         Image(systemName: "envelope.fill")
                             .foregroundStyle(.secondary)
                             .font(.system(size: 16))
-                        TextField("", text: $email, prompt: Text("auth.email".localized).foregroundStyle(.tertiary))
+                        TextField("", text: $email, prompt: Text("auth.email".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                             .textContentType(.emailAddress)
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
@@ -245,10 +256,10 @@ private struct EmailPasswordAuthForm: View {
                             .font(.system(size: 16))
                         Group {
                             if showPassword {
-                                TextField("", text: $password, prompt: Text("auth.password".localized).foregroundStyle(.tertiary))
+                                TextField("", text: $password, prompt: Text("auth.password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                                     .textContentType(selectedMode == .signup ? .newPassword : .password)
                             } else {
-                                SecureField("auth.password".localized, text: $password)
+                                SecureField("", text: $password, prompt: Text("auth.password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                                     .textContentType(selectedMode == .signup ? .newPassword : .password)
                             }
                         }
@@ -301,10 +312,10 @@ private struct EmailPasswordAuthForm: View {
                                 .font(.system(size: 16))
                             Group {
                                 if showConfirmPassword {
-                                    TextField("", text: $confirmPassword, prompt: Text("auth.confirm_password".localized).foregroundStyle(.tertiary))
+                                    TextField("", text: $confirmPassword, prompt: Text("auth.confirm_password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                                         .textContentType(.newPassword)
                                 } else {
-                                    SecureField("auth.confirm_password".localized, text: $confirmPassword)
+                                    SecureField("", text: $confirmPassword, prompt: Text("auth.confirm_password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                                         .textContentType(.newPassword)
                                 }
                             }
@@ -349,8 +360,15 @@ private struct EmailPasswordAuthForm: View {
                 .padding(22)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
-                    RoundedRectangle(cornerRadius: 20)
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .fill(Color(.systemBackground))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                                .strokeBorder(
+                                    colorScheme == .dark ? Color.white.opacity(0.14) : Color.clear,
+                                    lineWidth: 1
+                                )
+                        )
                         .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: 6)
                 )
 
@@ -466,6 +484,7 @@ private struct ForgotPasswordSheet: View {
     var initialEmail: String
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var authManager = AuthManager.shared
     @FocusState private var isEmailFocused: Bool
     @State private var email: String
@@ -515,7 +534,7 @@ private struct ForgotPasswordSheet: View {
                             Image(systemName: "envelope.fill")
                                 .foregroundStyle(.secondary)
                                 .font(.system(size: 16))
-                            TextField("", text: $email, prompt: Text("auth.forgot_password.enter_email".localized).foregroundStyle(.tertiary))
+                            TextField("", text: $email, prompt: Text("auth.forgot_password.enter_email".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
                                 .textContentType(.emailAddress)
                                 .keyboardType(.emailAddress)
                                 .textInputAutocapitalization(.never)

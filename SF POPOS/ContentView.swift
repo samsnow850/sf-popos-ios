@@ -532,6 +532,51 @@ extension POPOSLocation {
         }
         return localized
     }
+
+    // Sentinel value used by POPOS records that do not yet ship with bundled photos.
+    // The image card UI swaps in `LocationImagePlaceholderView` when this is set.
+    static let placeholderImageName = "placeholder/coming_soon"
+
+    // True if this location ships with an actual bundled image asset.
+    var hasBundledImage: Bool {
+        return !imageName.isEmpty && imageName != Self.placeholderImageName
+    }
+}
+
+// Lightweight "Image Coming Soon" card used in place of the photo for POPOS
+// locations that don't yet have bundled imagery. Designed to match the existing
+// 12pt rounded card aesthetic so it slots in cleanly on the home, favorites, and detail views.
+struct LocationImagePlaceholderView: View {
+    var iconSize: CGFloat = 38
+    var showSubtitle: Bool = true
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(.systemGray5), Color(.systemGray4)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            VStack(spacing: 8) {
+                Image(systemName: "photo.fill")
+                    .font(.system(size: iconSize, weight: .light))
+                    .foregroundStyle(.secondary)
+
+                Text("popos.image.coming_soon".localized)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.secondary)
+
+                if showSubtitle {
+                    Text("popos.image.coming_soon.subtitle".localized)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.tertiary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                }
+            }
+        }
+    }
 }
 
 // Coordinate mapping for locations with images - matches to provided data
@@ -625,12 +670,18 @@ func getCoordinatesForLocation(name: String, address: String) -> (lat: Double?, 
     return (nil, nil)
 }
 
-// Apply hardcoded coordinates to locations
+// Apply hardcoded coordinates to locations.
+// If the location was constructed with explicit lat/lon (e.g. newer POPOS records that
+// ship without bundled photos), keep those — the lookup is only a backstop for legacy entries.
 func applyCoordinatesToLocations(_ baseLocations: [POPOSLocation]) -> [POPOSLocation] {
     return baseLocations.map { location in
-        // Get coordinates from hardcoded mapping
+        // Inline lat/lon (when supplied) wins over the fuzzy lookup table; the lookup
+        // is only a backstop for legacy entries that pre-date inline coordinates.
+        // This avoids partial-name false positives like "1 California" matching "100 California".
         let coords = getCoordinatesForLocation(name: location.name, address: location.address)
-        
+        let resolvedLat = location.latitude ?? coords.lat
+        let resolvedLon = location.longitude ?? coords.lon
+
         return POPOSLocation(
             id: location.id,
             name: location.name,
@@ -640,8 +691,8 @@ func applyCoordinatesToLocations(_ baseLocations: [POPOSLocation]) -> [POPOSLoca
             distance: location.distance,
             hours: location.hours,
             type: location.type,
-            latitude: coords.lat,
-            longitude: coords.lon,
+            latitude: resolvedLat,
+            longitude: resolvedLon,
             fullDescription: location.fullDescription,
             amenities: location.amenities,
             foodService: location.foodService,
@@ -706,7 +757,39 @@ class LocationDataManager: ObservableObject {
             POPOSLocation(name: "Sky Terrace", address: "201 Mission Street, San Francisco, CA", description: "Urban garden with seating along building setback areas. This hidden space offers a quiet retreat with landscaping and seating that becomes visible as you approach the building entrance.", imageName: "popos/Sky Terrace/Sky Terrace-1", distance: "0.3 mi", hours: "Mon-Fri: 9AM-5PM", amenities: "Seating, Art, WiFi"),
             POPOSLocation(name: "The Clancy", address: "299 2nd Street, San Francisco, CA", description: "Marriott Courtyard featuring multiple spaces including snippets with street trees, planter boxes with bushes and flowers, and an interior courtyard. Includes benches along sidewalk setbacks and a below-grade snippet with stair entry. Café service available.", imageName: "popos/The Clancy/The Clancy-1", distance: "0.4 mi", hours: "Mon-Fri: 8AM-6PM", amenities: "Seating, Art, WiFi"),
             POPOSLocation(name: "Transamerica Redwood Park", address: "600 Montgomery Street, San Francisco, CA", description: "Extensively landscaped urban park at the foot of the Transamerica Pyramid featuring many redwood trees, diverse ground cover, flowers, and shrubs. Includes a tall water fountain, sculptures, and ample seating with over 100 linear feet of seating on boxes and room for 30+ on steps. Multiple smaller spaces are defined within the park.", imageName: "popos/Transamerica Redwood Park/Transamerica Redwood Park-1", distance: "0.4 mi", hours: "Mon-Fri: 7AM-5:30PM", type: nil, latitude: nil, longitude: nil, fullDescription: nil, amenities: "Seating, Art, WiFi", foodService: nil, restrooms: nil, accessibility: nil),
-            POPOSLocation(name: "Daggett Park", address: "1000 16th Street, San Francisco, CA", description: "Vibrant 0.88-acre public park in San Francisco's Showplace Square area. Features a large central lawn, fenced dog park, and unique sculptural play elements. Home to 'Shadow Kingdom,' a public art installation by Adriane Colburn featuring five stainless steel panels that form the shape of a California grizzly bear.", imageName: "popos/Dagget Park/Daggett Park-1", distance: "0.6 mi", hours: "8AM-10PM", type: "Park", latitude: nil, longitude: nil, fullDescription: nil, amenities: "Dog Park, Art, Seating, Good for kids", foodService: nil, restrooms: nil, accessibility: "Wheelchair accessible entrance, Wheelchair accessible parking lot", rating: 4.4, reviewCount: 46)
+            POPOSLocation(name: "Daggett Park", address: "1000 16th Street, San Francisco, CA", description: "Vibrant 0.88-acre public park in San Francisco's Showplace Square area. Features a large central lawn, fenced dog park, and unique sculptural play elements. Home to 'Shadow Kingdom,' a public art installation by Adriane Colburn featuring five stainless steel panels that form the shape of a California grizzly bear.", imageName: "popos/Dagget Park/Daggett Park-1", distance: "0.6 mi", hours: "8AM-10PM", type: "Park", latitude: nil, longitude: nil, fullDescription: nil, amenities: "Dog Park, Art, Seating, Good for kids", foodService: nil, restrooms: nil, accessibility: "Wheelchair accessible entrance, Wheelchair accessible parking lot", rating: 4.4, reviewCount: 46),
+
+            // MARK: - POPOS without bundled imagery
+            // These spaces are sourced from the city's public POPOS dataset. They render with
+            // the "Photo Coming Soon" placeholder card until photographed and added to the bundle.
+            POPOSLocation(name: "77 Van Ness", address: "77 Van Ness Ave, San Francisco, CA", description: "Front lobby indoor park with tables, chairs, and a featured sculpture. Three tables with nine movable chairs make this a quick stop near Civic Center.", imageName: POPOSLocation.placeholderImageName, distance: "0.6 mi", hours: "Mon-Fri: 8AM-6PM", type: "Indoor Park", latitude: 37.77613, longitude: -122.41971, fullDescription: nil, amenities: "Indoor, Seating, Art, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "345 California", address: "345 California St, San Francisco, CA", description: "Large plaza fronting California Street, with two snippets on the east and west sides connected by an interior walkway. Served by a sandwich shop and café, with planters, trees, and ample chairs and tables.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79306, longitude: -122.40046, fullDescription: nil, amenities: "Plaza, Seating, Food", foodService: "Sandwich shop and café", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "250 Howard", address: "250 Howard St, San Francisco, CA", description: "Urban park currently under construction. Check back for landscaping, seating, and amenity details once the space opens.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Under Construction", type: "Urban Park", latitude: 37.790744, longitude: -122.394009, fullDescription: nil, amenities: "Restrooms"),
+            POPOSLocation(name: "333 Market", address: "333 Market St, San Francisco, CA", description: "Open plaza with one large tree, shrub planters, and 105 feet of linear seating along the edge. Minimal seating but a useful pause point on Market Street.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79175429, longitude: -122.39779067, fullDescription: nil, amenities: "Plaza, Food, Restrooms", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "199 Fremont", address: "199 Fremont St, San Francisco, CA", description: "Large urban garden with extensive rock landscaping and artwork. Two adjoined areas — one served by food service — feature 15 trees, large planters, and boulders, with rock planter-box seating throughout.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78967, longitude: -122.39491, fullDescription: nil, amenities: "Garden, Seating, Food, Restrooms", foodService: "Café", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "211 Main", address: "211 Main St, San Francisco, CA", description: "Open plaza with two benches, shrubs, some trees, and a gated children's play area connecting through to Spear Street. About 50 feet of linear seating.", imageName: POPOSLocation.placeholderImageName, distance: "0.3 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.7903972, longitude: -122.39288583, fullDescription: nil, amenities: "Plaza, Restrooms", foodService: "No", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "Commercial Street", address: "235 Pine St, San Francisco, CA", description: "Linear pedestrian park along Commercial Street between Montgomery and Sansome. Features street trees, planters, eight permanent public seats, and many cafés and restaurants — with extra lunchtime seating provided by adjacent businesses.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Walkway", latitude: 37.79439, longitude: -122.40228, fullDescription: nil, amenities: "Walkway, Seating, Food", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "120 Howard", address: "120 Howard St, San Francisco, CA", description: "Interior courtyard between two buildings with plants running the length of the snippet, served by an espresso cart. A quiet pocket between blocks.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Mon-Fri: 8AM-6PM", type: "Garden", latitude: 37.79107, longitude: -122.39305, fullDescription: nil, amenities: "Garden, Food, Restrooms", foodService: "Cart", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "Rincon Center", address: "121 Spear St, San Francisco, CA", description: "Large indoor courtyard between Rincon Center 1 and 2. Several art sculptures, multiple seating types, decomposed granite paving, trees in the corners, and a café. Seventy-eight seats on benches and chairs, plus additional café seating.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Mon-Fri: 8AM-6PM", type: "Indoor Park", latitude: 37.79208, longitude: -122.39259, fullDescription: nil, amenities: "Indoor, Seating, Art, Food, Restrooms", foodService: "Café", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "525 Market", address: "525 Market St, San Francisco, CA", description: "Two-level open space with granite-wall water fountains at sidewalk level and a landscaped second level with terraced steps, turf, planter ledges, and movable chairs. A green wall and abundant street trees define the edges.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.79034281, longitude: -122.3997369, fullDescription: nil, amenities: "Garden, Seating, Food, Art", foodService: "Yes", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "600 California", address: "600 California St, San Francisco, CA", description: "Shady snippet on the northwest side of the building, accessed up the stairs from California Street through an artistic gateway. Features sculptural art and adjoins the open space of the adjacent building.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.79277, longitude: -122.40487, fullDescription: nil, amenities: "Seating, Food, Art, Restrooms", foodService: "Café", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "200 California", address: "200 California St, San Francisco, CA", description: "Pedestrian seating area on a widened sidewalk in front of the building. Linear bench-style seating doubles as a planter box, and a small public sculpture sits next to the planter.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Walkway", latitude: 37.79347, longitude: -122.39889, fullDescription: nil, amenities: "Walkway, Seating, Art", foodService: "No", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "Trinity Alley", address: "333 Bush St, San Francisco, CA", description: "Pedestrian alleyway with a living plant wall, trees, tall grasses, and around 50 linear seats with movable tables. Lined with restaurants on either side.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Walkway", latitude: 37.790618, longitude: -122.402717, fullDescription: nil, amenities: "Walkway, Seating, Food, Restrooms", foodService: "Yes", restrooms: "No", accessibility: "Very Direct"),
+            POPOSLocation(name: "25 Jessie", address: "25 Jessie St, San Francisco, CA", description: "Urban garden combining a tall art piece with a water feature. Seating runs along the ledges of the raised water feature, with elevated planters and tall trees that draw the eye upward.", imageName: POPOSLocation.placeholderImageName, distance: "0.3 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78961221, longitude: -122.39879604, fullDescription: nil, amenities: "Garden, Seating, Art", foodService: nil, restrooms: nil, accessibility: "Slightly Indirect"),
+            POPOSLocation(name: "301 Howard", address: "301 Howard St, San Francisco, CA", description: "Compact landscaped seating area kitty-corner to 301 Howard.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78968512, longitude: -122.39426674, fullDescription: nil, amenities: "Garden, Seating"),
+            POPOSLocation(name: "444 Market", address: "444 Market St, San Francisco, CA", description: "Plaza with trees that define the space and primarily hard paving underfoot. Includes 8 movable chairs, 4 tables, 7 linear seats attached to tables, around 50 feet of statue-ledge seating, and a solar charging station.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79167436, longitude: -122.39868154, fullDescription: nil, amenities: "Plaza, Seating, Food, Art, Solar Charging", foodService: "Yes", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "180 Howard", address: "180 Howard St, San Francisco, CA", description: "Cul-de-sac walkway with benches at the end, trees, and a wall of planters with tall grass. About 12 linear seats.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Mon-Fri: 8AM-6PM", type: "Walkway", latitude: 37.79073351, longitude: -122.39221925, fullDescription: nil, amenities: "Walkway, Seating, Food, Restrooms", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "595 Market", address: "595 Market St, San Francisco, CA", description: "Voluntary POPOS at 2nd Street and Stevenson. Most of the space is occupied by a restaurant's private seating; public seating is limited to the steps.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.78900186, longitude: -122.40072729, fullDescription: nil, amenities: "Plaza, Food", foodService: "Yes", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "221 Main", address: "221 Main St, San Francisco, CA", description: "Open plaza with succulents and grasses, planters, and 24 feet of linear seating.", imageName: POPOSLocation.placeholderImageName, distance: "0.3 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79015362, longitude: -122.39254577, fullDescription: nil, amenities: "Plaza, Seating, Restrooms", foodService: "No", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "50 California", address: "50 California St, San Francisco, CA", description: "Plaza and wrap-around walkway with seating along planters. Good tree cover, 14 movable chairs, 117 linear feet of bench, plus another 30 feet on the other side of the building. Starbucks on premises.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.79380746, longitude: -122.39753052, fullDescription: nil, amenities: "Plaza, Seating, Food, Art", foodService: "Starbucks", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "1 California", address: "1 California St, San Francisco, CA", description: "Wrap-around plaza area with seating near food services. Twelve tables with 46 fixed chairs, 38 linear feet of seating, and two cafés on the premises.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.79335343, longitude: -122.39728414, fullDescription: nil, amenities: "Plaza, Seating, Food", foodService: "Two cafés", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "77 Beale", address: "77 Beale St, San Francisco, CA", description: "Plaza with 20+ planter trees, open planters, a waterfall feature, and 200+ linear feet of planter seating at varying heights. Landscaping draws birds.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79173693, longitude: -122.39622554, fullDescription: nil, amenities: "Plaza, Seating", foodService: "No", restrooms: "No", accessibility: "Direct"),
+            POPOSLocation(name: "1 Post", address: "1 Post St, San Francisco, CA", description: "Snippets surrounding the hexagonal fence of the Montgomery BART Station sunken plaza. Concrete steps with some planter boxes.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Snippet", latitude: 37.78862256, longitude: -122.40264635, fullDescription: nil, amenities: "Seating"),
+            POPOSLocation(name: "555 Market", address: "555 Market St, San Francisco, CA", description: "Extensive landscaping and water features tucked between two high-rises. Diverse plants and grasses with sculptural water elements; seating here is reserved for employees.", imageName: POPOSLocation.placeholderImageName, distance: "0.4 mi", hours: "Open 24/7", type: "Urban Garden", latitude: 37.78975722, longitude: -122.4001579, fullDescription: nil, amenities: "Garden, Art, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Direct"),
+            POPOSLocation(name: "650 California", address: "650 California St, San Francisco, CA", description: "Open space elevated with the street slope. A large art piece marks one entrance from California Street; seating runs along the ledges of planter boxes wrapping the building.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Open 24/7", type: "Plaza", latitude: 37.79305037, longitude: -122.40520017, fullDescription: nil, amenities: "Plaza, Seating, Restrooms, Art", foodService: "No", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "Hampton Inn", address: "942 Mission St, San Francisco, CA", description: "Rooftop sun and view terrace with 360-degree city views. Six benches with capacity for 74 people, four tables, and six planters. Accessible by elevator after checking in at the front desk.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Mon-Fri: 10AM-5PM", type: "Terrace", latitude: 37.78219483, longitude: -122.407839, fullDescription: nil, amenities: "Terrace, Seating, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "181 Fremont", address: "181 Fremont St, San Francisco, CA", description: "Indoor park with two trees along the wall, interesting paving, and around 20 movable seats around six tables. Mix of high stools, lounge chairs, and coffee tables. Andytown Coffee on premises and a sculpture outside. Reachable through the lobby to the 7th floor or directly from Salesforce Park.", imageName: POPOSLocation.placeholderImageName, distance: "0.5 mi", hours: "Mon-Fri: 8AM-6PM", type: "Indoor Park", latitude: 37.789785, longitude: -122.395367, fullDescription: nil, amenities: "Indoor, Seating, Food, Art, Restrooms", foodService: "Andytown Coffee", restrooms: "Yes", accessibility: "Indirect"),
+            POPOSLocation(name: "350 Bush", address: "350 Bush St, San Francisco, CA", description: "Connected POPOS with three components: an indoor park at 350 Bush, snippets at 465 Pine, and a view terrace at St. Mary's Square (500 Pine). Planters, indoor seating, and outdoor tables and chairs across all three spaces.", imageName: POPOSLocation.placeholderImageName, distance: "0.6 mi", hours: "Mon-Fri: 7AM-6PM", type: "Indoor Park", latitude: 37.7911099, longitude: -122.40337084, fullDescription: nil, amenities: "Indoor, Garden, Terrace, Seating, Restrooms", foodService: "No", restrooms: "Yes", accessibility: "Direct")
         ]
         
         // Apply coordinates to locations
@@ -1423,6 +1506,7 @@ struct ContentView: View {
     @State private var searchText = ""
     @State private var selectedLocation: POPOSLocation?
     @State private var showFilterSheet = false
+    @State private var showSettingsSheet = false
     @State private var sortOption: SortOption = .distance
     @State private var areaFilter: AreaFilter = .all
     @State private var selectedAmenityFilters: Set<AmenityListFilterOption> = []
@@ -1621,45 +1705,60 @@ struct ContentView: View {
     
     // Extract iPhone layout to reduce complexity
     private var iPhoneLayout: some View {
-        List {
-            // Locations Section or Empty State
-            Section {
-                if showHomeInitialSkeleton {
-                    ForEach(0..<5, id: \.self) { _ in
-                        HomeLocationRowSkeletonView()
+        ScrollViewReader { proxy in
+            List {
+                // Invisible top anchor row that `ScrollViewReader` can target on tab re-tap.
+                Color.clear
+                    .frame(height: 0)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .id("top")
+
+                // Locations Section or Empty State
+                Section {
+                    if showHomeInitialSkeleton {
+                        ForEach(0..<5, id: \.self) { _ in
+                            HomeLocationRowSkeletonView()
+                                .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
+                    } else if filteredLocations.isEmpty && hasActiveFilters {
+                        emptyStateView
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 60)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                            .listRowBackground(Color.clear)
+                    } else {
+                        ForEach(filteredLocations) { location in
+                            Button(action: {
+                                selectedLocation = location
+                            }) {
+                                LocationRowView(location: location, locationManager: locationManager)
+                            }
                             .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
-                    }
-                } else if filteredLocations.isEmpty && hasActiveFilters {
-                    emptyStateView
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 60)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                        .listRowBackground(Color.clear)
-                } else {
-                    ForEach(filteredLocations) { location in
-                        Button(action: {
-                            selectedLocation = location
-                        }) {
-                            LocationRowView(location: location, locationManager: locationManager)
+                            .buttonStyle(PlainButtonStyle())
                         }
-                        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .buttonStyle(PlainButtonStyle())
                     }
                 }
             }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .refreshable {
-            await refreshLocations()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SetSelectedLocation"))) { notification in
-            if let location = notification.object as? POPOSLocation {
-                selectedLocation = location
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .refreshable {
+                await refreshLocations()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SetSelectedLocation"))) { notification in
+                if let location = notification.object as? POPOSLocation {
+                    selectedLocation = location
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ScrollToTop"))) { _ in
+                withAnimation {
+                    proxy.scrollTo("top", anchor: .top)
+                }
             }
         }
     }
@@ -1712,6 +1811,18 @@ struct ContentView: View {
             .navigationBarTitleDisplayMode(.large)
             .centeredLargeTitle()
             .toolbar {
+                // Settings lives on the leading edge so it's visually balanced
+                // against Surprise Me + Filter on the trailing edge.
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(action: {
+                        showSettingsSheet = true
+                    }) {
+                        Image(systemName: "gearshape")
+                            .foregroundColor(.primary)
+                    }
+                    .accessibilityLabel(Text("tab.settings".localized))
+                }
+
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Button(action: {
                         surpriseMe()
@@ -1719,7 +1830,7 @@ struct ContentView: View {
                         Image(systemName: "dice.fill")
                             .foregroundColor(.primary)
                     }
-                    
+
                     Button(action: {
                         showFilterSheet = true
                     }) {
@@ -1793,6 +1904,9 @@ struct ContentView: View {
                     locationManager: locationManager
                 )
             }
+            .sheet(isPresented: $showSettingsSheet) {
+                SettingsView()
+            }
             .onAppear {
                 if !homeInitialSkeletonTimerStarted {
                     homeInitialSkeletonTimerStarted = true
@@ -1811,77 +1925,12 @@ struct ContentView: View {
                     locationManager.requestLocation()
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("ScrollToTop"))) { _ in
-                scrollToTop()
-            }
+            // Tab re-tap → scroll to top is handled by each layout's own `ScrollViewReader`
+            // (`iPhoneLayout` and `iPadLayout` both observe `ScrollToTop` directly).
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerRandomPOPOS"))) { _ in
                 surpriseMe()
             }
         }
-    }
-    
-    private func scrollToTop() {
-        // Only handle scrolling for iPhone (List view)
-        // iPad uses ScrollViewReader which handles scrolling separately
-        guard !isIPad else { return }
-        
-        // Use a small delay to ensure the view hierarchy is ready
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-            guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                  let window = windowScene.windows.first else { return }
-            
-            // Find the navigation controller and then the scroll view
-            if let navController = findNavigationController(in: window.rootViewController) {
-                // Look for UITableView (which List uses) in the navigation controller's view hierarchy
-                if let tableView = findTableView(in: navController.view) {
-                    // Scroll to top of the table view
-                    let indexPath = IndexPath(row: 0, section: 0)
-                    if tableView.numberOfSections > 0 && tableView.numberOfRows(inSection: 0) > 0 {
-                        tableView.scrollToRow(at: indexPath, at: .top, animated: true)
-                    } else {
-                        // Fallback: scroll the scroll view directly
-                        tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: true)
-                    }
-                }
-            }
-        }
-    }
-    
-    private func findNavigationController(in viewController: UIViewController?) -> UINavigationController? {
-        if let navController = viewController as? UINavigationController {
-            return navController
-        }
-        
-        for child in viewController?.children ?? [] {
-            if let navController = findNavigationController(in: child) {
-                return navController
-            }
-        }
-        
-        if let presented = viewController?.presentedViewController {
-            return findNavigationController(in: presented)
-        }
-        
-        return nil
-    }
-    
-    private func findTableView(in view: UIView?) -> UITableView? {
-        guard let view = view else { return nil }
-        
-        // Check if this view is a UITableView
-        if let tableView = view as? UITableView {
-            return tableView
-        }
-        
-        // Recursively search subviews
-        for subview in view.subviews {
-            if let tableView = findTableView(in: subview) {
-                return tableView
-            }
-
-        }
-        
-        return nil
     }
     
     private func surpriseMe() {
@@ -2638,6 +2687,9 @@ struct LocationRowView: View {
     }
     
     private func loadImageAsync() {
+        // Locations without bundled imagery render the "Image Coming Soon" placeholder.
+        guard location.hasBundledImage else { return }
+
         // Check cache first
         if let cached = ImageCache.shared.get(key: location.imageName) {
             loadedImage = cached
@@ -2677,7 +2729,11 @@ struct LocationRowView: View {
         VStack(alignment: .leading, spacing: 0) {
             // Image
             ZStack {
-                if let image = loadedImage {
+                if !location.hasBundledImage {
+                    LocationImagePlaceholderView()
+                        .frame(height: 200)
+                        .cornerRadius(12, corners: [.topLeft, .topRight])
+                } else if let image = loadedImage {
                     Image(uiImage: image)
                         .resizable()
                         .aspectRatio(contentMode: .fill)
@@ -2942,6 +2998,16 @@ private struct DetailAmenityIconColumn: View {
     }
 }
 
+/// Tracks the bottom of the in-content title in screen coordinates so the inline nav-bar
+/// title can fade in exactly when it scrolls past — matches the standard iOS Settings /
+/// Photos detail-screen behavior.
+private struct LocationDetailTitleOffsetKey: PreferenceKey {
+    static var defaultValue: CGFloat = .greatestFiniteMagnitude
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
 // Location Detail View
 struct LocationDetailView: View {
     @State private var currentLocation: POPOSLocation
@@ -2955,6 +3021,7 @@ struct LocationDetailView: View {
     @State private var showReloadLoading = false
     @State private var showNoLocationsMessage = false
     @State private var showReviewDetails = false
+    @State private var showsNavBarTitle = false
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
     @Environment(\.dismiss) var dismiss
@@ -3304,7 +3371,11 @@ struct LocationDetailView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     // Image Carousel
                     ZStack {
-                        if !loadedImages.isEmpty {
+                        if !location.hasBundledImage {
+                            LocationImagePlaceholderView(iconSize: 56)
+                                .frame(height: imageHeight)
+                                .clipped()
+                        } else if !loadedImages.isEmpty {
                             TabView(selection: Binding(
                                 get: { currentImageIndex },
                                 set: { newValue in
@@ -3425,6 +3496,16 @@ struct LocationDetailView: View {
                         HStack(alignment: .center, spacing: 12) {
                             Text(location.localizedName)
                                 .font(.system(size: 28, weight: .bold))
+                                .background(
+                                    GeometryReader { titleGeo in
+                                        // Track the bottom of the title in screen coordinates so we can
+                                        // reveal the inline nav-bar title exactly when it scrolls past.
+                                        Color.clear.preference(
+                                            key: LocationDetailTitleOffsetKey.self,
+                                            value: titleGeo.frame(in: .global).maxY
+                                        )
+                                    }
+                                )
                             
                             Spacer()
                             
@@ -3743,6 +3824,14 @@ struct LocationDetailView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(location.localizedName)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .opacity(showsNavBarTitle ? 1 : 0)
+                        .animation(.easeInOut(duration: 0.18), value: showsNavBarTitle)
+                        .accessibilityHidden(!showsNavBarTitle)
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: { shareLocation() }) {
                         Image(systemName: "square.and.arrow.up")
@@ -3750,6 +3839,17 @@ struct LocationDetailView: View {
                     }
                     .tint(.primary)
                     .accessibilityLabel("Share")
+                }
+            }
+            .onPreferenceChange(LocationDetailTitleOffsetKey.self) { titleMaxY in
+                // Inline nav bar bottom is roughly status bar + 44pt. Once the title's bottom
+                // crosses above it, swap in the centered nav-bar title; below it, hide it.
+                let threshold: CGFloat = 100
+                let shouldShow = titleMaxY < threshold
+                if shouldShow != showsNavBarTitle {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        showsNavBarTitle = shouldShow
+                    }
                 }
             }
             .overlay {
@@ -3777,6 +3877,9 @@ struct LocationDetailView: View {
     }
     
     private func loadAllImages() {
+        // Locations without bundled imagery render the "Image Coming Soon" placeholder.
+        guard location.hasBundledImage else { return }
+
         DispatchQueue.global(qos: .userInitiated).async {
             let imagePaths = location.getAllImagePaths()
             var images: [UIImage] = []
@@ -4411,6 +4514,17 @@ struct OnboardingView: View {
                         }
                     }
                     .padding(.top, 8)
+
+                    // Disclaimer: independent app, not a government / City of San Francisco product.
+                    Text("welcome.not_affiliated".localized)
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundColor(.white.opacity(0.65))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(nil)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 6)
+                        .padding(.horizontal, 24)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 50)
@@ -4904,7 +5018,6 @@ struct MainTabView: View {
     @StateObject private var themeManager = ThemeManager.shared
     @ObservedObject private var languageManager = LanguageManager.shared
     @State private var selectedTab: TabValue = .home
-    @State private var wasOnHomeTab = false
     @State private var searchText: String = ""
     @State private var isSearchFocused: Bool = false
     @State private var updateAppInfo: VersionCheckManager.ReturnResult?
@@ -4915,6 +5028,7 @@ struct MainTabView: View {
     @State private var locationToOpen: POPOSLocation?
     @State private var languageRefreshID = UUID()
     @State private var showFeedbackForm = false
+    @AppStorage("tabBarHapticsEnabled") private var tabBarHapticsEnabled: Bool = true
     
     init() {
         // Configure tab bar appearance
@@ -4928,8 +5042,29 @@ struct MainTabView: View {
         }
     }
     
+    /// Binding that fires its setter on every tab press (even re-taps of the same tab),
+    /// so we can detect tap-to-scroll-to-top — `.onChange` would only fire on a value change.
+    private var tabSelectionBinding: Binding<TabValue> {
+        Binding(
+            get: { selectedTab },
+            set: { newTab in
+                let isReTap = (newTab == selectedTab)
+                if isReTap {
+                    // Native UITabBarController already scrolls topmost scroll views to top on
+                    // re-tap (Favorites, Settings). Home wraps its List in modifiers that the
+                    // system can't always reach, so post our own notification for it to handle.
+                    if newTab == .home {
+                        NotificationCenter.default.post(name: NSNotification.Name("ScrollToTop"), object: nil)
+                    }
+                } else {
+                    selectedTab = newTab
+                }
+            }
+        )
+    }
+
     var body: some View {
-        AnimatedTabView(selection: $selectedTab) {
+        AnimatedTabView(selection: tabSelectionBinding) {
             Tab(TabValue.home.title, systemImage: TabValue.home.symbolImage, value: .home) {
                 ContentView()
                     .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("OpenLocationFromWidget"))) { notification in
@@ -4949,11 +5084,10 @@ struct MainTabView: View {
             Tab(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage, value: .favorites) {
                 FavoritesView()
             }
-            
-            Tab(TabValue.settings.title, systemImage: TabValue.settings.symbolImage, value: .settings) {
-                SettingsView()
-            }
-            
+
+            // Settings is no longer a tab — it's accessed via the gear button in the
+            // home toolbar and presented as a sheet (see ContentView).
+
             // Search Tab with role: .search for bottom bar integration
             if #available(iOS 26.0, *) {
                 Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search, role: .search) {
@@ -5038,13 +5172,12 @@ struct MainTabView: View {
             }
         }
         .onChange(of: selectedTab) { oldTab, newTab in
-            // If home tab is tapped again while already on home, scroll to top
-            if newTab == .home && wasOnHomeTab {
-                // Scroll to top by posting a notification
-                NotificationCenter.default.post(name: NSNotification.Name("ScrollToTop"), object: nil)
+            // Tab bar haptics: light tap on every tab switch when enabled in Settings
+            if tabBarHapticsEnabled && oldTab != newTab {
+                let generator = UIImpactFeedbackGenerator(style: .light)
+                generator.prepare()
+                generator.impactOccurred()
             }
-            // Update tracking: if we're on home tab, mark it
-            wasOnHomeTab = (newTab == .home)
             // Open the search bar as soon as the search page is shown
             if newTab == .search {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
@@ -5424,6 +5557,7 @@ struct LocationMapCard: View {
 
 /// Favorites tab list filter (matches Android: all, visited-only, or not-yet-visited favorites).
 private enum FavoritesListFilter: CaseIterable, Hashable {
+    /// Shown left → right: everything, visited only, favorites you have not marked visited yet.
     case all
     case visitedOnly
     case favoritesOnly
@@ -5433,6 +5567,15 @@ private enum FavoritesListFilter: CaseIterable, Hashable {
         case .all: return "favorites.filter.all".localized
         case .visitedOnly: return "favorites.filter.visited_only".localized
         case .favoritesOnly: return "favorites.filter.favorites_only".localized
+        }
+    }
+
+    /// Short labels for the pill control (same semantics as `localizedTitle`).
+    var segmentLabel: String {
+        switch self {
+        case .all: return "favorites.segment.all".localized
+        case .visitedOnly: return "favorites.segment.visited".localized
+        case .favoritesOnly: return "favorites.segment.unvisited".localized
         }
     }
 }
@@ -5469,7 +5612,13 @@ struct FavoritesView: View {
                 if favoriteLocations.isEmpty {
                     favoritesEmptyNoItemsView
                 } else if displayedFavoriteLocations.isEmpty {
-                    favoritesEmptyFilterView
+                    VStack(spacing: 0) {
+                        favoritesFilterSegmented
+                            .padding(.horizontal, 16)
+                            .padding(.top, 4)
+                            .padding(.bottom, 6)
+                        favoritesEmptyFilterView
+                    }
                 } else if isIPad {
                     favoritesGridView(locations: displayedFavoriteLocations)
                 } else {
@@ -5478,13 +5627,6 @@ struct FavoritesView: View {
             }
             .navigationTitle("favorites.title".localized)
             .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if !favoriteLocations.isEmpty {
-                        favoritesFilterMenu
-                    }
-                }
-            }
             .navigationDestination(isPresented: Binding(
                 get: { selectedLocation != nil },
                 set: { isPresented in
@@ -5524,24 +5666,14 @@ struct FavoritesView: View {
         }
     }
 
-    private var favoritesFilterMenu: some View {
-        Menu {
-            ForEach(FavoritesListFilter.allCases, id: \.self) { option in
-                Button {
-                    favoritesListFilter = option
-                } label: {
-                    HStack {
-                        Text(option.localizedTitle)
-                        Spacer(minLength: 8)
-                        if favoritesListFilter == option {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
+    private var favoritesFilterSegmented: some View {
+        Picker("favorites.title".localized, selection: $favoritesListFilter) {
+            ForEach(FavoritesListFilter.allCases, id: \.self) { filter in
+                Text(filter.segmentLabel).tag(filter)
             }
-        } label: {
-            Label(favoritesListFilter.localizedTitle, systemImage: "line.3.horizontal.decrease.circle")
         }
+        .pickerStyle(.segmented)
+        .labelsHidden()
     }
 
     private var favoritesEmptyNoItemsView: some View {
@@ -5588,6 +5720,11 @@ struct FavoritesView: View {
     @ViewBuilder
     private func favoritesGridView(locations: [POPOSLocation]) -> some View {
         ScrollView {
+            favoritesFilterSegmented
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
+
             let columns = [
                 GridItem(.flexible(), spacing: 12),
                 GridItem(.flexible(), spacing: 12)
@@ -5603,13 +5740,21 @@ struct FavoritesView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.bottom, 16)
         }
     }
 
     @ViewBuilder
     private func favoritesListView(locations: [POPOSLocation]) -> some View {
         List {
+            // Segmented filter scrolls with the list instead of staying pinned at the top.
+            Section {
+                favoritesFilterSegmented
+                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+
             ForEach(locations) { location in
                 Button {
                     selectedLocation = location
@@ -5636,6 +5781,7 @@ struct SettingsView: View {
     @AppStorage("notificationsEnabled") private var notificationsEnabled = true
     @AppStorage("defaultMapPreference") private var mapPreferenceString: String = "Ask Every Time"
     @AppStorage("accentColorPreference") private var accentColorPreferenceString: String = AccentColorOption.blue.rawValue
+    @AppStorage("tabBarHapticsEnabled") private var tabBarHapticsEnabled: Bool = true
     @State private var selectedURL: URL?
     @State private var showFactoryResetAlert = false
     @State private var showResetCompleteAlert = false
@@ -5643,6 +5789,8 @@ struct SettingsView: View {
     @State private var showNotificationOverlay = false
     @State private var refreshID = UUID()
     @State private var showAuthSheet = false
+    /// Settings is presented as a sheet from the home toolbar; this dismisses it.
+    @Environment(\.dismiss) private var dismiss
 
     private var mapPreference: Binding<MapPreference> {
         Binding(
@@ -5751,7 +5899,7 @@ struct SettingsView: View {
                     }
                 }
                 
-                // Preferences (theme, notifications, language, default map, accent)
+                // Preferences — order: appearance, default map, language, accent color, tab bar haptics, notifications.
                 Section {
                     Picker(selection: $themeManager.selectedTheme) {
                         Text("settings.theme.light".localized).tag("Light")
@@ -5765,6 +5913,79 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.menu)
+
+                    Picker(selection: mapPreference) {
+                        Text("settings.map.apple".localized).tag(MapPreference.appleMaps)
+                        Text("settings.map.google".localized).tag(MapPreference.googleMaps)
+                        Text("settings.map.ask".localized).tag(MapPreference.askEveryTime)
+                    } label: {
+                        Label {
+                            Text("settings.default_map".localized)
+                        } icon: {
+                            Image(systemName: "map")
+                        }
+                    }
+                    .pickerStyle(.menu)
+
+                    Picker(selection: $languageManager.currentLanguage) {
+                        Text("settings.language.system".localized).tag("system")
+                        Text("settings.language.english".localized).tag("en")
+                        Text("settings.language.spanish".localized).tag("es")
+                        Text("settings.language.chinese".localized).tag("zh-Hans")
+                        Text("settings.language.japanese".localized).tag("ja")
+                        Text("settings.language.filipino".localized).tag("fil")
+                        Text("settings.language.korean".localized).tag("ko")
+                        Text("settings.language.french".localized).tag("fr")
+                        Text("settings.language.kazakh".localized).tag("kk")
+                        Text("settings.language.cantonese".localized).tag("yue")
+                        Text("settings.language.hebrew".localized).tag("he")
+                        Text("settings.language.german".localized).tag("de")
+                    } label: {
+                        Label {
+                            Text("settings.language".localized)
+                        } icon: {
+                            Image(systemName: "globe")
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .onChange(of: languageManager.currentLanguage) { oldValue, newValue in
+                        // Force UI refresh when language changes
+                        refreshID = UUID()
+                    }
+
+                    Picker(selection: accentColorPreference) {
+                        Text("settings.accent_color.blue".localized).tag(AccentColorOption.blue)
+                        Text("settings.accent_color.green".localized).tag(AccentColorOption.green)
+                        Text("settings.accent_color.red".localized).tag(AccentColorOption.red)
+                        Text("settings.accent_color.purple".localized).tag(AccentColorOption.purple)
+                        Text("settings.accent_color.orange".localized).tag(AccentColorOption.orange)
+                        Text("settings.accent_color.teal".localized).tag(AccentColorOption.teal)
+                        Text("settings.accent_color.pink".localized).tag(AccentColorOption.pink)
+                        Text("settings.accent_color.indigo".localized).tag(AccentColorOption.indigo)
+                    } label: {
+                        Label {
+                            Text("settings.accent_color".localized)
+                        } icon: {
+                            Image(systemName: "paintbrush")
+                        }
+                    }
+                    .pickerStyle(.menu)
+
+                    Toggle(isOn: $tabBarHapticsEnabled) {
+                        Label {
+                            Text("settings.tab_bar_haptics".localized)
+                        } icon: {
+                            Image(systemName: "hand.tap")
+                        }
+                    }
+                    .onChange(of: tabBarHapticsEnabled) { _, newValue in
+                        // Confirm the new state with a quick haptic when turning ON
+                        if newValue {
+                            let generator = UIImpactFeedbackGenerator(style: .light)
+                            generator.prepare()
+                            generator.impactOccurred()
+                        }
+                    }
 
                     Toggle(isOn: Binding(
                         get: { actualNotificationStatus },
@@ -5811,63 +6032,6 @@ struct SettingsView: View {
                             }
                         }
                     }
-
-                    Picker(selection: $languageManager.currentLanguage) {
-                        Text("settings.language.system".localized).tag("system")
-                        Text("settings.language.english".localized).tag("en")
-                        Text("settings.language.spanish".localized).tag("es")
-                        Text("settings.language.chinese".localized).tag("zh-Hans")
-                        Text("settings.language.japanese".localized).tag("ja")
-                        Text("settings.language.filipino".localized).tag("fil")
-                        Text("settings.language.korean".localized).tag("ko")
-                        Text("settings.language.french".localized).tag("fr")
-                        Text("settings.language.kazakh".localized).tag("kk")
-                        Text("settings.language.cantonese".localized).tag("yue")
-                        Text("settings.language.hebrew".localized).tag("he")
-                        Text("settings.language.german".localized).tag("de")
-                    } label: {
-                        Label {
-                            Text("settings.language".localized)
-                        } icon: {
-                            Image(systemName: "globe")
-                        }
-                    }
-                    .pickerStyle(.menu)
-                    .onChange(of: languageManager.currentLanguage) { oldValue, newValue in
-                        // Force UI refresh when language changes
-                        refreshID = UUID()
-                    }
-
-                    Picker(selection: mapPreference) {
-                        Text("settings.map.apple".localized).tag(MapPreference.appleMaps)
-                        Text("settings.map.google".localized).tag(MapPreference.googleMaps)
-                        Text("settings.map.ask".localized).tag(MapPreference.askEveryTime)
-                    } label: {
-                        Label {
-                            Text("settings.default_map".localized)
-                        } icon: {
-                            Image(systemName: "map")
-                        }
-                    }
-                    .pickerStyle(.menu)
-
-                    Picker(selection: accentColorPreference) {
-                        Text("settings.accent_color.blue".localized).tag(AccentColorOption.blue)
-                        Text("settings.accent_color.green".localized).tag(AccentColorOption.green)
-                        Text("settings.accent_color.red".localized).tag(AccentColorOption.red)
-                        Text("settings.accent_color.purple".localized).tag(AccentColorOption.purple)
-                        Text("settings.accent_color.orange".localized).tag(AccentColorOption.orange)
-                        Text("settings.accent_color.teal".localized).tag(AccentColorOption.teal)
-                        Text("settings.accent_color.pink".localized).tag(AccentColorOption.pink)
-                        Text("settings.accent_color.indigo".localized).tag(AccentColorOption.indigo)
-                    } label: {
-                        Label {
-                            Text("settings.accent_color".localized)
-                        } icon: {
-                            Image(systemName: "eyedropper.halffull")
-                        }
-                    }
-                    .pickerStyle(.menu)
                 } header: {
                     Text("settings.preferences".localized)
                         .textCase(nil)
@@ -5974,7 +6138,17 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("settings.title".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel(Text("button.done".localized))
+                }
+            }
             .id(refreshID) // Force refresh when language changes
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AppLanguageChanged"))) { _ in
                 refreshID = UUID()
@@ -6192,7 +6366,7 @@ struct FAQView: View {
             }
         }
         .navigationTitle("nav.faq".localized)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $faqSearchText, prompt: "faq.search.prompt".localized)
         .inAppSafariSheet(url: $selectedURL)
     }
@@ -6238,6 +6412,55 @@ struct FAQItem: View {
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v1.8.0
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("changelog.date.may_7_2026".localized)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .padding(.bottom, 4)
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(
+                            [
+                                "Settings moved out of the tab bar — open it from the gear icon on the home screen",
+                                "Added 28 new POPOS locations across the city (with placeholder photos until we capture them)",
+                                "New Tab Bar Haptics setting — feel a subtle tap when switching tabs",
+                                "Reordered Preferences and refreshed icons (paintbrush for Accent Color)",
+                                "Sign In with Apple and Google buttons now use opposite contrast: dark icons in Light mode, light icons in Dark mode",
+                                "Login and Sign Up forms got a polish in Dark mode — subtle border and easier-to-read placeholders",
+                                "Favorites now uses a clean segmented filter (All, Visited, To visit) that scrolls with the list",
+                                "Tap the Home tab again to scroll back to the top, just like Favorites and Settings",
+                                "Location detail pages now reveal the title in the nav bar as you scroll, like native iOS apps",
+                                "Added a small disclaimer on the Welcome screen clarifying we're not affiliated with the City of San Francisco",
+                                "Apple Watch: added all 28 new POPOS locations with \"Photo Coming Soon\" placeholders",
+                                "Apple Watch: compact Settings layout with denser native rows",
+                                "Apple Watch: full version history is now available in Settings → Changelog",
+                                "Apple Watch: FAQ now uses dividers between each question and answer for clearer reading",
+                                "Apple Watch: renamed \"Privacy\" to \"Privacy Policy\" in Settings",
+                                "Apple Watch: hours overlay close button is now a simple X",
+                                "Apple Watch: footer credit (Made with ❤️ by Samuel Snow) stacked vertically",
+                                "Minor bug fixes and improvements"
+                            ],
+                            id: \.self
+                        ) { item in
+                            HStack(alignment: .top, spacing: 8) {
+                                Text("•")
+                                    .foregroundColor(.secondary)
+                                    .font(.caption)
+                                Text(item)
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(.leading, 4)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                Text("v1.8.0")
+            }
+
             // v1.7.1
             Section {
                 VStack(alignment: .leading, spacing: 12) {
@@ -6712,7 +6935,7 @@ struct WhatsNewView: View {
             }
         }
         .navigationTitle("nav.changelog".localized)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -6901,7 +7124,7 @@ struct AboutMeView: View {
             }
         }
         .navigationTitle("nav.about_me".localized)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .inAppSafariSheet(url: $selectedURL)
         .onAppear {
             appearAnimation = true
@@ -7371,7 +7594,7 @@ struct AboutPOPOSView: View {
             }
         }
         .navigationTitle("about_popos.title".localized)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             appearAnimation = true
             loadImages()

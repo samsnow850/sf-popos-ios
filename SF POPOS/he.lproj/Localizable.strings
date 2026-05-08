@@ -29,6 +29,7 @@
 "button.go_to_settings" = "Go to Settings";
 "button.privacy_policy" = "Privacy Policy";
 "button.terms_conditions" = "Terms & Conditions";
+"welcome.not_affiliated" = "לא קשורה לעיריית סן פרנסיסקו או לכל גוף ממשלתי.";
 "button.enable" = "Enable";
 "button.not_now" = "Not Now";
 "button.done" = "Done";
@@ -43,6 +44,8 @@
 "home.empty_state.message" = "Try adjusting your filters to see more results";
 "home.loading" = "Loading...";
 "home.loading_images" = "Loading images...";
+"popos.image.coming_soon" = "תמונה בקרוב";
+"popos.image.coming_soon.subtitle" = "אנו עדיין אוספים תמונות עבור המקום הזה.";
 "home.no_locations" = "No locations with coordinates found";
 "home.missing_location.title" = "Are we missing a location?";
 "home.missing_location.action" = "Let us know";
@@ -97,6 +100,9 @@
 "favorites.filter.favorites_only" = "Favorites only";
 "favorites.filter.empty.title" = "No favorites match this filter";
 "favorites.filter.empty.message" = "Try \"All\" to see every favorite, or mark some places as visited in their detail screen.";
+"favorites.segment.all" = "All";
+"favorites.segment.visited" = "Visited";
+"favorites.segment.unvisited" = "To visit";
 
 // Settings
 "settings.title" = "הגדרות";
@@ -139,6 +145,7 @@
 "map.choose.title" = "בחירת מפה";
 "map.choose.message" = "איזו אפליקציית מפות תרצה לניווט?";
 "settings.notifications" = "התראות";
+"settings.tab_bar_haptics" = "משוב מישושי בסרגל הכרטיסיות";
 "settings.preferences" = "העדפות";
 "settings.about_app" = "אודות האפליקציה";
 "settings.about_popos" = "אודות POPOS";
@@ -327,6 +334,7 @@
 "changelog.date.february_11_2026" = "February 11, 2026";
 "changelog.date.march_21_2026" = "March 21, 2026";
 "changelog.date.april_28_2026" = "April 28, 2026";
+"changelog.date.may_7_2026" = "7 במאי 2026";
 
 // Changelog v1.6.9
 "changelog.v1_6_9.new_features.1" = "New onboarding screen";

@@ -189,6 +189,7 @@
 "button.retry" = "다시 해 보다";
 "button.skip" = "건너뛰다";
 "button.terms_conditions" = "이용약관";
+"welcome.not_affiliated" = "샌프란시스코 시 또는 정부 기관과 관련이 없습니다.";
 "button.view_details" = "세부정보 보기";
 "changelog.date.august_12_2025" = "2025년 8월 12일";
 "changelog.date.august_16_2025" = "2025년 8월 16일";
@@ -202,6 +203,7 @@
 "changelog.date.initial_release" = "최초 출시";
 "changelog.date.march_21_2026" = "2026년 3월 21일";
 "changelog.date.april_28_2026" = "2026년 4월 28일";
+"changelog.date.may_7_2026" = "2026년 5월 7일";
 "changelog.date.november_13_2024" = "2024년 11월 13일";
 "changelog.date.november_14_2024" = "2024년 11월 14일";
 "changelog.date.november_25_2025" = "2025년 11월 25일";
@@ -433,6 +435,9 @@
 "favorites.filter.empty.title" = "이 필터와 일치하는 즐겨찾기가 없습니다.";
 "favorites.filter.favorites_only" = "즐겨찾기만";
 "favorites.filter.visited_only" = "방문만함";
+"favorites.segment.all" = "모두";
+"favorites.segment.visited" = "방문";
+"favorites.segment.unvisited" = "미방문";
 "favorites.title" = "즐겨찾기";
 "feedback.contact.email_placeholder" = "이메일 주소";
 "feedback.contact.footer" = "선택 과목.";
@@ -525,6 +530,8 @@
 "home.empty_state.title" = "이 필터로는 위치를 찾을 수 없습니다.";
 "home.loading" = "로드 중...";
 "home.loading_images" = "이미지 로드 중...";
+"popos.image.coming_soon" = "사진 곧 공개";
+"popos.image.coming_soon.subtitle" = "이 장소의 사진을 준비 중입니다.";
 "home.missing_location.action" = "우리에게 알려주세요";
 "home.missing_location.title" = "위치가 누락되었나요?";
 "home.no_locations" = "좌표가 있는 위치를 찾을 수 없습니다.";
@@ -700,6 +707,7 @@
 "settings.map.ask" = "매번 물어보세요";
 "settings.map.google" = "구글 지도";
 "settings.notifications" = "알림";
+"settings.tab_bar_haptics" = "탭 바 햅틱";
 "settings.preferences" = "환경설정";
 "settings.rate_us" = "우리를 평가해 주세요";
 "settings.reset_data" = "데이터 재설정";
