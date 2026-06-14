@@ -23,11 +23,31 @@ struct InAppSafariSheetContent: View {
             .ignoresSafeArea()
             .presentationDetents([.large])
             .presentationDragIndicator(.hidden)
-            .presentationSizing(.page)
+            .presentationPageSizingIfAvailable()
     }
 }
 
 extension View {
+    /// Page-style sheet sizing on iOS 18+; no-op on iOS 17.
+    @ViewBuilder
+    func presentationPageSizingIfAvailable() -> some View {
+        if #available(iOS 18.0, *) {
+            presentationSizing(.page)
+        } else {
+            self
+        }
+    }
+
+    /// Fitted sheet sizing on iOS 18+; no-op on iOS 17.
+    @ViewBuilder
+    func presentationFittedSizingIfAvailable() -> some View {
+        if #available(iOS 18.0, *) {
+            presentationSizing(.fitted)
+        } else {
+            self
+        }
+    }
+
     /// Presents in-app Safari for a bound URL. Dismiss by setting the binding to `nil`.
     func inAppSafariSheet(url: Binding<URL?>) -> some View {
         sheet(item: Binding(

@@ -52,16 +52,23 @@ private enum WatchSettingsCopy {
     /// Watch-specific changes (per request — don't dump iOS-only bullets here).
     static let changelog: [WatchChangelogEntry] = [
         WatchChangelogEntry(
+            version: "v1.8.1",
+            date: "June 14, 2026",
+            bullets: [
+                "Report issues from iPhone location details",
+                "Account and delete-account improvements on iPhone",
+                "Favorites filter updates on iPhone",
+                "iOS 17+ support on iPhone"
+            ]
+        ),
+        WatchChangelogEntry(
             version: "v1.8.0",
             date: "May 7, 2026",
             bullets: [
-                "Added 28 new POPOS locations across the city",
-                "New \"Photo Coming Soon\" placeholder for locations without bundled imagery",
-                "Compact Settings layout — denser native rows so more fits on screen",
-                "FAQ now uses dividers between each question and answer",
-                "Renamed \"Privacy\" to \"Privacy Policy\" for clarity",
-                "Hours overlay close button is now a simple X",
-                "Footer credit (Made with ❤️ by Samuel Snow) stacked vertically"
+                "Added 28 new POPOS locations",
+                "Photo Coming Soon placeholders for locations without photos",
+                "Compact Settings layout and full changelog in Settings",
+                "FAQ, Privacy Policy, and hours overlay polish"
             ]
         ),
         WatchChangelogEntry(

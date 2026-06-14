@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "2620"
+   LastUpgradeVersion = "2640"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -84,7 +84,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5E176D3D2ED14E47004133F9"
             BuildableName = "SF POPOS Watch Watch App.app"
-            BlueprintName = "SF POPOS Watch Watch App"
             ReferencedContainer = "container:SF POPOS.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -101,7 +100,6 @@
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "5E176D3D2ED14E47004133F9"
             BuildableName = "SF POPOS Watch Watch App.app"
-            BlueprintName = "SF POPOS Watch Watch App"
             ReferencedContainer = "container:SF POPOS.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

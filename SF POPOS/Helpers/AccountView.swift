@@ -14,15 +14,9 @@ struct AccountView: View {
     @ObservedObject var authManager = AuthManager.shared
     @Environment(\.dismiss) var dismiss
 
-    /// Full-width red bar label (sample app); falls back to sheet title if key missing.
-    private var deleteAccountTriggerTitle: String {
-        let key = "account.delete_account.trigger_button"
-        let s = key.localized
-        return s == key ? "account.delete_account.sheet_title".localized : s
-    }
-    
     @State private var isLoading = false
     @State private var showLogoutAlert = false
+    @State private var showResetPasswordAlert = false
     @State private var showSuccessAlert = false
     @State private var successMessage = ""
     @State private var showErrorAlert = false
@@ -30,322 +24,75 @@ struct AccountView: View {
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var profileImage: UIImage?
     @State private var showCameraPicker = false
-    /// Present library picker from outside the pencil `Menu` — `PhotosPicker` inside `Menu` does not present reliably.
     @State private var showPhotosLibraryPicker = false
     @State private var showDeletePhotoAlert = false
-    
+
+    @State private var showDeleteReauthMethodPicker = false
+    @State private var deleteReauthProviderChoices: [String] = []
+    @State private var showDeleteEmailPasswordPrompt = false
+    @State private var deleteEmailPassword = ""
+    @State private var deleteAccountError: String?
+    @State private var isDeletingAccount = false
+
     private var hasProfilePicture: Bool {
         profileImage != nil || (authManager.userProfile?.profilePictureURL.map { !$0.isEmpty } ?? false)
     }
-    @State private var deleteAccountSheetError: String?
-    @State private var isDeletingAccount = false
-    @State private var deleteOverlayDeleteTitle = ""
-    @State private var deleteOverlayDeleteEnabled = false
-    
-    private var profilePictureView: some View {
-        VStack(spacing: 16) {
-            ZStack(alignment: .bottomTrailing) {
-                Group {
-                    if let profileImage = profileImage {
-                        Image(uiImage: profileImage)
-                            .resizable()
-                            .scaledToFill()
-                    } else if let urlString = authManager.userProfile?.profilePictureURL,
-                              let url = URL(string: urlString) {
-                        AsyncImage(url: url) { image in
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        } placeholder: {
-                            ProgressView()
-                        }
-                    } else {
-                        Image(systemName: "person.circle.fill")
-                            .resizable()
-                            .scaledToFit()
-                            .foregroundColor(.secondary)
-                    }
-                }
-                .frame(width: 100, height: 100)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(Color.secondary, lineWidth: 2))
-                
-                Menu {
-                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                        Button {
-                            showCameraPicker = true
-                        } label: {
-                            Label("account.profile_picture.source.camera".localized, systemImage: "camera")
-                        }
-                    }
-                    Button {
-                        // Let the menu dismiss first, then present PHPicker (same pattern as Apple dev forums).
-                        DispatchQueue.main.async {
-                            showPhotosLibraryPicker = true
-                        }
-                    } label: {
-                        Label("account.profile_picture.source.photos".localized, systemImage: "photo.on.rectangle")
-                    }
-                    if hasProfilePicture {
-                        Button(role: .destructive) {
-                            showDeletePhotoAlert = true
-                        } label: {
-                            Label("account.profile_picture.remove".localized, systemImage: "trash")
-                                .symbolRenderingMode(.monochrome)
-                                .foregroundStyle(.red)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "pencil")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(Color.accentColor))
-                        .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2))
-                }
-                .disabled(isLoading)
-                .offset(x: 4, y: 4)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
-    }
-    
-    @ViewBuilder
-    private var nameSection: some View {
-        Section {
-            HStack {
-                Text("account.name".localized)
-                Spacer()
-                Text(authManager.userProfile?.name ?? "account.name.not_set".localized)
-                    .foregroundColor(.secondary)
-            }
-            
-            // Role (from Firestore users/{uid}.role — shown when admin)
-            if authManager.isAdmin {
-                HStack {
-                    Text("account.role".localized)
-                    Spacer()
-                    Text("account.role.admin".localized)
-                        .foregroundColor(.orange)
-                        .fontWeight(.semibold)
-                }
-            }
-        } header: {
-            Text("account.profile".localized)
-        } footer: {
-            Text("account.name.cannot_change".localized)
-        }
-    }
-    
-    @ViewBuilder
-    private var accountInformationSection: some View {
-        Section {
-            HStack {
-                Text("account.email".localized)
-                Spacer()
-                Text(authManager.user?.email ?? "account.unknown".localized)
-                    .foregroundColor(.secondary)
-            }
-            .contextMenu {
-                if let email = authManager.user?.email {
-                    Button(action: {
-                        UIPasteboard.general.string = email
-                    }) {
-                        Label("account.copy_email".localized, systemImage: "doc.on.doc")
-                    }
-                }
-            }
-            
-            HStack {
-                Text("account.user_id".localized)
-                Spacer()
-                Text(authManager.user?.uid ?? "account.unknown".localized)
-                    .foregroundColor(.secondary)
-                    .font(.system(.body, design: .monospaced))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .contextMenu {
-                if let uid = authManager.user?.uid {
-                    Button(action: {
-                        UIPasteboard.general.string = uid
-                    }) {
-                        Label("account.copy_user_id".localized, systemImage: "doc.on.doc")
-                    }
-                }
-            }
-            
-            if let createdAt = authManager.userProfile?.createdAt {
-                accountCreatedRow(createdAt: createdAt)
-            }
-            
-            let signUpMethods = authManager.userProfile?.signUpMethods ?? []
-            if !signUpMethods.isEmpty {
-                HStack(alignment: .top) {
-                    Text("account.sign_up_method".localized)
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 4) {
-                        ForEach(Array(signUpMethods.enumerated()), id: \.offset) { _, method in
-                            Text(method)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                }
-            }
-        } header: {
-            Text("account.information".localized)
-        } footer: {
-            Text("account.copy_hint".localized)
-        }
-    }
-    
-    private func accountCreatedRow(createdAt: Date) -> some View {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateStyle = .medium
-        dateFormatter.timeStyle = .short
-        let dateString = dateFormatter.string(from: createdAt)
-        
-        return HStack {
-            Text("account.created".localized)
-            Spacer()
-            Text(createdAt, style: .date)
-                .foregroundColor(.secondary)
-        }
-        .contextMenu {
-            Button(action: {
-                UIPasteboard.general.string = dateString
-            }) {
-                Label("account.copy_date".localized, systemImage: "doc.on.doc")
-            }
-        }
-    }
-    
-    @ViewBuilder
-    private var actionsSection: some View {
-        Section {
-            Button(action: {
-                showLogoutAlert = true
-            }) {
-                Label("account.log_out".localized, systemImage: "arrow.right.square")
-                    .foregroundColor(.red)
-            }
-            .disabled(isLoading)
-        } header: {
-            Text("account.actions".localized)
-        }
+
+    private var needsPasswordToDelete: Bool {
+        authManager.hasEmailPasswordProvider()
+            && !(authManager.user?.email?.isEmpty ?? true)
     }
 
-    /// Delete account trigger — separate section, matches sample red gradient bar button.
-    @ViewBuilder
-    private var deleteAccountSection: some View {
-        Section {
-            AnimatedDeleteButton(
-                cornerRadius: AnimatedButtonCornerRadius(source: 30, destination: 45),
-                customAction: nil,
-                destructiveConfig: AnimatedDeleteDestructiveConfig(
-                    deleteTitle: $deleteOverlayDeleteTitle,
-                    deleteEnabled: $deleteOverlayDeleteEnabled,
-                    actionBusy: $isDeletingAccount,
-                    onDestructiveAction: { finish in
-                        deleteAccountSheetError = nil
-                        isDeletingAccount = true
-                        authManager.deleteAccount { result in
-                            isDeletingAccount = false
-                            switch result {
-                            case .success:
-                                finish()
-                                dismiss()
-                            case .failure(let error):
-                                deleteAccountSheetError = authManager.errorMessage ?? error.localizedDescription
-                            }
-                        }
-                    },
-                    onOverlayAppear: {
-                        deleteAccountSheetError = nil
-                    }
-                ),
-                content: {
-                    DeleteAccountAnimatedOverlayContent(
-                        sheetError: $deleteAccountSheetError,
-                        isDeletingAccount: $isDeletingAccount
-                    )
-                },
-                label: {
-                    Text(deleteAccountTriggerTitle)
-                        .foregroundStyle(.white)
-                        .fontWeight(.medium)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11)
-                        .background(.red.gradient)
-                },
-                action: { _ in }
-            )
-            .disabled(isLoading)
-            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
-            .listRowBackground(Color.clear)
-        } header: {
-            Text("account.delete_account".localized)
-        }
-    }
-    
-    @ViewBuilder
-    private var loadingSection: some View {
-        Section {
-            HStack {
-                Spacer()
-                ProgressView()
-                Spacer()
-            }
-        }
-    }
-    
     var body: some View {
         NavigationStack {
             Form {
                 profilePictureView
                 nameSection
                 accountInformationSection
+                resetPasswordSection
                 actionsSection
                 deleteAccountSection
 
-                if isLoading {
+                if isLoading || isDeletingAccount {
                     loadingSection
                 }
             }
             .photosPicker(isPresented: $showPhotosLibraryPicker, selection: $selectedPhoto, matching: .images)
             .navigationTitle("account.title".localized)
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 loadProfileImage()
             }
-            .onChange(of: selectedPhoto) { oldValue, newValue in
-                if let newValue = newValue {
+            .onChange(of: selectedPhoto) { _, newValue in
+                if let newValue {
                     loadImage(from: newValue)
                 }
             }
-            .onChange(of: authManager.userProfile?.profilePictureURL) { oldValue, newValue in
+            .onChange(of: authManager.userProfile?.profilePictureURL) { _, _ in
                 loadProfileImage()
             }
             .alert("account.log_out".localized, isPresented: $showLogoutAlert) {
                 Button("button.cancel".localized, role: .cancel) { }
                 Button("account.log_out".localized, role: .destructive) {
-                    Task { @MainActor in
-                        authManager.signOut()
-                        dismiss()
-                    }
+                    authManager.signOut()
+                    dismiss()
                 }
             } message: {
                 Text("account.log_out.message".localized)
             }
+            .alert("account.reset_password".localized, isPresented: $showResetPasswordAlert) {
+                Button("button.cancel".localized, role: .cancel) { }
+                Button("account.reset_password.send_email".localized) {
+                    sendPasswordResetEmail()
+                }
+            } message: {
+                if let email = authManager.user?.email {
+                    Text(String(format: "account.reset_password.message".localized, email))
+                }
+            }
             .onChange(of: authManager.isAuthenticated) { oldValue, newValue in
-                // Dismiss account view if user logs out
                 if oldValue == true && newValue == false {
-                    Task { @MainActor in
-                        dismiss()
-                    }
+                    dismiss()
                 }
             }
             .alert("account.success".localized, isPresented: $showSuccessAlert) {
@@ -373,30 +120,413 @@ struct AccountView: View {
                 }
                 .ignoresSafeArea()
             }
+            .confirmationDialog(
+                "account.delete_account.verify_title".localized,
+                isPresented: $showDeleteReauthMethodPicker,
+                titleVisibility: .visible
+            ) {
+                ForEach(deleteReauthProviderChoices, id: \.self) { providerID in
+                    Button(AuthManager.displayTitle(forFirebaseProviderID: providerID)) {
+                        runDeleteAccountReauth(providerID: providerID)
+                    }
+                }
+                Button("button.cancel".localized, role: .cancel) {}
+            } message: {
+                Text("account.delete_account.verify_message".localized)
+            }
+            .alert("account.delete_account.verify_title".localized, isPresented: $showDeleteEmailPasswordPrompt) {
+                SecureField("account.delete_account.enter_password".localized, text: $deleteEmailPassword)
+                Button("button.cancel".localized, role: .cancel) {
+                    deleteEmailPassword = ""
+                }
+                Button("account.delete_account.confirm".localized, role: .destructive) {
+                    confirmEmailPasswordDelete()
+                }
+            } message: {
+                Text("account.delete_account.enter_password".localized)
+            }
+            .alert("account.error".localized, isPresented: Binding(
+                get: { deleteAccountError != nil },
+                set: { if !$0 { deleteAccountError = nil } }
+            )) {
+                Button("button.ok".localized, role: .cancel) {
+                    deleteAccountError = nil
+                }
+            } message: {
+                Text(deleteAccountError ?? "")
+            }
         }
     }
-    
+
+    private var profilePictureView: some View {
+        VStack(spacing: 16) {
+            ZStack(alignment: .bottomTrailing) {
+                Group {
+                    if let profileImage {
+                        Image(uiImage: profileImage)
+                            .resizable()
+                            .scaledToFill()
+                    } else if let urlString = authManager.userProfile?.profilePictureURL,
+                              let url = URL(string: urlString) {
+                        AsyncImage(url: url) { image in
+                            image
+                                .resizable()
+                                .scaledToFill()
+                        } placeholder: {
+                            ProgressView()
+                        }
+                    } else {
+                        Image(systemName: "person.circle.fill")
+                            .resizable()
+                            .scaledToFit()
+                            .foregroundColor(.secondary)
+                    }
+                }
+                .frame(width: 100, height: 100)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(Color.secondary, lineWidth: 2))
+
+                Menu {
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button {
+                            showCameraPicker = true
+                        } label: {
+                            Label("account.profile_picture.source.camera".localized, systemImage: "camera")
+                        }
+                    }
+                    Button {
+                        DispatchQueue.main.async {
+                            showPhotosLibraryPicker = true
+                        }
+                    } label: {
+                        Label("account.profile_picture.source.photos".localized, systemImage: "photo.on.rectangle")
+                    }
+                    if hasProfilePicture {
+                        Button(role: .destructive) {
+                            showDeletePhotoAlert = true
+                        } label: {
+                            Label {
+                                Text("account.profile_picture.remove".localized)
+                            } icon: {
+                                Image(systemName: "trash")
+                                    .foregroundStyle(.red)
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "pencil")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(Color.accentColor))
+                        .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2))
+                }
+                .disabled(isLoading)
+                .offset(x: 4, y: 4)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 24)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+    }
+
+    @ViewBuilder
+    private var nameSection: some View {
+        Section {
+            HStack {
+                Text("account.name".localized)
+                Spacer()
+                Text(authManager.userProfile?.name ?? "account.name.not_set".localized)
+                    .foregroundColor(.secondary)
+            }
+
+            if authManager.isAdmin {
+                HStack {
+                    Text("account.role".localized)
+                    Spacer()
+                    Text("account.role.admin".localized)
+                        .foregroundColor(.orange)
+                        .fontWeight(.semibold)
+                }
+            }
+        } header: {
+            Text("account.profile".localized)
+        } footer: {
+            Text("account.name.cannot_change".localized)
+        }
+    }
+
+    @ViewBuilder
+    private var accountInformationSection: some View {
+        Section {
+            if let email = authManager.user?.email {
+                HStack {
+                    Text("account.email".localized)
+                    Spacer()
+                    Text(email)
+                        .foregroundColor(.secondary)
+                }
+                .contextMenu {
+                    Button {
+                        UIPasteboard.general.string = email
+                    } label: {
+                        Label("account.copy_email".localized, systemImage: "doc.on.doc")
+                    }
+                }
+            }
+
+            if let uid = authManager.user?.uid {
+                HStack {
+                    Text("account.user_id".localized)
+                    Spacer()
+                    Text(uid)
+                        .foregroundColor(.secondary)
+                        .font(.system(.body, design: .monospaced))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .contextMenu {
+                    Button {
+                        UIPasteboard.general.string = uid
+                    } label: {
+                        Label("account.copy_user_id".localized, systemImage: "doc.on.doc")
+                    }
+                }
+            }
+
+            if let createdAt = authManager.userProfile?.createdAt {
+                accountCreatedRow(createdAt: createdAt)
+            }
+
+            let signUpMethods = authManager.userProfile?.signUpMethods ?? []
+            if !signUpMethods.isEmpty {
+                HStack(alignment: .top) {
+                    Text("account.sign_up_method".localized)
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 4) {
+                        ForEach(Array(signUpMethods.enumerated()), id: \.offset) { _, method in
+                            Text(method)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("account.information".localized)
+        } footer: {
+            Text("account.copy_hint".localized)
+        }
+    }
+
+    @ViewBuilder
+    private var resetPasswordSection: some View {
+        if needsPasswordToDelete || authManager.user?.email != nil {
+            Section {
+                Button {
+                    showResetPasswordAlert = true
+                } label: {
+                    Label("account.reset_password".localized, systemImage: "lock.rotation")
+                }
+                .disabled(isLoading)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var actionsSection: some View {
+        Section {
+            Button {
+                showLogoutAlert = true
+            } label: {
+                Label("account.log_out".localized, systemImage: "arrow.right.square")
+                    .foregroundColor(.red)
+            }
+            .disabled(isLoading)
+        } header: {
+            Text("account.actions".localized)
+        }
+    }
+
+    @ViewBuilder
+    private var deleteAccountSection: some View {
+        Section {
+            deleteAccountButton
+                .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
+                .listRowBackground(Color.clear)
+        } header: {
+            Text("account.delete_account".localized)
+        }
+    }
+
+    @ViewBuilder
+    private var loadingSection: some View {
+        Section {
+            HStack {
+                Spacer()
+                ProgressView()
+                Spacer()
+            }
+        }
+    }
+
+    private func accountCreatedRow(createdAt: Date) -> some View {
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateStyle = .medium
+        dateFormatter.timeStyle = .short
+        let dateString = dateFormatter.string(from: createdAt)
+
+        return HStack {
+            Text("account.created".localized)
+            Spacer()
+            Text(createdAt, style: .date)
+                .foregroundColor(.secondary)
+        }
+        .contextMenu {
+            Button {
+                UIPasteboard.general.string = dateString
+            } label: {
+                Label("account.copy_date".localized, systemImage: "doc.on.doc")
+            }
+        }
+    }
+
+    private var deleteAccountButton: some View {
+        AnimatedDeleteButton(
+            cornerRadius: AnimatedButtonCornerRadius(source: 12, destination: 22),
+            destructiveHoldSeconds: 3,
+            customAction: CustomAction(
+                title: "account.delete_account".localized,
+                background: .red,
+                foreground: .white
+            )
+        ) {
+            VStack(alignment: .leading, spacing: 14) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.largeTitle)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text("account.delete_account.sheet_title".localized)
+                    .font(.title2.bold())
+
+                Text("account.delete_account.message".localized)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.bottom, 6)
+        } label: {
+            Text("account.delete_account.trigger_button".localized)
+                .foregroundStyle(.white)
+                .fontWeight(.medium)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(.red.gradient)
+        } action: { confirmedDelete in
+            guard confirmedDelete else { return }
+            let providerIDs = authManager.orderedLinkedProviderIDs
+            if providerIDs.count > 1 {
+                deleteReauthProviderChoices = providerIDs
+                showDeleteReauthMethodPicker = true
+                return
+            }
+            if let onlyProviderID = providerIDs.first {
+                runDeleteAccountReauth(providerID: onlyProviderID)
+            } else {
+                deleteAccountError = "account.delete_account.no_providers".localized
+            }
+        }
+        .disabled(isDeletingAccount || isLoading)
+        .opacity(isDeletingAccount || isLoading ? 0.45 : 1)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func runDeleteAccountReauth(providerID: String) {
+        if providerID == EmailAuthProviderID {
+            deleteEmailPassword = ""
+            showDeleteEmailPasswordPrompt = true
+            return
+        }
+
+        guard let presenter = AuthPresentationBridge.topViewController() else {
+            deleteAccountError = "account.error".localized
+            return
+        }
+
+        isDeletingAccount = true
+        authManager.deleteAccountAfterReauth(
+            providerID: providerID,
+            presentingViewController: presenter
+        ) { result in
+            isDeletingAccount = false
+            switch result {
+            case .success:
+                dismiss()
+            case .failure(let error):
+                deleteAccountError = authManager.errorMessage ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func confirmEmailPasswordDelete() {
+        guard let presenter = AuthPresentationBridge.topViewController() else {
+            deleteAccountError = "account.error".localized
+            return
+        }
+
+        let password = deleteEmailPassword
+        deleteEmailPassword = ""
+        isDeletingAccount = true
+        authManager.deleteAccountAfterReauth(
+            providerID: EmailAuthProviderID,
+            password: password,
+            presentingViewController: presenter
+        ) { result in
+            isDeletingAccount = false
+            switch result {
+            case .success:
+                dismiss()
+            case .failure(let error):
+                deleteAccountError = authManager.errorMessage ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func sendPasswordResetEmail() {
+        guard let email = authManager.user?.email else { return }
+        authManager.sendPasswordReset(email: email) { result in
+            switch result {
+            case .success:
+                successMessage = "account.reset_password.success".localized
+                showSuccessAlert = true
+            case .failure(let error):
+                errorMessage = authManager.errorMessage ?? error.localizedDescription
+                showErrorAlert = true
+            }
+        }
+    }
+
     private func loadProfileImage() {
         guard let urlString = authManager.userProfile?.profilePictureURL,
               let url = URL(string: urlString) else {
             profileImage = nil
             return
         }
-        
-        URLSession.shared.dataTask(with: url) { data, response, error in
-            if let data = data, let image = UIImage(data: data) {
+
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            if let data, let image = UIImage(data: data) {
                 DispatchQueue.main.async {
                     self.profileImage = image
                 }
             }
         }.resume()
     }
-    
+
     private func loadImage(from item: PhotosPickerItem) {
         item.loadTransferable(type: Data.self) { result in
             switch result {
             case .success(let data):
-                if let data = data, let image = UIImage(data: data) {
+                if let data, let image = UIImage(data: data) {
                     DispatchQueue.main.async {
                         self.profileImage = image
                         self.uploadProfilePicture(image: image)
@@ -410,7 +540,7 @@ struct AccountView: View {
             }
         }
     }
-    
+
     private func uploadProfilePicture(image: UIImage) {
         isLoading = true
         authManager.uploadProfilePicture(image: image) { result in
@@ -422,12 +552,11 @@ struct AccountView: View {
             case .failure(let error):
                 errorMessage = error.localizedDescription
                 showErrorAlert = true
-                // Reset image on error
                 profileImage = nil
             }
         }
     }
-    
+
     private func deleteProfilePicture() {
         isLoading = true
         authManager.deleteProfilePicture { result in
@@ -486,49 +615,5 @@ private struct CameraImagePicker: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             isPresented = false
         }
-    }
-}
-
-// MARK: - Delete account overlay copy (countdown runs in AnimatedDeleteButton via bindings)
-
-private struct DeleteAccountAnimatedOverlayContent: View {
-    @Binding var sheetError: String?
-    @Binding var isDeletingAccount: Bool
-
-    private static let sheetTitleKey = "account.delete_account.sheet_title"
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Image(systemName: "exclamationmark.circle")
-                .font(.largeTitle)
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text(resolvedSheetTitle)
-                .font(.title2.bold())
-
-            Text("account.delete_account.message".localized)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            if isDeletingAccount {
-                HStack(spacing: 10) {
-                    ProgressView()
-                    Text("account.delete_account.deleting".localized)
-                }
-            }
-
-            if let err = sheetError, !err.isEmpty {
-                Text(err)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
-        }
-        .padding(.bottom, 10)
-    }
-
-    private var resolvedSheetTitle: String {
-        let s = Self.sheetTitleKey.localized
-        return s == Self.sheetTitleKey ? "Delete account?" : s
     }
 }

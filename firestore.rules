@@ -78,6 +78,22 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
+
+    // Location issue reports - anyone can submit; only admins can read/update/delete
+    match /locationReports/{reportId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Live location overrides - all clients read; only admins write (patches bundled data)
+    match /locationOverrides/{locationName} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
     
     // Deny reads on any path not matched above. Writes are denied by default unless a rule above allows them
     // (avoid `write: if false` here so it cannot conflict with overlapping matches on /feedback/{id}).

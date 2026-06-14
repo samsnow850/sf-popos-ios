@@ -34,7 +34,7 @@ struct AuthFlowSheet: View {
 
 // MARK: - Shared UI
 
-private enum AuthPresentationBridge {
+enum AuthPresentationBridge {
     static func topViewController() -> UIViewController? {
         guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
               let root = windowScene.windows.first(where: { $0.isKeyWindow })?.rootViewController else {
@@ -49,8 +49,11 @@ private enum AuthPresentationBridge {
 }
 
 /// OAuth row: **light** system appearance → dark-style artwork; **dark** appearance → light/white artwork. Login uses Continue / Sign in assets; sign-up uses dedicated sign-up artwork when bundled.
-private struct AuthSocialBrandedButtons: View {
+struct AuthSocialBrandedButtons: View {
     let isSignUpWording: Bool
+    var showGoogle: Bool = true
+    var showApple: Bool = true
+    var isDisabled: Bool = false
     let onGoogle: () -> Void
     let onApple: () -> Void
 
@@ -61,53 +64,57 @@ private struct AuthSocialBrandedButtons: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            HStack {
-                Spacer(minLength: 0)
-                Button(action: onGoogle) {
-                    Group {
-                        if let img = googleImage {
-                            Image(uiImage: img)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 48)
-                        } else {
-                            Text(isSignUpWording ? "auth.sign_up_with_google".localized : "onboarding.continue_google".localized)
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(.primary)
-                                .frame(width: 220, height: 48)
-                                .background(Color(.secondarySystemFill))
-                                .clipShape(Capsule())
+            if showGoogle {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(action: onGoogle) {
+                        Group {
+                            if let img = googleImage {
+                                Image(uiImage: img)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 48)
+                            } else {
+                                Text(isSignUpWording ? "auth.sign_up_with_google".localized : "onboarding.continue_google".localized)
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(.primary)
+                                    .frame(width: 220, height: 48)
+                                    .background(Color(.secondarySystemFill))
+                                    .clipShape(Capsule())
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(authManager.isLoading || isDisabled)
+                    .opacity((authManager.isLoading || isDisabled) ? 0.55 : 1)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .disabled(authManager.isLoading)
-                .opacity(authManager.isLoading ? 0.55 : 1)
-                Spacer(minLength: 0)
             }
-            HStack {
-                Spacer(minLength: 0)
-                Button(action: onApple) {
-                    Group {
-                        if let img = appleImage {
-                            Image(uiImage: img)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 48)
-                        } else {
-                            Text(isSignUpWording ? "auth.sign_up_with_apple".localized : "auth.login_with_apple".localized)
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(.primary)
-                                .frame(width: 180, height: 48)
-                                .background(Color(.secondarySystemFill))
-                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            if showApple {
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(action: onApple) {
+                        Group {
+                            if let img = appleImage {
+                                Image(uiImage: img)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 48)
+                            } else {
+                                Text(isSignUpWording ? "auth.sign_up_with_apple".localized : "auth.login_with_apple".localized)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(.primary)
+                                    .frame(width: 180, height: 48)
+                                    .background(Color(.secondarySystemFill))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(authManager.isLoading || isDisabled)
+                    .opacity((authManager.isLoading || isDisabled) ? 0.55 : 1)
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
-                .disabled(authManager.isLoading)
-                .opacity(authManager.isLoading ? 0.55 : 1)
-                Spacer(minLength: 0)
             }
         }
         .onAppear {

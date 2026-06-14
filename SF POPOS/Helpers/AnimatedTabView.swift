@@ -25,6 +25,7 @@ protocol AnimatedTabSelectionProtocol: CaseIterable, Hashable {
     var symbolImage: String { get }
 }
 
+@available(iOS 18.0, *)
 struct AnimatedTabView<Selection: AnimatedTabSelectionProtocol, Content: TabContent<Selection>>: View {
     @Binding var selection: Selection
     @TabContentBuilder<Selection> var content: () -> Content

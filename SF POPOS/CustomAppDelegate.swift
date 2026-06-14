@@ -38,7 +38,20 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         
         // Activate Watch Connectivity so favorites sync with Watch app
         WatchConnectivityManager.shared.activate()
-        
+
+        POPOSLinkedServices.afterFavoritesSaved = { skipWatchSync in
+            if !skipWatchSync {
+                WatchConnectivityManager.shared.sendFavoritesIfReachable()
+            }
+        }
+        POPOSLinkedServices.afterFavoritesIDsChanged = {
+            if AuthManager.shared.isAuthenticated {
+                FavoritesSyncManager.shared.syncFavoritesToFirestore()
+            }
+        }
+
+        LocationOverrideManager.shared.fetchOverrides()
+
         return true
     }
     
@@ -86,6 +99,9 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         
         // Track that the app was opened
         NotificationManager.shared.updateLastAppOpenTime()
+
+        AuthManager.shared.validateSignedInAccount { _ in }
+        LocationOverrideManager.shared.fetchOverrides()
         
         // Check if user has been inactive and schedule re-engagement notification if needed
         // This runs in the background so it doesn't block the UI

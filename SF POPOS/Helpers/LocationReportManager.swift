@@ -1,0 +1,275 @@
+//
+//  LocationReportManager.swift
+//  SF POPOS
+//
+
+import Foundation
+import UIKit
+import FirebaseFirestore
+import FirebaseAuth
+
+enum LocationReportIssueKey {
+    static let allKeys: [String] = [
+        "closedDuringVisit",
+        "placeNoLongerExists",
+        "imagesInaccurate",
+        "imagesInappropriate",
+        "imagesNotRelated",
+        "hoursIncorrect",
+        "addressIncorrect",
+        "amenitiesIncorrect"
+    ]
+}
+
+enum LocationReportStatus: String {
+    case pending
+    case resolved
+    case dismissed
+}
+
+struct LocationReportDeviceInfo: Codable {
+    let platform: String
+    let osVersion: String
+    let appVersion: String
+    let deviceModel: String
+
+    static func current() -> LocationReportDeviceInfo {
+        LocationReportDeviceInfo(
+            platform: "iOS",
+            osVersion: UIDevice.current.systemVersion,
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
+            deviceModel: UIDevice.current.model
+        )
+    }
+
+    func toFirestoreData() -> [String: String] {
+        [
+            "platform": platform,
+            "osVersion": osVersion,
+            "appVersion": appVersion,
+            "deviceModel": deviceModel
+        ]
+    }
+}
+
+struct LocationReportSubmission: Identifiable {
+    let id: String
+    let locationName: String
+    let locationId: String?
+    let locationAddressSnapshot: String
+    let locationHoursSnapshot: String
+    let issues: [String: Bool]
+    let notes: String?
+    let reporterUserId: String?
+    let reporterEmail: String?
+    let deviceInfo: LocationReportDeviceInfo
+    let status: LocationReportStatus
+    let submittedAt: Date
+    let resolvedAt: Date?
+    let resolvedBy: String?
+    let adminNotes: String?
+
+    var selectedIssueCount: Int {
+        issues.values.filter { $0 }.count
+    }
+
+    init(
+        id: String = UUID().uuidString,
+        locationName: String,
+        locationId: String? = nil,
+        locationAddressSnapshot: String,
+        locationHoursSnapshot: String,
+        issues: [String: Bool],
+        notes: String? = nil,
+        reporterUserId: String? = nil,
+        reporterEmail: String? = nil,
+        deviceInfo: LocationReportDeviceInfo = .current(),
+        status: LocationReportStatus = .pending,
+        submittedAt: Date = Date(),
+        resolvedAt: Date? = nil,
+        resolvedBy: String? = nil,
+        adminNotes: String? = nil
+    ) {
+        self.id = id
+        self.locationName = locationName
+        self.locationId = locationId
+        self.locationAddressSnapshot = locationAddressSnapshot
+        self.locationHoursSnapshot = locationHoursSnapshot
+        self.issues = issues
+        self.notes = notes
+        self.reporterUserId = reporterUserId
+        self.reporterEmail = reporterEmail
+        self.deviceInfo = deviceInfo
+        self.status = status
+        self.submittedAt = submittedAt
+        self.resolvedAt = resolvedAt
+        self.resolvedBy = resolvedBy
+        self.adminNotes = adminNotes
+    }
+
+    func toFirestoreData() -> [String: Any] {
+        var data: [String: Any] = [
+            "id": id,
+            "locationName": locationName,
+            "locationAddressSnapshot": locationAddressSnapshot,
+            "locationHoursSnapshot": locationHoursSnapshot,
+            "issues": issues,
+            "deviceInfo": deviceInfo.toFirestoreData(),
+            "status": status.rawValue,
+            "submittedAt": Timestamp(date: submittedAt)
+        ]
+        if let locationId, !locationId.isEmpty {
+            data["locationId"] = locationId
+        }
+        if let notes, !notes.isEmpty {
+            data["notes"] = notes
+        }
+        if let reporterUserId, !reporterUserId.isEmpty {
+            data["reporterUserId"] = reporterUserId
+        }
+        if let reporterEmail, !reporterEmail.isEmpty {
+            data["reporterEmail"] = reporterEmail
+        }
+        if let resolvedAt {
+            data["resolvedAt"] = Timestamp(date: resolvedAt)
+        }
+        if let resolvedBy, !resolvedBy.isEmpty {
+            data["resolvedBy"] = resolvedBy
+        }
+        if let adminNotes, !adminNotes.isEmpty {
+            data["adminNotes"] = adminNotes
+        }
+        return data
+    }
+
+    static func fromFirestoreData(_ data: [String: Any]) -> LocationReportSubmission? {
+        guard let id = data["id"] as? String,
+              let locationName = data["locationName"] as? String,
+              let locationAddressSnapshot = data["locationAddressSnapshot"] as? String,
+              let locationHoursSnapshot = data["locationHoursSnapshot"] as? String,
+              let issuesRaw = data["issues"] as? [String: Any],
+              let statusRaw = data["status"] as? String,
+              let status = LocationReportStatus(rawValue: statusRaw),
+              let submittedAtTimestamp = data["submittedAt"] as? Timestamp else {
+            return nil
+        }
+
+        var issues: [String: Bool] = [:]
+        for (key, value) in issuesRaw {
+            if let boolValue = value as? Bool {
+                issues[key] = boolValue
+            }
+        }
+
+        let deviceRaw = data["deviceInfo"] as? [String: Any] ?? [:]
+        let deviceInfo = LocationReportDeviceInfo(
+            platform: deviceRaw["platform"] as? String ?? "unknown",
+            osVersion: deviceRaw["osVersion"] as? String ?? "unknown",
+            appVersion: deviceRaw["appVersion"] as? String ?? "unknown",
+            deviceModel: deviceRaw["deviceModel"] as? String ?? "unknown"
+        )
+
+        return LocationReportSubmission(
+            id: id,
+            locationName: locationName,
+            locationId: data["locationId"] as? String,
+            locationAddressSnapshot: locationAddressSnapshot,
+            locationHoursSnapshot: locationHoursSnapshot,
+            issues: issues,
+            notes: data["notes"] as? String,
+            reporterUserId: data["reporterUserId"] as? String,
+            reporterEmail: data["reporterEmail"] as? String,
+            deviceInfo: deviceInfo,
+            status: status,
+            submittedAt: submittedAtTimestamp.dateValue(),
+            resolvedAt: (data["resolvedAt"] as? Timestamp)?.dateValue(),
+            resolvedBy: data["resolvedBy"] as? String,
+            adminNotes: data["adminNotes"] as? String
+        )
+    }
+}
+
+class LocationReportManager: ObservableObject {
+    static let shared = LocationReportManager()
+
+    private let db = Firestore.firestore()
+
+    private init() {}
+
+    func submitReport(_ report: LocationReportSubmission, completion: @escaping (Result<Void, Error>) -> Void) {
+        db.collection("locationReports").document(report.id).setData(report.toFirestoreData()) { error in
+            if let error = error {
+                completion(.failure(error))
+            } else {
+                completion(.success(()))
+            }
+        }
+    }
+
+    func fetchAllReports(completion: @escaping (Result<[LocationReportSubmission], Error>) -> Void) {
+        db.collection("locationReports")
+            .order(by: "submittedAt", descending: true)
+            .getDocuments { snapshot, error in
+                if let error = error {
+                    completion(.failure(error))
+                    return
+                }
+                let reports = snapshot?.documents.compactMap { doc -> LocationReportSubmission? in
+                    LocationReportSubmission.fromFirestoreData(doc.data())
+                } ?? []
+                completion(.success(reports))
+            }
+    }
+
+    func fetchReport(id: String, completion: @escaping (Result<LocationReportSubmission?, Error>) -> Void) {
+        db.collection("locationReports").document(id).getDocument { snapshot, error in
+            if let error = error {
+                completion(.failure(error))
+                return
+            }
+            guard let snapshot, snapshot.exists, let data = snapshot.data() else {
+                completion(.success(nil))
+                return
+            }
+            completion(.success(LocationReportSubmission.fromFirestoreData(data)))
+        }
+    }
+
+    func updateReportStatus(
+        id: String,
+        status: LocationReportStatus,
+        adminNotes: String? = nil,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        var data: [String: Any] = [
+            "status": status.rawValue
+        ]
+        if status == .resolved || status == .dismissed {
+            data["resolvedAt"] = Timestamp(date: Date())
+            if let uid = Auth.auth().currentUser?.uid {
+                data["resolvedBy"] = uid
+            }
+        }
+        if let adminNotes {
+            data["adminNotes"] = adminNotes
+        }
+
+        db.collection("locationReports").document(id).updateData(data) { error in
+            if let error = error {
+                completion(.failure(error))
+            } else {
+                completion(.success(()))
+            }
+        }
+    }
+
+    func deleteReport(id: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        db.collection("locationReports").document(id).delete { error in
+            if let error = error {
+                completion(.failure(error))
+            } else {
+                completion(.success(()))
+            }
+        }
+    }
+}

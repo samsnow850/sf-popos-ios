@@ -46,6 +46,8 @@ class AuthManager: ObservableObject {
     @Published var isAuthenticated = false
     @Published var isLoading = false
     @Published var errorMessage: String?
+    /// Set when the signed-in Firebase user no longer exists (e.g. deleted on another device).
+    @Published var sessionInvalidationMessage: String?
     
     private let db = Firestore.firestore()
     private let storage = Storage.storage()
@@ -82,6 +84,317 @@ class AuthManager: ObservableObject {
         }
     }
     
+    // MARK: - Provider helpers
+    func hasEmailPasswordProvider() -> Bool {
+        user?.providerData.contains { $0.providerID == EmailAuthProviderID } ?? false
+    }
+
+    func hasGoogleProvider() -> Bool {
+        user?.providerData.contains { $0.providerID == GoogleAuthProviderID } ?? false
+    }
+
+    func hasAppleProvider() -> Bool {
+        user?.providerData.contains { $0.providerID == "apple.com" } ?? false
+    }
+
+    /// Firebase `providerID` values linked to this account, in display order.
+    var orderedLinkedProviderIDs: [String] {
+        guard let providers = user?.providerData, !providers.isEmpty else { return [] }
+        let ids = Set(providers.map(\.providerID))
+        let priority = [GoogleAuthProviderID, "apple.com", EmailAuthProviderID]
+        var result: [String] = []
+        for providerID in priority where ids.contains(providerID) {
+            result.append(providerID)
+        }
+        for id in ids.subtracting(priority).sorted() {
+            result.append(id)
+        }
+        return result
+    }
+
+    static func displayTitle(forFirebaseProviderID providerID: String) -> String {
+        switch providerID {
+        case GoogleAuthProviderID:
+            return "Google"
+        case "apple.com":
+            return "Apple"
+        case EmailAuthProviderID:
+            return "account.delete_account.email_provider".localized
+        default:
+            return providerID
+        }
+    }
+
+    /// Re-authenticates with the chosen linked provider, then deletes the account.
+    func deleteAccountAfterReauth(
+        providerID: String,
+        password: String? = nil,
+        presentingViewController: UIViewController?,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        reauthenticateForDelete(
+            providerID: providerID,
+            password: password,
+            presentingViewController: presentingViewController
+        ) { [weak self] reauthResult in
+            switch reauthResult {
+            case .failure(let error):
+                completion(.failure(error))
+            case .success:
+                self?.deleteAccount(completion: completion)
+            }
+        }
+    }
+
+    private func reauthenticateForDelete(
+        providerID: String,
+        password: String?,
+        presentingViewController: UIViewController?,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        switch providerID {
+        case GoogleAuthProviderID:
+            guard let presenter = presentingViewController else {
+                let error = NSError(
+                    domain: "AuthManager",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+                )
+                completion(.failure(error))
+                return
+            }
+            reauthenticateWithGoogle(presentingViewController: presenter, completion: completion)
+        case "apple.com":
+            guard let presenter = presentingViewController else {
+                let error = NSError(
+                    domain: "AuthManager",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+                )
+                completion(.failure(error))
+                return
+            }
+            reauthenticateWithApple(presentingViewController: presenter, completion: completion)
+        case EmailAuthProviderID:
+            guard let email = user?.email, let password, !password.isEmpty else {
+                let error = NSError(
+                    domain: "AuthManager",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "account.delete_account.enter_password".localized]
+                )
+                completion(.failure(error))
+                return
+            }
+            reauthenticateWithEmailPassword(email: email, password: password, completion: completion)
+        default:
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "account.delete_account.unsupported_provider".localized]
+            )
+            completion(.failure(error))
+        }
+    }
+
+    // MARK: - Session validation
+    /// Returns `true` when the user was signed out because the account no longer exists.
+    func validateSignedInAccount(completion: @escaping (Bool) -> Void) {
+        guard let user = Auth.auth().currentUser else {
+            completion(false)
+            return
+        }
+
+        user.reload { [weak self] error in
+            guard let self else { return }
+            if let error = error as NSError?, self.isAccountNotFoundError(error) {
+                DispatchQueue.main.async {
+                    self.signOutDueToInvalidSession()
+                    completion(true)
+                }
+                return
+            }
+
+            user.getIDTokenForcingRefresh(true) { _, tokenError in
+                DispatchQueue.main.async {
+                    if let tokenError = tokenError as NSError?, self.isAccountNotFoundError(tokenError) {
+                        self.signOutDueToInvalidSession()
+                        completion(true)
+                    } else {
+                        completion(false)
+                    }
+                }
+            }
+        }
+    }
+
+    private func isAccountNotFoundError(_ error: NSError) -> Bool {
+        if error.domain == "FIRAuthErrorDomain" || error.domain.contains("AuthError") {
+            switch error.code {
+            case 17011, 17021, 17005: // user not found, invalid user token, user disabled
+                return true
+            default:
+                break
+            }
+        }
+        let message = error.localizedDescription.lowercased()
+        return message.contains("user-not-found")
+            || message.contains("no user record")
+            || message.contains("invalid-user-token")
+            || message.contains("user disabled")
+    }
+
+    private func signOutDueToInvalidSession() {
+        sessionInvalidationMessage = "auth.error.account_not_found".localized
+        GIDSignIn.sharedInstance.signOut()
+        do {
+            try Auth.auth().signOut()
+        } catch {
+            print("Error signing out invalid session: \(error.localizedDescription)")
+        }
+        user = nil
+        isAuthenticated = false
+        userProfile = nil
+        NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
+    }
+
+    func clearSessionInvalidationMessage() {
+        sessionInvalidationMessage = nil
+    }
+
+    // MARK: - Re-authentication
+    func reauthenticateWithEmailPassword(
+        email: String,
+        password: String,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        guard let user = user else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        let credential = EmailAuthProvider.credential(withEmail: email, password: password)
+        user.reauthenticate(with: credential) { [weak self] _, error in
+            DispatchQueue.main.async {
+                if let error {
+                    self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                } else {
+                    completion(.success(()))
+                }
+            }
+        }
+    }
+
+    func reauthenticateWithGoogle(
+        presentingViewController: UIViewController,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        guard let user = user else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_client_id".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+        GIDSignIn.sharedInstance.signIn(withPresenting: presentingViewController) { [weak self] result, error in
+            DispatchQueue.main.async {
+                if let error {
+                    completion(.failure(error))
+                    return
+                }
+                guard let gidUser = result?.user,
+                      let idToken = gidUser.idToken?.tokenString else {
+                    let error = NSError(
+                        domain: "AuthManager",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_token".localized]
+                    )
+                    completion(.failure(error))
+                    return
+                }
+                let credential = GoogleAuthProvider.credential(
+                    withIDToken: idToken,
+                    accessToken: gidUser.accessToken.tokenString
+                )
+                user.reauthenticate(with: credential) { _, error in
+                    DispatchQueue.main.async {
+                        if let error {
+                            self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                            completion(.failure(error))
+                        } else {
+                            completion(.success(()))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func reauthenticateWithApple(
+        presentingViewController: UIViewController,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        guard let user = user else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        let coordinator = AppleSignInCoordinator { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .failure(let error):
+                DispatchQueue.main.async {
+                    self.appleSignInCoordinator = nil
+                    completion(.failure(error))
+                }
+            case .success(let appleResult):
+                let credential = OAuthProvider.credential(
+                    providerID: .apple,
+                    idToken: appleResult.idToken,
+                    rawNonce: appleResult.rawNonce
+                )
+                user.reauthenticate(with: credential) { [weak self] _, error in
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.appleSignInCoordinator = nil
+                        if let error {
+                            self.errorMessage = self.localizeAuthError(error) ?? error.localizedDescription
+                            completion(.failure(error))
+                        } else {
+                            completion(.success(()))
+                        }
+                    }
+                }
+            }
+        }
+        appleSignInCoordinator = coordinator
+        coordinator.start(from: presentingViewController)
+    }
+
     // MARK: - Sign Out
     func signOut() {
         do {

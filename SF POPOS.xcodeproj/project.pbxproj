@@ -16,6 +16,7 @@
 		7EB8208B2EEE1B1200157C00 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 7EB8208A2EEE1B1200157C00 /* GoogleSignIn */; };
 		7EB8208D2EEE1B1200157C00 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 7EB8208C2EEE1B1200157C00 /* GoogleSignInSwift */; };
 		7EB820912EEE1B4600157C00 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 7EB820902EEE1B4600157C00 /* GoogleService-Info.plist */; };
+		7EC0A0032FB3000000353338 /* POPOSShared in Frameworks */ = {isa = PBXBuildFile; productRef = 7EC0A0022FB3000000353338 /* POPOSShared */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXBuildRule section */
@@ -101,11 +102,20 @@
 		5E4A089A2EC93E7300F18C9F /* SF POPOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "SF POPOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E4A08A72EC93E7600F18C9F /* SF POPOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "SF POPOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E4A08B12EC93E7600F18C9F /* SF POPOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "SF POPOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		7E4877142FA2E21F00854986 /* MacOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EB820902EEE1B4600157C00 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		7EFFCFD32EEB7BC000E327C8 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		7EFFCFD52EEB7BC000E327C8 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7ED0704E2FB2C91600A76F1F /* Exceptions for "SF POPOS" folder in "SF POPOS Watch Watch App" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				AppIcon.icon,
+			);
+			target = 5E176D3D2ED14E47004133F9 /* SF POPOS Watch Watch App */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		5E176D3F2ED14E47004133F9 /* SF POPOS Watch Watch App */ = {
@@ -125,6 +135,9 @@
 		};
 		5E4A089C2EC93E7300F18C9F /* SF POPOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7ED0704E2FB2C91600A76F1F /* Exceptions for "SF POPOS" folder in "SF POPOS Watch Watch App" target */,
+			);
 			path = "SF POPOS";
 			sourceTree = "<group>";
 		};
@@ -173,6 +186,7 @@
 				7E2D52D22EEE048C00476D0C /* FirebaseFirestore in Frameworks */,
 				7E2D52D42EEE048C00476D0C /* FirebaseStorage in Frameworks */,
 				7EB8208B2EEE1B1200157C00 /* GoogleSignIn in Frameworks */,
+				7EC0A0032FB3000000353338 /* POPOSShared in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -184,13 +198,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5E4A08AE2EC93E7600F18C9F /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7E4877112FA2E21F00854986 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -224,7 +231,6 @@
 				5E176D3E2ED14E47004133F9 /* SF POPOS Watch Watch App.app */,
 				5E176D4A2ED14E4B004133F9 /* SF POPOS Watch Watch AppTests.xctest */,
 				5E176D542ED14E4B004133F9 /* SF POPOS Watch Watch AppUITests.xctest */,
-				7E4877142FA2E21F00854986 /* MacOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -337,6 +343,7 @@
 				7E2D52D32EEE048C00476D0C /* FirebaseStorage */,
 				7EB8208A2EEE1B1200157C00 /* GoogleSignIn */,
 				7EB8208C2EEE1B1200157C00 /* GoogleSignInSwift */,
+				7EC0A0022FB3000000353338 /* POPOSShared */,
 			);
 			productName = "SF POPOS";
 			productReference = 5E4A089A2EC93E7300F18C9F /* SF POPOS.app */;
@@ -388,25 +395,6 @@
 			productReference = 5E4A08B12EC93E7600F18C9F /* SF POPOSUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		7E4877132FA2E21F00854986 /* MacOS */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 7E48771E2FA2E21F00854986 /* Build configuration list for PBXNativeTarget "MacOS" */;
-			buildPhases = (
-				7E4877102FA2E21F00854986 /* Sources */,
-				7E4877112FA2E21F00854986 /* Frameworks */,
-				7E4877122FA2E21F00854986 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = MacOS;
-			packageProductDependencies = (
-			);
-			productName = MacOS;
-			productReference = 7E4877142FA2E21F00854986 /* MacOS.app */;
-			productType = "com.apple.product-type.application";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -439,9 +427,6 @@
 						CreatedOnToolsVersion = 16.3;
 						TestTargetID = 5E4A08992EC93E7300F18C9F;
 					};
-					7E4877132FA2E21F00854986 = {
-						CreatedOnToolsVersion = 26.4.1;
-					};
 				};
 			};
 			buildConfigurationList = 5E4A08952EC93E7300F18C9F /* Build configuration list for PBXProject "SF POPOS" */;
@@ -468,6 +453,7 @@
 			packageReferences = (
 				7E2D52C92EEE048C00476D0C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				7EB820892EEE1B1200157C00 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				7EC0A0012FB3000000353338 /* XCLocalSwiftPackageReference "POPOSShared" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5E4A089B2EC93E7300F18C9F /* Products */;
@@ -480,7 +466,6 @@
 				5E176D3D2ED14E47004133F9 /* SF POPOS Watch Watch App */,
 				5E176D492ED14E4B004133F9 /* SF POPOS Watch Watch AppTests */,
 				5E176D532ED14E4B004133F9 /* SF POPOS Watch Watch AppUITests */,
-				7E4877132FA2E21F00854986 /* MacOS */,
 			);
 		};
 /* End PBXProject section */
@@ -529,13 +514,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7E4877122FA2E21F00854986 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -575,13 +553,6 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		5E4A08AD2EC93E7600F18C9F /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7E4877102FA2E21F00854986 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -640,7 +611,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.8.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -648,7 +619,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 11.6;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -673,7 +644,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.8.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -681,7 +652,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 11.6;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -701,7 +672,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SF POPOS Watch Watch App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SF POPOS Watch Watch App";
-				WATCHOS_DEPLOYMENT_TARGET = 11.4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -721,7 +692,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SF POPOS Watch Watch App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SF POPOS Watch Watch App";
-				WATCHOS_DEPLOYMENT_TARGET = 11.4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -740,7 +711,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				TEST_TARGET_NAME = "SF POPOS Watch Watch App";
-				WATCHOS_DEPLOYMENT_TARGET = 11.4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;
 		};
@@ -759,7 +730,7 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				TEST_TARGET_NAME = "SF POPOS Watch Watch App";
-				WATCHOS_DEPLOYMENT_TARGET = 11.4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
 		};
@@ -817,7 +788,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -877,7 +848,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -908,13 +879,14 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = "";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.8.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -943,13 +915,14 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarStyle = "";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
-				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8.0;
+				MARKETING_VERSION = 1.8.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -966,7 +939,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4A742D8RV;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "samuelesnow.SF-POPOSTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -985,7 +958,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = L4A742D8RV;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "samuelesnow.SF-POPOSTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1027,74 +1000,6 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = "SF POPOS";
-			};
-			name = Release;
-		};
-		7E48771C2FA2E21F00854986 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = L4A742D8RV;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.samuelsnow.MacOS;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
-				SDKROOT = macosx;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Debug;
-		};
-		7E48771D2FA2E21F00854986 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = L4A742D8RV;
-				ENABLE_APP_SANDBOX = YES;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.samuelsnow.MacOS;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
-				SDKROOT = macosx;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};
@@ -1164,16 +1069,14 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7E48771E2FA2E21F00854986 /* Build configuration list for PBXNativeTarget "MacOS" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				7E48771C2FA2E21F00854986 /* Debug */,
-				7E48771D2FA2E21F00854986 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		7EC0A0012FB3000000353338 /* XCLocalSwiftPackageReference "POPOSShared" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = POPOSShared;
+		};
+/* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
 		7E2D52C92EEE048C00476D0C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
@@ -1229,6 +1132,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 7EB820892EEE1B1200157C00 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignInSwift;
+		};
+		7EC0A0022FB3000000353338 /* POPOSShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7EC0A0012FB3000000353338 /* XCLocalSwiftPackageReference "POPOSShared" */;
+			productName = POPOSShared;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
