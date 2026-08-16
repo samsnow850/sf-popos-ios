@@ -8,6 +8,6 @@
 import Foundation
 
 enum LegalWebURLs {
-    static let privacy = URL(string: "https://sfpopos.app/privacy-policy")!
-    static let terms = URL(string: "https://sfpopos.app/terms-of-use")!
+    static let privacy = URL(string: "https://snowstudios.app/legal/privacy?app=sf-popos")!
+    static let terms = URL(string: "https://snowstudios.app/legal/terms?app=sf-popos")!
 }

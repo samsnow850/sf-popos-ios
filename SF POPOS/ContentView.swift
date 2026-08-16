@@ -379,7 +379,10 @@ struct ContentView: View {
     @StateObject private var locationManager = LocationManager()
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     
-    let mockLocations = LocationDataManager.shared.allLocations
+    var mockLocations: [POPOSLocation] {
+        _ = overrideManager.lastUpdated
+        return LocationOverrides.publicCatalog()
+    }
     
     var filteredLocations: [POPOSLocation] {
         _ = overrideManager.lastUpdated
@@ -388,6 +391,7 @@ struct ContentView: View {
         // Apply search filter
         if !searchText.isEmpty {
             locations = locations.filter { location in
+                location.localizedName.localizedCaseInsensitiveContains(searchText) ||
                 location.name.localizedCaseInsensitiveContains(searchText) ||
                 location.address.localizedCaseInsensitiveContains(searchText) ||
                 location.description.localizedCaseInsensitiveContains(searchText) ||
@@ -696,27 +700,14 @@ struct ContentView: View {
                     }
                 }
             }
-            .overlay {
-                if showSurpriseMeLoading {
-                    SurpriseMeLoadingDialog(
-                        showNoLocationsMessage: showNoLocationsMessage,
-                        onDismiss: {
-                            if showNoLocationsMessage {
-                                showSurpriseMeLoading = false
-                                showNoLocationsMessage = false
-                                // Re-enable tab bar interaction when dismissing
-                                enableTabBarInteraction()
-                            }
-                        }
-                    )
-                }
-            }
-            .onChange(of: showSurpriseMeLoading) { oldValue, newValue in
-                if newValue {
-                    disableTabBarInteraction()
-                } else {
-                    enableTabBarInteraction()
-                }
+            .fullScreenCover(isPresented: $showSurpriseMeLoading) {
+                SurpriseMeOverlay(
+                    showNoLocationsMessage: showNoLocationsMessage,
+                    onDismiss: {
+                        showSurpriseMeLoading = false
+                        showNoLocationsMessage = false
+                    }
+                )
             }
             .sheet(isPresented: $showFilterSheet) {
                 FilterBottomSheet(
@@ -748,9 +739,6 @@ struct ContentView: View {
         showSurpriseMeLoading = true
         showNoLocationsMessage = false
         
-        // Disable tab bar interaction during loading
-        disableTabBarInteraction()
-        
         // Filter for open locations (exclude permanently closed and currently closed)
         let openLocations = mockLocations.filter { location in
             !isPermanentlyClosed(location) && isLocationOpenNow(location)
@@ -760,230 +748,21 @@ struct ContentView: View {
         if openLocations.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                 showNoLocationsMessage = true
-                enableTabBarInteraction()
             }
         } else {
             let delay = Double.random(in: 3.0...5.0)
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 let randomLocation = openLocations.randomElement()!
                 showSurpriseMeLoading = false
-                enableTabBarInteraction()
-                selectedLocation = randomLocation
-            }
-        }
-    }
-    
-    // Helper functions to disable/enable tab bar interaction
-    private func disableTabBarInteraction() {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let window = windowScene.windows.first else { return }
-        
-        if let tabBarController = findTabBarController(in: window.rootViewController) {
-            DispatchQueue.main.async {
-                tabBarController.tabBar.isUserInteractionEnabled = false
-            }
-        }
-    }
-    
-    private func enableTabBarInteraction() {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let window = windowScene.windows.first else { return }
-        
-        if let tabBarController = findTabBarController(in: window.rootViewController) {
-            DispatchQueue.main.async {
-                tabBarController.tabBar.isUserInteractionEnabled = true
-            }
-        }
-    }
-    
-    private func findTabBarController(in viewController: UIViewController?) -> UITabBarController? {
-        if let tabBarController = viewController as? UITabBarController {
-            return tabBarController
-        }
-        
-        for child in viewController?.children ?? [] {
-            if let tabBarController = findTabBarController(in: child) {
-                return tabBarController
-            }
-        }
-        
-        if let presented = viewController?.presentedViewController {
-            return findTabBarController(in: presented)
-        }
-        
-        return nil
-    }
-    
-}
-
-/// Indeterminate ring + pulsing sparkles (single focal point—no `ProgressView` stacking on the icon).
-private struct SurpriseMeLoadingRing: View {
-    var tint: Color
-    
-    private let ringSize: CGFloat = 124
-    private let lineWidth: CGFloat = 4
-    /// Full rotation period (seconds), similar to Material indeterminate speed.
-    private let spinPeriod: Double = 1.05
-    /// Pulse period matches Android’s ~800ms each way (1.6s full cycle).
-    private let pulsePeriod: Double = 1.6
-    
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: false)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let rotation = (t / spinPeriod).truncatingRemainder(dividingBy: 1) * 360
-            let pulse = 1.0 + 0.08 * sin(t * 2 * .pi / pulsePeriod)
-            let track = Color.secondary.opacity(0.28)
-            
-            ZStack {
-                Circle()
-                    .stroke(track, lineWidth: lineWidth)
-                    .frame(width: ringSize, height: ringSize)
-                Circle()
-                    .trim(from: 0, to: 0.27)
-                    .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                    .frame(width: ringSize, height: ringSize)
-                    .rotationEffect(.degrees(-90 + rotation))
-                Image(systemName: "sparkles")
-                    .font(.system(size: 56))
-                    .foregroundStyle(tint)
-                    .scaleEffect(pulse)
-            }
-            .frame(width: 140, height: 140)
-        }
-    }
-}
-
-// Surprise Me Loading View (aligned with Android: circular progress + pulsing sparkles)
-struct SurpriseMeLoadingDialog: View {
-    let showNoLocationsMessage: Bool
-    let onDismiss: () -> Void
-    let customMessage: String?
-    
-    init(showNoLocationsMessage: Bool, onDismiss: @escaping () -> Void, customMessage: String? = nil) {
-        self.showNoLocationsMessage = showNoLocationsMessage
-        self.onDismiss = onDismiss
-        self.customMessage = customMessage
-    }
-    
-    var body: some View {
-        ZStack {
-            // Semi-transparent backdrop
-            Color.black.opacity(0.5)
-                .ignoresSafeArea()
-                .onTapGesture {
-                    if showNoLocationsMessage {
-                        onDismiss()
-                    }
+                // Let the full-screen cover dismiss before pushing location detail.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    selectedLocation = randomLocation
                 }
-            
-            // Centered dialog box
-            VStack(spacing: 16) {
-                // Title
-                Text(showNoLocationsMessage ? "surprise.dialog.no_open_title".localized : "surprise.dialog.finding_title".localized)
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .multilineTextAlignment(.center)
-                
-                // Content
-                VStack(spacing: 16) {
-                    if !showNoLocationsMessage {
-                        SurpriseMeLoadingRing(tint: Color.accentColor)
-                        
-                        Text(customMessage ?? "surprise.dialog.discovering".localized)
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                    } else {
-                        Image(systemName: "location.slash")
-                            .font(.system(size: 48))
-                            .foregroundColor(.secondary)
-                        
-                        Text("surprise.no_open_locations".localized)
-                            .font(.body)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                
-                // OK button (only shown when no locations message is displayed)
-                if showNoLocationsMessage {
-                    HStack {
-                        Spacer()
-                        Button(action: onDismiss) {
-                            Text("button.ok".localized)
-                                .font(.body)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.accentColor)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
-                        }
-                    }
-                }
-            }
-            .padding(24)
-            .background(Color(.systemBackground))
-            .cornerRadius(16)
-            .shadow(color: Color.black.opacity(0.2), radius: 10, x: 0, y: 4)
-            .padding(.horizontal, 40)
-        }
-    }
-}
-
-// Keep the old view for backward compatibility (used in LocationDetailView)
-struct SurpriseMeLoadingView: View {
-    let message: String
-    @State private var rotationAngle: Double = 0
-    @State private var scale: CGFloat = 1.0
-    
-    init(message: String = "surprise.finding_best".localized) {
-        self.message = message
-    }
-    
-    var body: some View {
-        ZStack {
-            Color(.systemBackground)
-                .ignoresSafeArea()
-            
-            VStack(spacing: 30) {
-                // Animated sparkles icon
-                ZStack {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 80))
-                        .foregroundColor(.blue)
-                        .rotationEffect(.degrees(rotationAngle))
-                        .scaleEffect(scale)
-                    
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 60))
-                        .foregroundColor(.purple)
-                        .rotationEffect(.degrees(-rotationAngle * 0.7))
-                        .scaleEffect(1.0 / scale)
-                }
-                
-                Text(message)
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.primary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 40)
-            }
-        }
-        .onAppear {
-            // Rotation animation
-            withAnimation(.linear(duration: 2.0).repeatForever(autoreverses: false)) {
-                rotationAngle = 360
-            }
-            
-            // Scale animation
-            withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
-                scale = 1.2
             }
         }
     }
 }
 
-// Filter Bottom Sheet
 struct FilterBottomSheet: View {
     @Binding var sortOption: SortOption
     @Binding var areaFilter: AreaFilter
@@ -1247,30 +1026,14 @@ struct MapFilterBottomSheet: View {
     }
 }
 
-// Image cache for performance
-class ImageCache {
-    static let shared = ImageCache()
-    private var cache: [String: UIImage] = [:]
-    private let queue = DispatchQueue(label: "imageCache")
-    
-    func get(key: String) -> UIImage? {
-        return queue.sync { cache[key] }
-    }
-    
-    func set(key: String, image: UIImage) {
-        queue.async { [weak self] in
-            self?.cache[key] = image
-        }
-    }
-}
-
 struct LocationRowView: View {
     let location: POPOSLocation
     @ObservedObject var locationManager: LocationManager
-    @State private var loadedImage: UIImage?
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    /// Observed so cards fill in as soon as cloud image metadata arrives.
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @State private var showReviewDetails = false
     
     // Check if this location is permanently closed
@@ -1279,230 +1042,37 @@ struct LocationRowView: View {
         return LocationOverrides.isPermanentlyClosed(location)
     }
     
-    // Check if location is currently open
     private var isCurrentlyOpen: Bool {
-        // Permanently closed locations are never open
-        if isPermanentlyClosed {
-            return false
-        }
-        let hours = location.hours.lowercased()
-        
-        // If 24/7, always open
-        if hours.contains("24/7") || hours.contains("open at all times") || hours.contains("open 24/7") {
-            return true
-        }
-        
-        // Parse hours to determine if currently open
-        let calendar = Calendar.current
-        let now = Date()
-        let currentDay = calendar.component(.weekday, from: now) // 1 = Sunday, 2 = Monday, etc.
-        let currentHour = calendar.component(.hour, from: now)
-        let currentMinute = calendar.component(.minute, from: now)
-        let currentTime = currentHour * 60 + currentMinute // minutes since midnight
-        
-        // Parse hours string (e.g., "Mon-Fri: 8AM-6PM")
-        let dayMap: [String: Int] = [
-            "sun": 1, "sunday": 1,
-            "mon": 2, "monday": 2, "m": 2,
-            "tue": 3, "tuesday": 3, "t": 3,
-            "wed": 4, "wednesday": 4, "w": 4,
-            "thu": 5, "thursday": 5, "th": 5, "r": 5,
-            "fri": 6, "friday": 6, "f": 6,
-            "sat": 7, "saturday": 7, "s": 7
-        ]
-        
-        // Try to parse time range
-        if let regex = try? NSRegularExpression(pattern: #"([A-Za-z]+)-([A-Za-z]+):\s*([\d:APM\s-]+)"#, options: .caseInsensitive),
-           let match = regex.firstMatch(in: location.hours, range: NSRange(location.hours.startIndex..., in: location.hours)) {
-            let startDayStr = String(location.hours[Range(match.range(at: 1), in: location.hours)!]).lowercased()
-            let endDayStr = String(location.hours[Range(match.range(at: 2), in: location.hours)!]).lowercased()
-            let timeStr = String(location.hours[Range(match.range(at: 3), in: location.hours)!]).trimmingCharacters(in: .whitespaces)
-            
-            guard let startDay = dayMap[startDayStr],
-                  let endDay = dayMap[endDayStr] else {
-                return false
-            }
-            
-            // Check if current day is in range
-            let dayInRange = (startDay <= endDay && currentDay >= startDay && currentDay <= endDay) ||
-                            (startDay > endDay && (currentDay >= startDay || currentDay <= endDay))
-            
-            if !dayInRange {
-                return false
-            }
-            
-            // Parse time (e.g., "8AM-6PM")
-            if let timeRange = parseTimeRange(timeStr) {
-                return currentTime >= timeRange.start && currentTime <= timeRange.end
-            }
-        }
-        
-        return false
+        _ = overrideManager.lastUpdated
+        return isLocationOpenNow(location)
     }
     
-    private func parseTimeRange(_ timeStr: String) -> (start: Int, end: Int)? {
-        // Parse format like "8AM-6PM" or "8:00AM-6:00PM"
-        let pattern = #"(\d{1,2}):?(\d{2})?\s*(AM|PM)\s*-\s*(\d{1,2}):?(\d{2})?\s*(AM|PM)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
-              let match = regex.firstMatch(in: timeStr, range: NSRange(timeStr.startIndex..., in: timeStr)) else {
-            return nil
-        }
-        
-        let startHourStr = String(timeStr[Range(match.range(at: 1), in: timeStr)!])
-        let startMinStr = match.range(at: 2).location != NSNotFound ? String(timeStr[Range(match.range(at: 2), in: timeStr)!]) : "0"
-        let startPeriod = String(timeStr[Range(match.range(at: 3), in: timeStr)!]).uppercased()
-        
-        let endHourStr = String(timeStr[Range(match.range(at: 4), in: timeStr)!])
-        let endMinStr = match.range(at: 5).location != NSNotFound ? String(timeStr[Range(match.range(at: 5), in: timeStr)!]) : "0"
-        let endPeriod = String(timeStr[Range(match.range(at: 6), in: timeStr)!]).uppercased()
-        
-        guard let startHour = Int(startHourStr),
-              let startMin = Int(startMinStr),
-              let endHour = Int(endHourStr),
-              let endMin = Int(endMinStr) else {
-            return nil
-        }
-        
-        var startMinutes = startHour % 12 * 60 + startMin
-        if startPeriod == "PM" && startHour != 12 {
-            startMinutes += 12 * 60
-        }
-        if startPeriod == "AM" && startHour == 12 {
-            startMinutes = startMin
-        }
-        
-        var endMinutes = endHour % 12 * 60 + endMin
-        if endPeriod == "PM" && endHour != 12 {
-            endMinutes += 12 * 60
-        }
-        if endPeriod == "AM" && endHour == 12 {
-            endMinutes = endMin
-        }
-        
-        return (startMinutes, endMinutes)
-    }
-    
-    // Get hours for current day or next day if closed
     private var displayHours: String {
-        return localizeHours(location.hours)
+        _ = overrideManager.lastUpdated
+        return localizeHours(LocationOverrides.effectiveHours(for: location))
     }
     
-    private var imagePath: String? {
-        let components = location.imageName.split(separator: "/")
-        let filename = String(components.last!)
-        
-        // Try different path combinations to find the image
-        // Method 1: With full directory structure (if added as folder reference)
-        if components.count >= 2 {
-            let directory = components.dropLast().joined(separator: "/")
-            
-            if let path = Bundle.main.path(forResource: filename, ofType: "jpg", inDirectory: directory) {
-                return path
-            }
-            if let path = Bundle.main.path(forResource: filename, ofType: "jpeg", inDirectory: directory) {
-                return path
-            }
-        }
-        
-        // Method 2: Try with assets/ prefix
-        if let path = Bundle.main.path(forResource: "assets/\(location.imageName)", ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: "assets/\(location.imageName)", ofType: "jpeg") {
-            return path
-        }
-        
-        // Method 3: Just the filename (if Xcode flattened the structure)
-        if let path = Bundle.main.path(forResource: filename, ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: filename, ofType: "jpeg") {
-            return path
-        }
-        
-        // Method 4: Try with full path as resource name
-        if let path = Bundle.main.path(forResource: location.imageName, ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: location.imageName, ofType: "jpeg") {
-            return path
-        }
-        
-        return nil
+    /// Photo shown on the card. Empty when this POPOS has no photos or an admin hid them.
+    private var imageRequest: POPOSImageRequest {
+        POPOSImageRequest.card(for: location)
     }
-    
-    private func loadImageAsync() {
-        // Locations without bundled imagery render the "Image Coming Soon" placeholder.
-        guard location.hasBundledImage else { return }
 
-        // Check cache first
-        if let cached = ImageCache.shared.get(key: location.imageName) {
-            loadedImage = cached
-            return
-        }
-        
-        // Load on background thread
-        DispatchQueue.global(qos: .userInitiated).async {
-            guard let path = self.imagePath,
-                  let originalImage = UIImage(contentsOfFile: path) else {
-                return
-            }
-            
-            // Resize image for better performance (max width 800px)
-            let maxWidth: CGFloat = 800
-            let scale = min(1.0, maxWidth / originalImage.size.width)
-            let newSize = CGSize(width: originalImage.size.width * scale, height: originalImage.size.height * scale)
-            
-            UIGraphicsBeginImageContextWithOptions(newSize, false, 0.0)
-            originalImage.draw(in: CGRect(origin: .zero, size: newSize))
-            let resizedImage = UIGraphicsGetImageFromCurrentImageContext()
-            UIGraphicsEndImageContext()
-            
-            if let resized = resizedImage {
-                // Cache the resized image
-                ImageCache.shared.set(key: self.location.imageName, image: resized)
-                
-                // Update UI on main thread
-                DispatchQueue.main.async {
-                    self.loadedImage = resized
-                }
-            }
-        }
-    }
-    
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Image
             ZStack {
-                if !location.hasBundledImage {
+                if imageRequest.isEmpty {
                     LocationImagePlaceholderView()
                         .frame(height: 200)
                         .cornerRadius(12, corners: [.topLeft, .topRight])
-                } else if let image = loadedImage {
-                    Image(uiImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(height: 200)
-                        .clipped()
-                        .cornerRadius(12, corners: [.topLeft, .topRight])
                 } else {
-                    Rectangle()
-                        .fill(Color(.systemGray5))
-                        .frame(height: 200)
-                        .cornerRadius(12, corners: [.topLeft, .topRight])
-                        .overlay(
-        VStack {
-                                Image(systemName: "photo")
-                                    .font(.system(size: 50))
-                                    .foregroundColor(.secondary)
-                                Text("home.loading".localized)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        )
-                        .onAppear {
-                            loadImageAsync()
-                        }
+                    POPOSPhotoView(
+                        request: imageRequest,
+                        accessibilityDescription: "popos.image.accessibility".localized(with: location.localizedName)
+                    )
+                    .frame(height: 200)
+                    .clipped()
+                    .cornerRadius(12, corners: [.topLeft, .topRight])
                 }
                 
                 // Heart button overlay in top right
@@ -1753,8 +1323,8 @@ private struct LocationDetailTitleOffsetKey: PreferenceKey {
     }
 }
 
-/// Walks `presentedViewController` / nav visible / tab selected so `UIActivityViewController` and
-/// `UIAlertController` present from the same VC tree as SwiftUI (e.g. `fullScreenCover`), not only `rootViewController`.
+/// Walks `presentedViewController` / nav visible / tab selected so `UIActivityViewController`
+/// presents from the same VC tree as SwiftUI (e.g. `fullScreenCover`), not only `rootViewController`.
 private func poposTopViewControllerForModalPresentation() -> UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
@@ -1781,15 +1351,18 @@ private func poposCanonicalTopViewController(from vc: UIViewController) -> UIVie
 struct LocationDetailView: View {
     @State private var currentLocation: POPOSLocation
     @State private var currentImageIndex = 0
-    @State private var loadedImages: [UIImage] = []
+    /// One entry per carousel slide. Rebuilt when cloud metadata or admin overrides change.
+    @State private var imageRequests: [POPOSImageRequest] = []
     @State private var isHoursExpanded = false
     @State private var showReviewDetails = false
     @State private var showsNavBarTitle = false
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @State private var showReportSheet = false
     @State private var showReportSuccessAlert = false
+    @State private var showMapChoiceAlert = false
     @Environment(\.dismiss) var dismiss
     
     // Check if device is iPad
@@ -1814,7 +1387,7 @@ struct LocationDetailView: View {
     
     private var showsLocationImages: Bool {
         _ = overrideManager.lastUpdated
-        return LocationOverrides.showsImages(for: location)
+        return POPOSImageCatalogStore.showsImages(for: location)
     }
     
     // Check if this location is permanently closed
@@ -1830,14 +1403,13 @@ struct LocationDetailView: View {
         }
         if location.name == "543 Howard" {
             return "detail.closed.543_howard".localized
-        } else if location.name == "Crocker Galleria" {
-            return "detail.closed.crocker_galleria".localized
         }
         return "status.permanently_closed".localized
     }
     
     init(location: POPOSLocation) {
-        self._currentLocation = State(initialValue: location)
+        let bundled = LocationDataManager.shared.allLocations.first(where: { $0.name == location.name }) ?? location
+        self._currentLocation = State(initialValue: LocationOverrides.resolved(bundled))
     }
     
     // Check if hours are 24/7
@@ -2130,29 +1702,33 @@ struct LocationDetailView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     // Image Carousel
                     ZStack {
-                        if !showsLocationImages {
+                        if imageRequests.isEmpty {
                             LocationImagePlaceholderView(iconSize: 56)
                                 .frame(height: imageHeight)
                                 .clipped()
-                        } else if !loadedImages.isEmpty {
+                        } else {
                             TabView(selection: Binding(
                                 get: { currentImageIndex },
                                 set: { newValue in
                                     currentImageIndex = newValue
                                 }
                             )) {
-                                ForEach(0..<loadedImages.count, id: \.self) { index in
-                                    Image(uiImage: loadedImages[index])
-                                        .resizable()
-                                        .aspectRatio(contentMode: .fill)
-                                        .frame(height: imageHeight)
-                                        .clipped()
-                                        .tag(index)
+                                ForEach(Array(imageRequests.enumerated()), id: \.offset) { index, request in
+                                    POPOSPhotoView(
+                                        request: request,
+                                        placeholderIconSize: 56,
+                                        accessibilityDescription: "popos.image.accessibility.numbered".localized(
+                                            with: location.localizedName, index + 1, imageRequests.count
+                                        )
+                                    )
+                                    .frame(height: imageHeight)
+                                    .clipped()
+                                    .tag(index)
                                 }
                             }
                             .frame(height: imageHeight)
                             .tabViewStyle(.page(indexDisplayMode: .never))
-                            .id(loadedImages.count) // Force refresh when images change
+                            .id(imageRequests.count) // Force refresh when the photo set changes
                             
                             // Navigation buttons - centered vertically
                             HStack {
@@ -2161,7 +1737,7 @@ struct LocationDetailView: View {
                                         if currentImageIndex > 0 {
                                             currentImageIndex -= 1
                                         } else {
-                                            currentImageIndex = loadedImages.count - 1
+                                            currentImageIndex = imageRequests.count - 1
                                         }
                                     }
                                 }) {
@@ -2179,7 +1755,7 @@ struct LocationDetailView: View {
                                 
                                 Button(action: {
                                     withAnimation(.easeInOut(duration: 0.3)) {
-                                        if currentImageIndex < loadedImages.count - 1 {
+                                        if currentImageIndex < imageRequests.count - 1 {
                                             currentImageIndex += 1
                                         } else {
                                             currentImageIndex = 0
@@ -2204,7 +1780,7 @@ struct LocationDetailView: View {
                                 Spacer()
                                 
                                 HStack(spacing: 6) {
-                                    ForEach(0..<loadedImages.count, id: \.self) { index in
+                                    ForEach(0..<imageRequests.count, id: \.self) { index in
                                         Capsule()
                                             .fill(index == currentImageIndex ? Color.white : Color.white.opacity(0.3))
                                             .frame(width: index == currentImageIndex ? 24 : 8, height: 4)
@@ -2213,21 +1789,12 @@ struct LocationDetailView: View {
                                 }
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
+                                .accessibilityElement()
+                                .accessibilityLabel(Text("popos.image.page_indicator".localized(
+                                    with: currentImageIndex + 1, imageRequests.count
+                                )))
                             }
                             .frame(height: imageHeight)
-                        } else {
-                            Rectangle()
-                                .fill(Color(.systemGray5))
-                                .frame(height: imageHeight)
-                                .overlay(
-                                    VStack(spacing: 12) {
-                                        ProgressView()
-                                            .progressViewStyle(CircularProgressViewStyle())
-                                        Text("home.loading_images".localized)
-                                            .font(.subheadline)
-                                            .foregroundColor(.secondary)
-                                    }
-                                )
                         }
                     }
                     
@@ -2529,7 +2096,7 @@ struct LocationDetailView: View {
                 
                 // Directions only (share moved to navigation bar trailing, like Android)
                 Button(action: {
-                    openDirections()
+                    presentDirections()
                 }) {
                     HStack {
                         Image(systemName: "location.fill")
@@ -2610,160 +2177,43 @@ struct LocationDetailView: View {
         } message: {
             Text("report.success.message".localized)
         }
+        .alert("map.choose.title".localized, isPresented: $showMapChoiceAlert) {
+            Button("settings.map.apple".localized) {
+                POPOSDirectionsHelper.openAppleMaps(for: location)
+            }
+            Button("settings.map.google".localized) {
+                POPOSDirectionsHelper.openGoogleMaps(for: location)
+            }
+            Button("button.cancel".localized, role: .cancel) { }
+        } message: {
+            Text("map.choose.message".localized)
+        }
         .onAppear {
-            loadAllImages()
+            refreshImageRequests()
+        }
+        .onChange(of: imageMetadata.catalog.fetchedAt) { _, _ in
+            refreshImageRequests()
+        }
+        .onChange(of: overrideManager.lastUpdated) { _, _ in
+            if let bundled = LocationDataManager.shared.allLocations.first(where: { $0.name == currentLocation.name }) {
+                currentLocation = LocationOverrides.resolved(bundled)
+            }
+            refreshImageRequests()
         }
     }
-    
-    private func loadAllImages() {
-        guard showsLocationImages else { return }
 
-        DispatchQueue.global(qos: .userInitiated).async {
-            let imagePaths = location.getAllImagePaths()
-            var images: [UIImage] = []
-            
-            // Try to load each image path
-            for imagePath in imagePaths {
-                if let path = findImagePath(imageName: imagePath),
-                   let image = UIImage(contentsOfFile: path) {
-                    // Resize for performance
-                    let maxWidth: CGFloat = 1200
-                    let scale = min(1.0, maxWidth / image.size.width)
-                    let newSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-                    
-                    UIGraphicsBeginImageContextWithOptions(newSize, false, 0.0)
-                    image.draw(in: CGRect(origin: .zero, size: newSize))
-                    let resizedImage = UIGraphicsGetImageFromCurrentImageContext()
-                    UIGraphicsEndImageContext()
-                    
-                    if let resized = resizedImage {
-                        images.append(resized)
-                    }
-                }
-            }
-            
-            DispatchQueue.main.async {
-                self.loadedImages = images
-                // Reset to first image when new images load
-                if !images.isEmpty {
-                    self.currentImageIndex = 0
-                }
-            }
-        }
+    /// Rebuilds the carousel slide list. Each slide loads its own photo lazily, so this only
+    /// decides *which* photos exist, never fetches them.
+    private func refreshImageRequests() {
+        let requests = POPOSImageRequest.detailCarousel(for: location)
+        guard requests != imageRequests else { return }
+        imageRequests = requests
+        currentImageIndex = 0
     }
     
-    private func findImagePath(imageName: String) -> String? {
-        let components = imageName.split(separator: "/")
-        let filename = String(components.last!)
-        
-        // Try different path combinations to find the image (same logic as LocationRowView)
-        // Method 1: With full directory structure (if added as folder reference)
-        if components.count >= 2 {
-            let directory = components.dropLast().joined(separator: "/")
-            
-            if let path = Bundle.main.path(forResource: filename, ofType: "jpg", inDirectory: directory) {
-                return path
-            }
-            if let path = Bundle.main.path(forResource: filename, ofType: "jpeg", inDirectory: directory) {
-                return path
-            }
-        }
-        
-        // Method 2: Try with assets/ prefix
-        if let path = Bundle.main.path(forResource: "assets/\(imageName)", ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: "assets/\(imageName)", ofType: "jpeg") {
-            return path
-        }
-        
-        // Method 3: Just the filename (if Xcode flattened the structure)
-        if let path = Bundle.main.path(forResource: filename, ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: filename, ofType: "jpeg") {
-            return path
-        }
-        
-        // Method 4: Try with full path as resource name
-        if let path = Bundle.main.path(forResource: imageName, ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: imageName, ofType: "jpeg") {
-            return path
-        }
-        
-        return nil
-    }
-    
-    private func openDirections() {
-        guard let lat = location.latitude,
-              let lon = location.longitude else {
-            // Fallback to address
-            let address = location.address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            if let url = URL(string: "http://maps.apple.com/?q=\(address)") {
-                UIApplication.shared.open(url)
-            }
-            return
-        }
-        
-        // Get user's map preference
-        let mapPreferenceString = UserDefaults.standard.string(forKey: "defaultMapPreference") ?? "Ask Every Time"
-        let mapPreference = MapPreference(rawValue: mapPreferenceString) ?? .askEveryTime
-        
-        switch mapPreference {
-        case .appleMaps:
-            // Open directly in Apple Maps
-            if let url = URL(string: "http://maps.apple.com/?daddr=\(lat),\(lon)") {
-                UIApplication.shared.open(url)
-            }
-            
-        case .googleMaps:
-            // Open directly in Google Maps
-            if let url = URL(string: "comgooglemaps://?daddr=\(lat),\(lon)&directionsmode=walking") {
-                if UIApplication.shared.canOpenURL(url) {
-                    UIApplication.shared.open(url)
-                } else {
-                    // Fallback to web version
-                    if let webUrl = URL(string: "https://www.google.com/maps/dir/?api=1&destination=\(lat),\(lon)") {
-                        UIApplication.shared.open(webUrl)
-                    }
-                }
-            }
-            
-        case .askEveryTime:
-            // Show native iOS action sheet
-            let alert = UIAlertController(title: "map.choose.title".localized, message: "map.choose.message".localized, preferredStyle: .actionSheet)
-        
-        alert.addAction(UIAlertAction(title: "settings.map.apple".localized, style: .default) { _ in
-            if let url = URL(string: "http://maps.apple.com/?daddr=\(lat),\(lon)") {
-                UIApplication.shared.open(url)
-            }
-        })
-        
-        alert.addAction(UIAlertAction(title: "settings.map.google".localized, style: .default) { _ in
-            if let url = URL(string: "comgooglemaps://?daddr=\(lat),\(lon)&directionsmode=walking") {
-                if UIApplication.shared.canOpenURL(url) {
-                    UIApplication.shared.open(url)
-                } else {
-                    // Fallback to web version
-                    if let webUrl = URL(string: "https://www.google.com/maps/dir/?api=1&destination=\(lat),\(lon)") {
-                        UIApplication.shared.open(webUrl)
-                    }
-                }
-            }
-        })
-        
-        alert.addAction(UIAlertAction(title: "button.cancel".localized, style: .cancel))
-
-            guard let presenter = poposTopViewControllerForModalPresentation() else { return }
-            if let popover = alert.popoverPresentationController {
-                popover.sourceView = presenter.view
-                let b = presenter.view.bounds
-                popover.sourceRect = CGRect(x: b.midX, y: b.maxY - 8, width: 0, height: 0)
-                popover.permittedArrowDirections = []
-            }
-            presenter.present(alert, animated: true)
+    private func presentDirections() {
+        if case .showMapChoiceAlert = POPOSDirectionsHelper.handleDirections(for: location) {
+            showMapChoiceAlert = true
         }
     }
     
@@ -3010,11 +2460,8 @@ struct OnboardingProgressBar: View {
 struct OnboardingView: View {
     /// Use `ObservedObject` for shared singletons so SwiftUI reliably refreshes when auth completes from the full-screen auth flow.
     @ObservedObject private var onboardingManager = OnboardingManager.shared
-    @StateObject private var locationManager = LocationManager()
     @ObservedObject private var authManager = AuthManager.shared
 
-    @State private var hasRequestedPermissions = false
-    
     @State private var backgroundImage: UIImage?
     @State private var selectedURL: URL?
     @State private var showAuthSheet = false
@@ -3166,11 +2613,6 @@ struct OnboardingView: View {
         .onAppear {
             loadBackgroundImage()
 
-            // Automatically request permissions when view appears
-            if !hasRequestedPermissions {
-                hasRequestedPermissions = true
-                requestPermissions()
-            }
             // Already signed in (e.g. returning user) but onboarding flag still false — don’t trap them on welcome.
             if authManager.isAuthenticated {
                 completeOnboarding()
@@ -3219,27 +2661,6 @@ struct OnboardingView: View {
         }
     }
     
-    
-    private func requestPermissions() {
-        // Request location permission
-        let locationStatus = locationManager.authorizationStatus
-        if locationStatus == .notDetermined {
-            locationManager.requestLocationPermission()
-        }
-        
-        // Request notification permission
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            if settings.authorizationStatus == .notDetermined {
-                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
-                    if granted {
-                        DispatchQueue.main.async {
-                            UIApplication.shared.registerForRemoteNotifications()
-                        }
-                    }
-                }
-            }
-        }
-    }
     
     private func completeOnboarding() {
         withAnimation(.easeOut(duration: 0.5)) {
@@ -3490,8 +2911,12 @@ struct SearchView: View {
     @Binding var isSearchFocused: Bool
     @State private var selectedLocation: POPOSLocation?
     @StateObject private var locationManager = LocationManager()
+    @ObservedObject private var overrideManager = LocationOverrideManager.shared
     
-    let allLocations = LocationDataManager.shared.allLocations
+    var allLocations: [POPOSLocation] {
+        _ = overrideManager.lastUpdated
+        return LocationOverrides.publicCatalog()
+    }
     
     // Check if device is iPad
     private var isIPad: Bool {
@@ -3503,6 +2928,7 @@ struct SearchView: View {
             return allLocations
         } else {
             return allLocations.filter { location in
+                location.localizedName.localizedCaseInsensitiveContains(searchText) ||
                 location.name.localizedCaseInsensitiveContains(searchText) ||
                 location.address.localizedCaseInsensitiveContains(searchText) ||
                 location.description.localizedCaseInsensitiveContains(searchText) ||
@@ -3851,8 +3277,9 @@ struct MainTabView: View {
         .onChange(of: urlHandler.locationIDToOpen) { _, locationID in
             if let locationID = locationID {
                 // Find the location and open it
-                if let location = LocationDataManager.shared.allLocations.first(where: { $0.id == locationID }) {
-                    locationToOpen = location
+                if let location = LocationDataManager.shared.allLocations.first(where: { $0.id == locationID }),
+                   !LocationOverrides.isHidden(location) {
+                    locationToOpen = LocationOverrides.resolved(location)
                     // Switch to home tab to show the location
                     withAnimation {
                         selectedTab = .home
@@ -4084,8 +3511,13 @@ struct MapView: View {
     @State private var hasAccessibilityFilter: Bool = false
     @State private var isOpenNowFilter: Bool = false
     @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
+    @ObservedObject private var overrideManager = LocationOverrideManager.shared
 
-    let locations = LocationDataManager.shared.allLocations
+    var locations: [POPOSLocation] {
+        _ = overrideManager.lastUpdated
+        return LocationOverrides.publicCatalog()
+    }
     
     init() {
         // Calculate initial camera position
@@ -4446,65 +3878,18 @@ struct MapView: View {
         .frame(width: pageSize.width, height: pageSize.height)
     }
 
-    /// First on-disk image path for carousel thumbnails (same resolution rules as `LocationDetailView`).
-    private func mapCarouselThumbnailPath(for location: POPOSLocation) -> String? {
-        guard location.hasBundledImage else { return nil }
-        for pathKey in location.getAllImagePaths() {
-            if let path = Self.resolvedBundledPOPOSImageFilePath(imageName: pathKey) {
-                return path
-            }
-        }
-        return Self.resolvedBundledPOPOSImageFilePath(imageName: location.imageName)
-    }
-
-    private static func resolvedBundledPOPOSImageFilePath(imageName: String) -> String? {
-        let components = imageName.split(separator: "/")
-        let filename = String(components.last!)
-
-        if components.count >= 2 {
-            let directory = components.dropLast().joined(separator: "/")
-            if let path = Bundle.main.path(forResource: filename, ofType: "jpg", inDirectory: directory) {
-                return path
-            }
-            if let path = Bundle.main.path(forResource: filename, ofType: "jpeg", inDirectory: directory) {
-                return path
-            }
-        }
-
-        if let path = Bundle.main.path(forResource: "assets/\(imageName)", ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: "assets/\(imageName)", ofType: "jpeg") {
-            return path
-        }
-
-        if let path = Bundle.main.path(forResource: filename, ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: filename, ofType: "jpeg") {
-            return path
-        }
-
-        if let path = Bundle.main.path(forResource: imageName, ofType: "jpg") {
-            return path
-        }
-        if let path = Bundle.main.path(forResource: imageName, ofType: "jpeg") {
-            return path
-        }
-
-        return nil
-    }
-
     @ViewBuilder
     private func mapCarouselThumbnail(for location: POPOSLocation) -> some View {
+        let request = POPOSImageRequest.mapThumbnail(for: location)
         Group {
-            if let path = mapCarouselThumbnailPath(for: location),
-               let uiImage = UIImage(contentsOfFile: path) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFill()
-            } else {
+            if request.isEmpty {
                 LocationImagePlaceholderView(iconSize: 26, showSubtitle: false)
+            } else {
+                POPOSPhotoView(
+                    request: request,
+                    placeholderIconSize: 26,
+                    showsPlaceholderSubtitle: false
+                )
             }
         }
         .clipped()
@@ -4580,6 +3965,7 @@ private enum FavoritesListFilter: CaseIterable, Hashable {
 struct FavoritesView: View {
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
+    @ObservedObject private var overrideManager = LocationOverrideManager.shared
     @StateObject private var locationManager = LocationManager()
     @State private var selectedLocation: POPOSLocation?
     @State private var favoritesListFilter: FavoritesListFilter = .all
@@ -4589,7 +3975,8 @@ struct FavoritesView: View {
     }
 
     var favoriteLocations: [POPOSLocation] {
-        favoritesManager.getFavoriteLocations()
+        _ = overrideManager.lastUpdated
+        return favoritesManager.getVisibleFavoriteLocations()
     }
 
     private var hasFavoritesOrVisits: Bool {
@@ -4932,6 +4319,7 @@ struct SettingsView: View {
                         Text("settings.language.english".localized).tag("en")
                         Text("settings.language.spanish".localized).tag("es")
                         Text("settings.language.chinese".localized).tag("zh-Hans")
+                        Text("settings.language.chinese_traditional".localized).tag("zh-Hant")
                         Text("settings.language.japanese".localized).tag("ja")
                         Text("settings.language.filipino".localized).tag("fil")
                         Text("settings.language.korean".localized).tag("ko")
@@ -4940,6 +4328,10 @@ struct SettingsView: View {
                         Text("settings.language.cantonese".localized).tag("yue")
                         Text("settings.language.hebrew".localized).tag("he")
                         Text("settings.language.german".localized).tag("de")
+                        Text("settings.language.hindi".localized).tag("hi")
+                        Text("settings.language.polish".localized).tag("pl")
+                        Text("settings.language.portuguese".localized).tag("pt-BR")
+                        Text("settings.language.vietnamese".localized).tag("vi")
                     } label: {
                         Label {
                             Text("settings.language".localized)
@@ -5037,6 +4429,9 @@ struct SettingsView: View {
                         .textCase(nil)
                 }
 
+                // Offline photos — download every POPOS photo for use without a connection.
+                OfflinePhotosSettingsSection()
+
                 // About the App Section
                 Section {
                     NavigationLink(destination: AboutPOPOSView()) {
@@ -5065,7 +4460,7 @@ struct SettingsView: View {
                         title: "settings.contact_us".localized,
                         systemImage: "questionmark.circle.fill"
                     ) {
-                        if let url = URL(string: "https://sfpopos.app/contact") {
+                        if let url = URL(string: "https://snowstudios.app/contact") {
                             openURL(url, selectedURL: $selectedURL)
                         }
                     }
@@ -5112,6 +4507,9 @@ struct SettingsView: View {
                 // Admin Section
                 if authManager.isAdmin {
                     Section {
+                        NavigationLink(destination: AdminPlacesListView()) {
+                            Label("settings.admin.places".localized, systemImage: "building.2.fill")
+                        }
                         NavigationLink(destination: LocationReportListView()) {
                             Label("settings.admin.reports".localized, systemImage: "flag.fill")
                         }
@@ -5290,6 +4688,14 @@ struct SettingsView: View {
         // Clear notification badge and requests
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+
+        // Discard downloaded offline photos, cached photos, and cached photo metadata
+        Task {
+            await OfflinePhotoPackManager.shared.removeDownload()
+            await POPOSImageLoader.shared.clearTemporaryCache()
+            POPOSImageMetadataService.shared.clearCachedCatalog()
+            POPOSImageMetadataService.shared.refresh()
+        }
         
         // Show completion alert
         showResetCompleteAlert = true
@@ -5323,7 +4729,7 @@ struct FAQView: View {
             ("map_vs_list", "faq.question.map_vs_list".localized, "faq.answer.map_vs_list".localized, nil, nil, ""),
             ("free", "faq.question.free".localized, "faq.answer.free".localized, nil, nil, ""),
             ("internet_required", "faq.question.internet_required".localized, "faq.answer.internet_required".localized, nil, nil, ""),
-            ("contact_developer", "faq.question.contact_developer".localized, "faq.answer.contact_developer".localized, "faq.answer.contact_developer.link".localized, "https://sfpopos.app/contact", "faq.answer.contact_developer.suffix".localized),
+            ("contact_developer", "faq.question.contact_developer".localized, "faq.answer.contact_developer".localized, "faq.answer.contact_developer.link".localized, "https://snowstudios.app/contact", "faq.answer.contact_developer.suffix".localized),
             ("suggest_features", "faq.question.suggest_features".localized, "faq.answer.suggest_features".localized, "faq.answer.suggest_features.link".localized, "https://forms.gle/jMyv6ZqpVirTncB5A", "faq.answer.suggest_features.suffix".localized),
             ("different", "faq.question.different".localized, "faq.answer.different".localized, nil, nil, ""),
             ("slow", "faq.question.slow".localized, "faq.answer.slow".localized, nil, nil, ""),
@@ -5429,6 +4835,78 @@ struct FAQItem: View {
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.1
+            Section {
+                ChangelogVersionView(
+                    version: "v2.1",
+                    date: "August 16, 2026",
+                    newFeatures: [
+                        "Admin Manage Places: list every POPOS and hide or show any location for everyone without an app update",
+                        "Edit place details live — name, address, description, type, amenities, hours, and map coordinates",
+                        "Add, replace, or remove photos from Admin, with changes pushing to all users"
+                    ],
+                    technicalImprovements: [
+                        "Live location updates sync from Firebase so small catalog changes reach everyone on the next open"
+                    ]
+                )
+            } header: {
+                Text("v2.1")
+            }
+
+            // v2.0
+            Section {
+                ChangelogVersionView(
+                    version: "v2.0",
+                    date: "August 5, 2026",
+                    uiImprovements: [
+                        "Refreshed Google and Apple login buttons",
+                        "Redesigned the Account page with a cleaner, consistent layout",
+                        "Added Connected Accounts for email, Google, and Apple",
+                        "Added options to connect or disconnect Google and Apple accounts",
+                        "Updated website, contact, and legal links"
+                    ],
+                    bugFixes: [
+                        "Improved profile photo action icons and styling",
+                        "Minor bug fixes and improvements"
+                    ]
+                )
+            } header: {
+                Text("v2.0")
+            }
+
+            // v1.9
+            Section {
+                ChangelogVersionView(
+                    version: "v1.9",
+                    date: "July 31, 2026",
+                    newFeatures: [
+                        "Much smaller app download — photos load as you browse",
+                        "Optional offline photos from Settings"
+                    ]
+                )
+            } header: {
+                Text("v1.9")
+            }
+
+            // v1.8.2
+            Section {
+                ChangelogVersionView(
+                    version: "v1.8.2",
+                    date: "July 28, 2026",
+                    uiImprovements: [
+                        "Redesigned onboarding with cards you can flick around",
+                        "Onboarding slides now bounce as you move between them",
+                        "Location and notification access are requested at the end of onboarding",
+                        "Redesigned Surprise Me loading experience"
+                    ],
+                    bugFixes: [
+                        "Crocker Galleria is open again"
+                    ]
+                )
+            } header: {
+                Text("v1.8.2")
+            }
+
             // v1.8.1
             Section {
                 ChangelogVersionView(
@@ -6486,7 +5964,7 @@ struct ConnectSection: View {
     
     var body: some View {
         Button(action: {
-            if let url = URL(string: "http://samuelsnow.framer.website/") {
+            if let url = URL(string: "https://snowstudios.app/") {
                 openURL(url, selectedURL: $selectedURL)
             }
         }) {
@@ -6611,72 +6089,35 @@ struct AboutPOPOSView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             appearAnimation = true
-            loadImages()
+        }
+        .task {
+            await loadImages()
         }
     }
-    
-    private func loadImages() {
-        loadImage(for: heroLocation) { heroImage = $0 }
-        loadImage(for: atriumLocation) { atriumImage = $0 }
-        loadImage(for: plazaLocation) { plazaImage = $0 }
-        loadImage(for: terraceLocation) { terraceImage = $0 }
-        loadImage(for: groveLocation) { groveImage = $0 }
+
+    /// Loads the five showcase photos through the shared loader, so they come from the offline
+    /// pack, the cache, or Firebase Storage like every other photo in the app.
+    private func loadImages() async {
+        heroImage = await image(for: heroLocation, role: .detail)
+        atriumImage = await image(for: atriumLocation, role: .card)
+        plazaImage = await image(for: plazaLocation, role: .card)
+        terraceImage = await image(for: terraceLocation, role: .card)
+        groveImage = await image(for: groveLocation, role: .card)
     }
-    
-    private func loadImage(for location: POPOSLocation, completion: @escaping (UIImage?) -> Void) {
-        DispatchQueue.global(qos: .userInitiated).async {
-            let components = location.imageName.split(separator: "/")
-            let filename = String(components.last!)
-            var imagePath: String?
-            
-            // Try different path combinations to find the image
-            // Method 1: With full directory structure
-            if components.count >= 2 {
-                let directory = components.dropLast().joined(separator: "/")
-                if let path = Bundle.main.path(forResource: filename, ofType: "jpg", inDirectory: directory) {
-                    imagePath = path
-                } else if let path = Bundle.main.path(forResource: filename, ofType: "jpeg", inDirectory: directory) {
-                    imagePath = path
-                }
-            }
-            
-            // Method 2: Try with assets/ prefix
-            if imagePath == nil {
-                if let path = Bundle.main.path(forResource: "assets/\(location.imageName)", ofType: "jpg") {
-                    imagePath = path
-                } else if let path = Bundle.main.path(forResource: "assets/\(location.imageName)", ofType: "jpeg") {
-                    imagePath = path
-                }
-            }
-            
-            // Method 3: Just the filename
-            if imagePath == nil {
-                if let path = Bundle.main.path(forResource: filename, ofType: "jpg") {
-                    imagePath = path
-                } else if let path = Bundle.main.path(forResource: filename, ofType: "jpeg") {
-                    imagePath = path
-                }
-            }
-            
-            // Method 4: Try with full path as resource name
-            if imagePath == nil {
-                if let path = Bundle.main.path(forResource: location.imageName, ofType: "jpg") {
-                    imagePath = path
-                } else if let path = Bundle.main.path(forResource: location.imageName, ofType: "jpeg") {
-                    imagePath = path
-                }
-            }
-            
-            if let path = imagePath, let image = UIImage(contentsOfFile: path) {
-                DispatchQueue.main.async {
-                    completion(image)
-                }
-            } else {
-                DispatchQueue.main.async {
-                    completion(nil)
-                }
-            }
-        }
+
+    private func image(for location: POPOSLocation, role: POPOSImageRole) async -> UIImage? {
+        let set = POPOSImageCatalogStore.imageSet(for: location)
+        let storagePath = role == .detail
+            ? (set?.mainImageStoragePath ?? set?.thumbnailStoragePath)
+            : (set?.thumbnailStoragePath ?? set?.mainImageStoragePath)
+        let request = POPOSImageRequest(
+            storagePath: storagePath,
+            bundledImageName: location.hasBundledImage ? location.imageName : nil,
+            role: role,
+            imageVersion: set?.imageVersion ?? 0
+        )
+        guard !request.isEmpty else { return nil }
+        return try? await POPOSImageLoader.shared.image(for: request)
     }
 }
 
@@ -7174,7 +6615,7 @@ struct AboutFooter: View {
             
             HStack(spacing: 24) {
                 Button(action: {
-                    if let url = URL(string: "https://sfpopos.app") {
+                    if let url = URL(string: "https://snowstudios.app/apps/sf-popos") {
                         openURL(url, selectedURL: $selectedURL)
                     }
                 }) {
@@ -7832,10 +7273,9 @@ func hideTabBar() {
         if let tabBarController = findTabBarController(in: window.rootViewController) {
             DispatchQueue.main.async {
                 if #available(iOS 26.0, *) {
-                    tabBarController.setTabBarHidden(true, animated: true)
-                } else {
-                    tabBarController.tabBar.isHidden = true
+                    tabBarController.setTabBarHidden(true, animated: false)
                 }
+                tabBarController.tabBar.isHidden = true
                 tabBarController.tabBar.isUserInteractionEnabled = false
             }
         } else if attempt < 3 {
@@ -7856,10 +7296,9 @@ func showTabBar() {
         if let tabBarController = findTabBarController(in: window.rootViewController) {
             DispatchQueue.main.async {
                 if #available(iOS 26.0, *) {
-                    tabBarController.setTabBarHidden(false, animated: true)
-                } else {
-                    tabBarController.tabBar.isHidden = false
+                    tabBarController.setTabBarHidden(false, animated: false)
                 }
+                tabBarController.tabBar.isHidden = false
                 tabBarController.tabBar.isUserInteractionEnabled = true
             }
         } else if attempt < 3 {

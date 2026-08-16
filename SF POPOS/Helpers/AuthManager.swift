@@ -125,6 +125,200 @@ class AuthManager: ObservableObject {
         }
     }
 
+    /// Refreshes Firebase Auth so provider changes made on another device are reflected here.
+    func refreshCurrentUser(completion: ((Result<Void, Error>) -> Void)? = nil) {
+        guard let currentUser = Auth.auth().currentUser else {
+            completion?(.success(()))
+            return
+        }
+
+        currentUser.reload { [weak self] error in
+            DispatchQueue.main.async {
+                if let error {
+                    completion?(.failure(error))
+                    return
+                }
+                guard let refreshedUser = Auth.auth().currentUser else {
+                    completion?(.success(()))
+                    return
+                }
+                self?.user = refreshedUser
+                self?.syncSignUpMethodsToFirestore(user: refreshedUser)
+                completion?(.success(()))
+            }
+        }
+    }
+
+    /// Links Google to the current Firebase user instead of signing into a different account.
+    func linkGoogleAccount(
+        presentingViewController: UIViewController,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        guard let currentUser = Auth.auth().currentUser else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_client_id".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        GIDSignIn.sharedInstance.configuration = GIDConfiguration(clientID: clientID)
+        GIDSignIn.sharedInstance.signIn(withPresenting: presentingViewController) { [weak self] result, error in
+            if let error {
+                DispatchQueue.main.async { completion(.failure(error)) }
+                return
+            }
+            guard let googleUser = result?.user,
+                  let idToken = googleUser.idToken?.tokenString else {
+                let error = NSError(
+                    domain: "AuthManager",
+                    code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_token".localized]
+                )
+                DispatchQueue.main.async { completion(.failure(error)) }
+                return
+            }
+
+            let credential = GoogleAuthProvider.credential(
+                withIDToken: idToken,
+                accessToken: googleUser.accessToken.tokenString
+            )
+            currentUser.link(with: credential) { authResult, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                        completion(.failure(error))
+                        return
+                    }
+                    guard let linkedUser = authResult?.user else {
+                        completion(.failure(NSError(
+                            domain: "AuthManager",
+                            code: -1,
+                            userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_sign_in_google".localized]
+                        )))
+                        return
+                    }
+                    self?.publishProviderChange(linkedUser)
+                    completion(.success(()))
+                }
+            }
+        }
+    }
+
+    /// Links Apple to the current Firebase user instead of signing into a different account.
+    func linkAppleAccount(
+        presentingViewController: UIViewController,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        guard let currentUser = Auth.auth().currentUser else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        let coordinator = AppleSignInCoordinator { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .failure(let error):
+                DispatchQueue.main.async {
+                    self.appleSignInCoordinator = nil
+                    completion(.failure(error))
+                }
+            case .success(let appleResult):
+                let credential = OAuthProvider.credential(
+                    providerID: .apple,
+                    idToken: appleResult.idToken,
+                    rawNonce: appleResult.rawNonce
+                )
+                currentUser.link(with: credential) { [weak self] authResult, error in
+                    DispatchQueue.main.async {
+                        guard let self else { return }
+                        self.appleSignInCoordinator = nil
+                        if let error {
+                            self.errorMessage = self.localizeAuthError(error) ?? error.localizedDescription
+                            completion(.failure(error))
+                            return
+                        }
+                        guard let linkedUser = authResult?.user else {
+                            completion(.failure(NSError(
+                                domain: "AuthManager",
+                                code: -1,
+                                userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_sign_in_apple".localized]
+                            )))
+                            return
+                        }
+                        self.publishProviderChange(linkedUser)
+                        completion(.success(()))
+                    }
+                }
+            }
+        }
+        appleSignInCoordinator = coordinator
+        coordinator.start(from: presentingViewController)
+    }
+
+    /// Removes a provider while always retaining at least one usable sign-in method.
+    func unlinkProvider(_ providerID: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        guard let currentUser = Auth.auth().currentUser else {
+            completion(.failure(NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )))
+            return
+        }
+        let linkedIDs = Set(currentUser.providerData.map(\.providerID)).subtracting(["firebase"])
+        guard linkedIDs.count > 1 else {
+            completion(.failure(NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "Connect another sign-in method before disconnecting this account."]
+            )))
+            return
+        }
+
+        currentUser.unlink(fromProvider: providerID) { [weak self] updatedUser, error in
+            DispatchQueue.main.async {
+                if let error {
+                    self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                guard let updatedUser else {
+                    completion(.failure(NSError(
+                        domain: "AuthManager",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "Unable to update connected accounts."]
+                    )))
+                    return
+                }
+                self?.publishProviderChange(updatedUser)
+                completion(.success(()))
+            }
+        }
+    }
+
+    private func publishProviderChange(_ updatedUser: User) {
+        user = updatedUser
+        syncSignUpMethodsToFirestore(user: updatedUser)
+        fetchUserProfile()
+    }
+
     /// Re-authenticates with the chosen linked provider, then deletes the account.
     func deleteAccountAfterReauth(
         providerID: String,
@@ -474,7 +668,9 @@ class AuthManager: ObservableObject {
                 "signUpMethods": labels,
                 "signUpMethod": labels.joined(separator: ", ")
             ]
-            if data["profilePictureURL"] == nil, let photoURL = user.photoURL?.absoluteString {
+            if data["profilePictureURL"] == nil,
+               data["profilePictureRemoved"] as? Bool != true,
+               let photoURL = user.photoURL?.absoluteString {
                 updates["profilePictureURL"] = photoURL
             }
             self.db.collection("users").document(user.uid).updateData(updates) { error in
@@ -992,7 +1188,8 @@ class AuthManager: ObservableObject {
                 
                 // Update Firestore with the profile picture URL
                 self?.db.collection("users").document(user.uid).updateData([
-                    "profilePictureURL": downloadURL
+                    "profilePictureURL": downloadURL,
+                    "profilePictureRemoved": FieldValue.delete()
                 ]) { error in
                     if let error = error {
                         completion(.failure(error))
@@ -1063,43 +1260,63 @@ class AuthManager: ObservableObject {
     }
     
     // MARK: - Delete Profile Picture
+
+    private static func isFirebaseHostedProfilePictureURL(_ urlString: String?) -> Bool {
+        guard let urlString else { return false }
+        return urlString.contains("firebasestorage.googleapis.com")
+            && urlString.contains("profilePictures")
+    }
+
+    private static func isStorageObjectNotFoundError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.domain == StorageErrorDomain
+            && nsError.code == StorageErrorCode.objectNotFound.rawValue
+    }
+
     func deleteProfilePicture(completion: @escaping (Result<Void, Error>) -> Void) {
         guard let user = user else {
             let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized])
             completion(.failure(error))
             return
         }
-        
-        let imageRef = storage.reference().child("profilePictures/\(user.uid)")
-        
-        imageRef.delete { [weak self] error in
-            if let error = error {
-                completion(.failure(error))
-                return
-            }
-            
-            // Update Firestore to remove profile picture URL
+
+        let clearFirestoreProfilePicture = { [weak self] in
             self?.db.collection("users").document(user.uid).updateData([
-                "profilePictureURL": FieldValue.delete()
+                "profilePictureURL": FieldValue.delete(),
+                "profilePictureRemoved": true
             ]) { error in
                 if let error = error {
                     completion(.failure(error))
+                } else if let profile = self?.userProfile {
+                    self?.userProfile = UserProfile(
+                        uid: profile.uid,
+                        email: profile.email,
+                        name: profile.name,
+                        profilePictureURL: nil,
+                        signUpMethods: profile.signUpMethods,
+                        createdAt: profile.createdAt,
+                        role: profile.role
+                    )
+                    completion(.success(()))
                 } else {
-                    // Update local profile
-                    if let profile = self?.userProfile {
-                        self?.userProfile = UserProfile(
-                            uid: profile.uid,
-                            email: profile.email,
-                            name: profile.name,
-                            profilePictureURL: nil,
-                            signUpMethods: profile.signUpMethods,
-                            createdAt: profile.createdAt,
-                            role: profile.role
-                        )
-                    }
                     completion(.success(()))
                 }
             }
+        }
+
+        let profilePictureURL = userProfile?.profilePictureURL
+        guard Self.isFirebaseHostedProfilePictureURL(profilePictureURL) else {
+            clearFirestoreProfilePicture()
+            return
+        }
+
+        let imageRef = storage.reference().child("profilePictures/\(user.uid)")
+        imageRef.delete { error in
+            if let error, !Self.isStorageObjectNotFoundError(error) {
+                completion(.failure(error))
+                return
+            }
+            clearFirestoreProfilePicture()
         }
     }
     

@@ -36,7 +36,8 @@ public final class VisitedManager: ObservableObject {
     }
     
     public func getVisitedLocations() -> [POPOSLocation] {
-        return LocationDataManager.shared.allLocations.filter { visitedIDs.contains($0.id) }
+        let matched = LocationDataManager.shared.allLocations.filter { visitedIDs.contains($0.id) }
+        return LocationOverrides.publicCatalog(from: matched)
     }
     
     public func clearAllVisited() {

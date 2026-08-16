@@ -60,7 +60,12 @@ public final class FavoritesManager: ObservableObject {
             }
         }
 
-        return matched
+        return matched.map { LocationOverrides.resolved($0) }
+    }
+
+    /// Favorites that should appear in the app (hidden places stay saved, but not listed).
+    public func getVisibleFavoriteLocations() -> [POPOSLocation] {
+        getFavoriteLocations().filter { !LocationOverrides.isHidden($0) }
     }
 
     public func clearAllFavorites() {

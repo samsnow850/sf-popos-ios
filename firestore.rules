@@ -87,6 +87,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Cloud photo metadata: Storage paths, byte sizes, and image versions. No image bytes are
+    // ever stored here. Read is open because the app shows photos before sign-in, matching
+    // /locationOverrides below. Only admins (or the Admin SDK) may write.
+    match /popoImages/{popoId} {
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
     // Live location overrides - all clients read; only admins write (patches bundled data)
     match /locationOverrides/{locationName} {
       allow read: if true;

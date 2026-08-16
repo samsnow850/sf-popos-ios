@@ -30,11 +30,9 @@ enum WhatsNewPresentation {
     }
 
     static let highlights: [String] = [
-        "report an issue with a place from its detail page",
-        "updated delete account with hold-to-confirm and re-auth",
-        "account has its own page in Settings",
-        "favorites filter: All, Favorites, or Visited",
-        "runs on iOS 17 and later"
+        "Admin Manage Places — hide, show, and edit any POPOS without an app update",
+        "update hours, details, and photos that push live to everyone",
+        "small catalog changes sync automatically on the next open"
     ]
 }
 
@@ -88,7 +86,9 @@ struct WhatsNewSheet: View {
             }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        // Enough room to clear the drag indicator without making the sheet feel empty.
+        .padding(.top, 26)
+        .padding(.bottom, 24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -36,7 +36,7 @@ struct LocationReportDetailView: View {
     @State private var showActionAlert = false
     @State private var pendingPublishConfirmation: AdminPublishConfirmation?
     @State private var pendingPublishAction: AdminPublishAction?
-    @State private var loadedImages: [UIImage] = []
+    @State private var imageRequests: [POPOSImageRequest] = []
 
     private var bundledLocation: POPOSLocation? {
         guard let report else { return nil }
@@ -77,7 +77,7 @@ struct LocationReportDetailView: View {
             hours: ""
         )
         let loc = bundledLocation ?? placeholder
-        return LocationOverrides.showsImages(for: loc)
+        return POPOSImageCatalogStore.showsImages(for: loc)
     }
 
     private var dateFormatter: DateFormatter {
@@ -106,7 +106,7 @@ struct LocationReportDetailView: View {
                     userReportSection(report: report)
                     liveInAppSection(report: report)
                     activeOverridesSection(report: report)
-                    if showsPhotos(report: report) && !loadedImages.isEmpty {
+                    if showsPhotos(report: report) && !imageRequests.isEmpty {
                         photosSection
                     }
                     reporterSection(report: report)
@@ -241,10 +241,8 @@ struct LocationReportDetailView: View {
     private var photosSection: some View {
         Section {
             TabView {
-                ForEach(0..<loadedImages.count, id: \.self) { index in
-                    Image(uiImage: loadedImages[index])
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
+                ForEach(Array(imageRequests.enumerated()), id: \.offset) { _, request in
+                    POPOSPhotoView(request: request, placeholderIconSize: 26, showsPlaceholderSubtitle: false)
                         .frame(height: 160)
                         .clipped()
                         .listRowInsets(EdgeInsets())
@@ -706,8 +704,8 @@ struct LocationReportDetailView: View {
             distance: "",
             hours: ""
         )
-        return bundledLocation.map { LocationOverrides.showsImages(for: $0) }
-            ?? LocationOverrides.showsImages(for: placeholder)
+        return bundledLocation.map { POPOSImageCatalogStore.showsImages(for: $0) }
+            ?? POPOSImageCatalogStore.showsImages(for: placeholder)
     }
 
     private func loadReport() {
@@ -730,34 +728,11 @@ struct LocationReportDetailView: View {
     }
 
     private func loadImages() {
-        loadedImages = []
-        guard let location = bundledLocation, LocationOverrides.showsImages(for: location) else { return }
-        DispatchQueue.global(qos: .userInitiated).async {
-            var images: [UIImage] = []
-            for path in location.getAllImagePaths() {
-                if let filePath = Self.findImagePath(imageName: path),
-                   let image = UIImage(contentsOfFile: filePath) {
-                    images.append(image)
-                }
-            }
-            DispatchQueue.main.async {
-                loadedImages = images
-            }
+        guard let location = bundledLocation else {
+            imageRequests = []
+            return
         }
-    }
-
-    private static func findImagePath(imageName: String) -> String? {
-        let components = imageName.split(separator: "/")
-        guard components.count >= 2 else { return nil }
-        let folder = String(components[components.count - 2])
-        let fileName = String(components.last ?? "")
-        let baseName = fileName.components(separatedBy: ".").first ?? fileName
-        for ext in ["jpg", "jpeg", "png", "heic"] {
-            if let path = Bundle.main.path(forResource: baseName, ofType: ext, inDirectory: "popos/\(folder)") {
-                return path
-            }
-        }
-        return nil
+        imageRequests = POPOSImageRequest.detailCarousel(for: location)
     }
 
     private func runAction(message: String, work: @escaping (@escaping (Result<Void, Error>) -> Void) -> Void) {

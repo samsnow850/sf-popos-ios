@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-07-26T18:00:00+00:00",
+  "bundledRoot": "SF POPOS/assets",
+  "storageRoot": "popos",
+  "locations": [
+    {
+      "locationName": "100 First",
+      "popoId": "100-first",
+      "bundledImageName": "popos/100 First/100 First-1",
+      "sourceFolder": "popos/100 First",
+      "photos": [
+        {
+          "sourceFile": "popos/100 First/100 First-1.jpg",
+          "sourceBytes": 705231,
+          "variants": ["thumbnail", "main"]
+        },
+        {
+          "sourceFile": "popos/100 First/100 First-2.jpg",
+          "sourceBytes": 819971,
+          "variants": ["gallery/1"]
+        }
+      ],
+      "needsReview": false,
+      "reviewReasons": [],
+      "skip": false
+    },
+    {
+      "locationName": "Daggett Park",
+      "popoId": "daggett-park",
+      "bundledImageName": "popos/Dagget Park/Daggett Park-1",
+      "sourceFolder": "popos/Dagget Park",
+      "photos": [
+        {
+          "sourceFile": "popos/Dagget Park/Daggett Park-1.jpg",
+          "sourceBytes": 512345,
+          "variants": ["thumbnail", "main"]
+        }
+      ],
+      "needsReview": true,
+      "reviewReasons": [
+        "Folder name 'Dagget Park' does not match POPOS name 'Daggett Park'."
+      ],
+      "skip": false
+    },
+    {
+      "locationName": "77 Van Ness",
+      "popoId": "77-van-ness",
+      "bundledImageName": "placeholder/coming_soon",
+      "sourceFolder": null,
+      "photos": [],
+      "needsReview": false,
+      "reviewReasons": [
+        "No bundled photos yet (placeholder image name)."
+      ],
+      "skip": true
+    }
+  ]
+}

@@ -40,6 +40,9 @@ struct AdminDebugView: View {
     @State private var showAppUpdatePreview = false
     @State private var appUpdatePreviewInfo: VersionCheckManager.ReturnResult?
     @State private var notificationStatus = "—"
+    @State private var showProgressAlertPreview = false
+    @State private var progressAlertPreviewProgress = 0.0
+    @State private var progressAlertPreviewTask: Task<Void, Never>?
 
     private var sampleLocation: POPOSLocation? {
         LocationDataManager.shared.allLocations.first
@@ -51,6 +54,7 @@ struct AdminDebugView: View {
             authSection
             dataSection
             connectivitySection
+            progressAlertsSection
             uiFlowsSection
             navigationSection
 
@@ -60,6 +64,15 @@ struct AdminDebugView: View {
         }
         .navigationTitle("settings.admin.debug".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .poposProgressAlert(
+            config: progressAlertPreviewConfiguration,
+            isPresented: progressAlertPreviewIsPresented,
+            progress: $progressAlertPreviewProgress
+        ) {
+            Button("button.cancel".localized, role: .cancel) {
+                stopProgressAlertPreview()
+            }
+        }
         .inAppSafariSheet(url: $safariURL)
         .sheet(isPresented: $showReviewSheet) {
             ReviewDetailsSheet(rating: 4.4, reviewCount: 46)
@@ -96,6 +109,9 @@ struct AdminDebugView: View {
         }
         .onAppear {
             refreshNotificationStatus()
+        }
+        .onDisappear {
+            stopProgressAlertPreview()
         }
     }
 
@@ -237,7 +253,7 @@ struct AdminDebugView: View {
     private var uiFlowsSection: some View {
         Section {
             Button {
-                safariURL = URL(string: "https://sfpopos.com")
+                safariURL = URL(string: "https://snowstudios.app/apps/sf-popos")
             } label: {
                 Label("settings.admin.debug.safari_sheet".localized, systemImage: "safari")
             }
@@ -299,6 +315,21 @@ struct AdminDebugView: View {
         } header: {
             Text("settings.admin.debug.section.ui".localized)
                 .textCase(nil)
+        }
+    }
+
+    private var progressAlertsSection: some View {
+        Section {
+            Button {
+                startProgressAlertPreview()
+            } label: {
+                Label("Test Photo Download Alert", systemImage: "arrow.down.circle.fill")
+            }
+        } header: {
+            Text("Photo Download Progress Alerts")
+                .textCase(nil)
+        } footer: {
+            Text("This is the alert used by the real offline-photo download.")
         }
     }
 
@@ -406,6 +437,62 @@ struct AdminDebugView: View {
                 }
             }
         }
+    }
+
+    private var progressAlertPreviewConfiguration: POPOSProgressAlertConfiguration {
+        POPOSProgressAlertConfiguration(
+            tint: .accentColor,
+            title: "Downloading photos",
+            message: "settings.offline_photos.progress_files".localized(
+                with: Int((progressAlertPreviewProgress * 100).rounded()),
+                100
+            )
+        )
+    }
+
+    private var progressAlertPreviewIsPresented: Binding<Bool> {
+        Binding(
+            get: { showProgressAlertPreview },
+            set: { isPresented in
+                if !isPresented {
+                    stopProgressAlertPreview()
+                }
+            }
+        )
+    }
+
+    private func startProgressAlertPreview() {
+        progressAlertPreviewTask?.cancel()
+        progressAlertPreviewProgress = 0
+        showProgressAlertPreview = true
+
+        progressAlertPreviewTask = Task { @MainActor in
+            for step in 1...100 {
+                do {
+                    try await Task.sleep(nanoseconds: 35_000_000)
+                } catch {
+                    return
+                }
+                guard showProgressAlertPreview else { return }
+                progressAlertPreviewProgress = Double(step) / 100
+            }
+
+            do {
+                try await Task.sleep(nanoseconds: 350_000_000)
+            } catch {
+                return
+            }
+            guard showProgressAlertPreview else { return }
+            showProgressAlertPreview = false
+            progressAlertPreviewTask = nil
+        }
+    }
+
+    private func stopProgressAlertPreview() {
+        progressAlertPreviewTask?.cancel()
+        progressAlertPreviewTask = nil
+        showProgressAlertPreview = false
+        progressAlertPreviewProgress = 0
     }
 
     private func runAllTests() {

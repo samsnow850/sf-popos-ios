@@ -15,6 +15,11 @@ let package = Package(
             name: "POPOSShared",
             dependencies: [],
             path: "Sources/POPOSShared"
+        ),
+        .testTarget(
+            name: "POPOSSharedTests",
+            dependencies: ["POPOSShared"],
+            path: "Tests/POPOSSharedTests"
         )
     ]
 )

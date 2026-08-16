@@ -521,6 +521,56 @@
 // Actions
 "action.favorite" = "Favorite";
 "action.visited" = "Visited";
+
+"admin.place.add_photos" = "Add photos";
+"admin.place.address" = "Address";
+"admin.place.amenities" = "Amenities";
+"admin.place.bundled_name" = "Catalog name";
+"admin.place.closed_message" = "Closed message";
+"admin.place.delete_failed" = "Could not delete photo";
+"admin.place.delete_photo" = "Delete photo";
+"admin.place.delete_photo_confirm" = "Remove this photo for everyone?";
+"admin.place.description" = "Description";
+"admin.place.display_name" = "Display name";
+"admin.place.edit_hours" = "Edit hours";
+"admin.place.editor.title" = "Edit Place";
+"admin.place.hide_photos" = "Hide all photos";
+"admin.place.latitude" = "Latitude";
+"admin.place.longitude" = "Longitude";
+"admin.place.no_photos" = "No cloud photos";
+"admin.place.permanently_closed" = "Permanently closed";
+"admin.place.replace_photo" = "Replace";
+"admin.place.reset" = "Reset to bundled data";
+"admin.place.reset_confirm_message" = "Hours, text, visibility, and closed status will go back to the version in the app. Photos you uploaded stay until you delete them.";
+"admin.place.reset_confirm_title" = "Reset this place?";
+"admin.place.reset_hours" = "Restore bundled hours";
+"admin.place.save" = "Save";
+"admin.place.save_failed" = "Could not save";
+"admin.place.saved" = "Saved. Everyone will see this the next time they open the app.";
+"admin.place.section.closed" = "Status";
+"admin.place.section.hours" = "Hours";
+"admin.place.section.info" = "Details";
+"admin.place.section.photos" = "Photos";
+"admin.place.section.visibility" = "Visibility";
+"admin.place.show_photos" = "Show photos";
+"admin.place.type" = "Type";
+"admin.place.upload_failed" = "Could not upload photo";
+"admin.place.uploading" = "Uploading photos…";
+"admin.place.visible_footer" = "Turn this off to hide the place from everyone without an app update.";
+"admin.place.visible_in_app" = "Show in app";
+"admin.places.closed" = "Closed";
+"admin.places.empty" = "No places match your search.";
+"admin.places.hidden" = "Hidden";
+"admin.places.hide" = "Hide";
+"admin.places.hide_confirm_message" = "Everyone will stop seeing this place in the app until you show it again.";
+"admin.places.hide_confirm_title" = "Hide this place?";
+"admin.places.hours_edited" = "Hours";
+"admin.places.photos_hidden" = "Photos hidden";
+"admin.places.search" = "Search places";
+"admin.places.show" = "Show";
+"admin.places.title" = "Places";
+"settings.admin.places" = "Manage Places";
+"settings.admin.footer" = "Manage places, review reports, and publish live updates.";
 "action.mark_visited" = "Mark Visited";
 
 // Authentication

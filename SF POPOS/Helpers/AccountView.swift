@@ -9,6 +9,7 @@ import SwiftUI
 import FirebaseAuth
 import PhotosUI
 import UIKit
+import AuthenticationServices
 
 struct AccountView: View {
     @ObservedObject var authManager = AuthManager.shared
@@ -26,6 +27,10 @@ struct AccountView: View {
     @State private var showCameraPicker = false
     @State private var showPhotosLibraryPicker = false
     @State private var showDeletePhotoAlert = false
+    @State private var updatingProviderID: String?
+    @State private var providerActionMessage: String?
+    @State private var showDisconnectGoogleAlert = false
+    @State private var showDisconnectAppleAlert = false
 
     @State private var showDeleteReauthMethodPicker = false
     @State private var deleteReauthProviderChoices: [String] = []
@@ -43,25 +48,166 @@ struct AccountView: View {
             && !(authManager.user?.email?.isEmpty ?? true)
     }
 
+    private var linkedProviderIDs: Set<String> {
+        Set((authManager.user?.providerData ?? []).map(\.providerID)).subtracting(["firebase"])
+    }
+
+    private var emailAddress: String {
+        authManager.user?.email?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    private var isGoogleConnected: Bool { linkedProviderIDs.contains(GoogleAuthProviderID) }
+    private var isAppleConnected: Bool { linkedProviderIDs.contains("apple.com") }
+    private var isUpdatingProvider: Bool { updatingProviderID != nil }
+
     var body: some View {
         NavigationStack {
-            Form {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
                 profilePictureView
-                nameSection
-                accountInformationSection
-                resetPasswordSection
-                actionsSection
-                deleteAccountSection
 
-                if isLoading || isDeletingAccount {
-                    loadingSection
+                    Spacer().frame(height: 28)
+                    SFAccountSectionLabel(text: "account.profile".localized)
+                    SFAccountGroupCard {
+                        SFAccountInfoRow(
+                            icon: "person.fill",
+                            title: "account.name".localized,
+                            value: authManager.userProfile?.name ?? "account.name.not_set".localized
+                        )
+                        if authManager.isAdmin {
+                            SFAccountInsetDivider()
+                            SFAccountInfoRow(
+                                icon: "shield.fill",
+                                title: "account.role".localized,
+                                value: "account.role.admin".localized,
+                                iconTint: .orange,
+                                valueColor: .orange
+                            )
+                        }
+                    }
+
+                    Spacer().frame(height: 28)
+                    SFAccountSectionLabel(text: "account.information".localized)
+                    SFAccountGroupCard {
+                        if !emailAddress.isEmpty {
+                            SFAccountInfoRow(
+                                icon: "envelope.fill",
+                                title: "account.email".localized,
+                                value: emailAddress,
+                                trailingSystemName: "doc.on.doc",
+                                onTap: { copyToClipboard(emailAddress) }
+                            )
+                        }
+                        if let uid = authManager.user?.uid {
+                            if !emailAddress.isEmpty { SFAccountInsetDivider() }
+                            SFAccountInfoRow(
+                                icon: "person.text.rectangle",
+                                title: "account.user_id".localized,
+                                value: uid,
+                                trailingSystemName: "doc.on.doc",
+                                monospaced: true,
+                                onTap: { copyToClipboard(uid) }
+                            )
+                        }
+                        if let createdAt = authManager.userProfile?.createdAt {
+                            SFAccountInsetDivider()
+                            SFAccountInfoRow(
+                                icon: "calendar",
+                                title: "account.created".localized,
+                                value: createdAt.formatted(date: .abbreviated, time: .omitted)
+                            )
+                        }
+                    }
+
+                    Spacer().frame(height: 28)
+                    SFAccountSectionLabel(text: "Connected Accounts")
+                    SFAccountGroupCard {
+                        SFAccountProviderRow(
+                            iconSystemName: "envelope.fill",
+                            title: "account.email".localized,
+                            subtitle: emailAddress.isEmpty ? nil : emailAddress,
+                            iconTint: .accentColor,
+                            connected: !emailAddress.isEmpty,
+                            disconnectable: false,
+                            isBusy: false
+                        )
+                        SFAccountInsetDivider()
+                        SFAccountProviderRow(
+                            iconAssetName: "GoogleG",
+                            title: "Google",
+                            connected: isGoogleConnected,
+                            isBusy: updatingProviderID == GoogleAuthProviderID,
+                            onConnect: connectGoogle,
+                            onDisconnect: requestDisconnectGoogle
+                        )
+                        SFAccountInsetDivider()
+                        SFAccountProviderRow(
+                            iconSystemName: "apple.logo",
+                            title: "Apple",
+                            iconTint: .primary,
+                            connected: isAppleConnected,
+                            isBusy: updatingProviderID == "apple.com",
+                            onConnect: connectApple,
+                            onDisconnect: requestDisconnectApple
+                        )
+                    }
+
+                    if let providerActionMessage {
+                        Text(providerActionMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 6)
+                            .padding(.horizontal, 4)
+                    }
+
+                    Spacer().frame(height: 28)
+                    SFAccountSectionLabel(text: "account.actions".localized)
+                    SFAccountGroupCard {
+                        if needsPasswordToDelete || authManager.user?.email != nil {
+                            SFAccountNavigationRow(
+                                icon: "lock.rotation",
+                                title: "account.reset_password".localized,
+                                onTap: { showResetPasswordAlert = true }
+                            )
+                            SFAccountInsetDivider()
+                        }
+                        SFAccountNavigationRow(
+                            icon: "rectangle.portrait.and.arrow.right",
+                            title: "account.log_out".localized,
+                            subtitle: "Sign out on this device",
+                            iconTint: .red,
+                            titleColor: .red,
+                            onTap: { showLogoutAlert = true }
+                        )
+                    }
+
+                    Spacer().frame(height: 28)
+                    deleteAccountButton
+
+                    if isLoading || isDeletingAccount || isUpdatingProvider {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 20)
+                    }
                 }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
+            .background(Color(.systemGroupedBackground))
             .photosPicker(isPresented: $showPhotosLibraryPicker, selection: $selectedPhoto, matching: .images)
             .navigationTitle("account.title".localized)
             .navigationBarTitleDisplayMode(.large)
             .onAppear {
                 loadProfileImage()
+                authManager.refreshCurrentUser()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    hideTabBar()
+                }
+            }
+            .onDisappear {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                    showTabBar()
+                }
             }
             .onChange(of: selectedPhoto) { _, newValue in
                 if let newValue {
@@ -104,6 +250,22 @@ struct AccountView: View {
                 Button("button.ok".localized, role: .cancel) { }
             } message: {
                 Text(errorMessage)
+            }
+            .alert("Disconnect Google?", isPresented: $showDisconnectGoogleAlert) {
+                Button("button.cancel".localized, role: .cancel) { }
+                Button("Disconnect", role: .destructive) {
+                    disconnectProvider(GoogleAuthProviderID, label: "Google")
+                }
+            } message: {
+                Text("Are you sure you want to disconnect Google? You can reconnect it anytime.")
+            }
+            .alert("Disconnect Apple?", isPresented: $showDisconnectAppleAlert) {
+                Button("button.cancel".localized, role: .cancel) { }
+                Button("Disconnect", role: .destructive) {
+                    disconnectProvider("apple.com", label: "Apple")
+                }
+            } message: {
+                Text("Are you sure you want to disconnect Apple? You can reconnect it anytime.")
             }
             .alert("account.profile_picture.remove".localized, isPresented: $showDeletePhotoAlert) {
                 Button("button.cancel".localized, role: .cancel) { }
@@ -209,9 +371,11 @@ struct AccountView: View {
                                 Text("account.profile_picture.remove".localized)
                             } icon: {
                                 Image(systemName: "trash")
+                                    .renderingMode(.original)
                                     .foregroundStyle(.red)
                             }
                         }
+                        .tint(.red)
                     }
                 } label: {
                     Image(systemName: "pencil")
@@ -227,8 +391,6 @@ struct AccountView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
     }
 
     @ViewBuilder
@@ -492,6 +654,77 @@ struct AccountView: View {
         }
     }
 
+    private func connectGoogle() {
+        guard !isUpdatingProvider,
+              let presenter = AuthPresentationBridge.topViewController() else { return }
+        updatingProviderID = GoogleAuthProviderID
+        providerActionMessage = nil
+        authManager.linkGoogleAccount(presentingViewController: presenter) { result in
+            updatingProviderID = nil
+            handleProviderResult(result, success: "Google connected")
+        }
+    }
+
+    private func connectApple() {
+        guard !isUpdatingProvider,
+              let presenter = AuthPresentationBridge.topViewController() else { return }
+        updatingProviderID = "apple.com"
+        providerActionMessage = nil
+        authManager.linkAppleAccount(presentingViewController: presenter) { result in
+            updatingProviderID = nil
+            handleProviderResult(result, success: "Apple connected")
+        }
+    }
+
+    private func requestDisconnectGoogle() {
+        guard linkedProviderIDs.count > 1 else {
+            showProviderError("Connect another sign-in method before disconnecting Google.")
+            return
+        }
+        showDisconnectGoogleAlert = true
+    }
+
+    private func requestDisconnectApple() {
+        guard linkedProviderIDs.count > 1 else {
+            showProviderError("Connect another sign-in method before disconnecting Apple.")
+            return
+        }
+        showDisconnectAppleAlert = true
+    }
+
+    private func disconnectProvider(_ providerID: String, label: String) {
+        guard !isUpdatingProvider else { return }
+        updatingProviderID = providerID
+        providerActionMessage = nil
+        authManager.unlinkProvider(providerID) { result in
+            updatingProviderID = nil
+            handleProviderResult(result, success: "\(label) disconnected")
+        }
+    }
+
+    private func handleProviderResult(_ result: Result<Void, Error>, success: String) {
+        switch result {
+        case .success:
+            providerActionMessage = success
+        case .failure(let error):
+            let nsError = error as NSError
+            if nsError.domain.contains("GIDSignIn"), nsError.code == -5 { return }
+            if nsError.domain == ASAuthorizationError.errorDomain,
+               nsError.code == ASAuthorizationError.canceled.rawValue { return }
+            showProviderError(authManager.errorMessage ?? error.localizedDescription)
+        }
+    }
+
+    private func showProviderError(_ message: String) {
+        errorMessage = message
+        showErrorAlert = true
+    }
+
+    private func copyToClipboard(_ value: String) {
+        UIPasteboard.general.string = value
+        providerActionMessage = "Copied to clipboard"
+    }
+
     private func sendPasswordResetEmail() {
         guard let email = authManager.user?.email else { return }
         authManager.sendPasswordReset(email: email) { result in
@@ -571,6 +804,207 @@ struct AccountView: View {
                 showErrorAlert = true
             }
         }
+    }
+}
+
+// MARK: - Account settings presentation
+
+private let sfAccountDividerInset: CGFloat = 56
+
+private struct SFAccountSectionLabel: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.leading, 4)
+            .padding(.bottom, 10)
+    }
+}
+
+private struct SFAccountGroupCard<Content: View>: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content()
+        }
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color(.systemBackground))
+                .shadow(
+                    color: Color.black.opacity(colorScheme == .dark ? 0.4 : 0.08),
+                    radius: 14,
+                    x: 0,
+                    y: 6
+                )
+        )
+        .overlay {
+            if colorScheme == .dark {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+            }
+        }
+    }
+}
+
+private struct SFAccountInsetDivider: View {
+    var body: some View {
+        Divider().padding(.leading, sfAccountDividerInset)
+    }
+}
+
+private struct SFAccountInfoRow: View {
+    let icon: String
+    let title: String
+    let value: String
+    var iconTint: Color = .accentColor
+    var valueColor: Color = .primary
+    var trailingSystemName: String?
+    var monospaced = false
+    var onTap: (() -> Void)?
+
+    var body: some View {
+        Button {
+            onTap?()
+        } label: {
+            HStack(spacing: 16) {
+                Image(systemName: icon)
+                    .font(.system(size: 20))
+                    .foregroundStyle(iconTint)
+                    .frame(width: 24, height: 24)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(value)
+                        .font(monospaced ? .system(.body, design: .monospaced).weight(.medium) : .body.weight(.medium))
+                        .foregroundStyle(valueColor)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if let trailingSystemName, onTap != nil {
+                    Image(systemName: trailingSystemName)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct SFAccountNavigationRow: View {
+    let icon: String
+    let title: String
+    var subtitle: String?
+    var iconTint: Color = .accentColor
+    var titleColor: Color = .primary
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 16) {
+                Image(systemName: icon)
+                    .font(.system(size: 20))
+                    .foregroundStyle(iconTint)
+                    .frame(width: 24, height: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(titleColor)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct SFAccountProviderRow: View {
+    var iconSystemName: String?
+    var iconAssetName: String?
+    let title: String
+    var subtitle: String?
+    var iconTint: Color?
+    let connected: Bool
+    var disconnectable = true
+    var isBusy = false
+    var onConnect: (() -> Void)?
+    var onDisconnect: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Group {
+                if let iconSystemName {
+                    Image(systemName: iconSystemName)
+                        .font(.system(size: 20))
+                        .foregroundStyle(iconTint ?? .accentColor)
+                } else if let iconAssetName {
+                    Image(iconAssetName)
+                        .resizable()
+                        .scaledToFit()
+                }
+            }
+            .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.body.weight(.medium))
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if isBusy {
+                ProgressView().controlSize(.small)
+            } else if connected {
+                if disconnectable, let onDisconnect {
+                    Button("Disconnect", action: onDisconnect)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.red)
+                        .buttonStyle(.plain)
+                }
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(Color.accentColor)
+            } else {
+                Button("Not connected") {
+                    onConnect?()
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .buttonStyle(.plain)
+                .disabled(onConnect == nil)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
     }
 }
 

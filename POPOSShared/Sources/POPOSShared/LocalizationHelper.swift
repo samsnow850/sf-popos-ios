@@ -50,12 +50,32 @@ public final class LanguageManager: ObservableObject {
         }
         return bundle
     }
+
+    /// English strings, used when a key has not been translated yet.
+    var fallbackBundle: Bundle? {
+        guard effectiveLanguage != "en",
+              let path = Bundle.main.path(forResource: "en", ofType: "lproj") else {
+            return nil
+        }
+        return Bundle(path: path)
+    }
+}
+
+/// Looks a key up in the active language and falls back to English before giving up.
+/// Without the fallback, a key that exists only in `en.lproj` renders as the raw key in
+/// every other language.
+private func localizedValue(forKey key: String) -> String {
+    let bundle = LanguageManager.shared.bundle
+    let value = NSLocalizedString(key, bundle: bundle, comment: "")
+    guard value == key, let fallbackBundle = LanguageManager.shared.fallbackBundle else {
+        return value
+    }
+    return NSLocalizedString(key, bundle: fallbackBundle, comment: "")
 }
 
 public extension String {
     var localized: String {
-        let bundle = LanguageManager.shared.bundle
-        return NSLocalizedString(self, bundle: bundle, comment: "")
+        localizedValue(forKey: self)
     }
 
     func localized(with arguments: CVarArg...) -> String {
@@ -64,6 +84,5 @@ public extension String {
 }
 
 public func LocalizedString(_ key: String, comment: String = "") -> String {
-    let bundle = LanguageManager.shared.bundle
-    return NSLocalizedString(key, bundle: bundle, comment: comment)
+    localizedValue(forKey: key)
 }

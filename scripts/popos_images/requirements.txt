@@ -1,0 +1,5 @@
+# Image conversion (generate_mapping.py needs nothing beyond the standard library).
+Pillow>=11.0,<12
+
+# Upload and verification against Firebase Storage + Firestore.
+firebase-admin>=6.5,<8

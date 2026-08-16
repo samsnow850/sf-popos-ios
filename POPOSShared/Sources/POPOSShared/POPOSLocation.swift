@@ -73,77 +73,43 @@ public struct POPOSLocation: Identifiable, Hashable {
         return UUID(uuidString: uuidString) ?? UUID()
     }
     
-    // Get all image paths for this location
+    // Get all bundled image paths for this location
     public func getAllImagePaths() -> [String] {
-        // Extract base path (e.g., "popos/100 First/100 First" from "popos/100 First/100 First-1")
-        let components = imageName.split(separator: "/")
-        guard components.count >= 2 else { return [imageName] }
-        
-        let directory = components.dropLast().joined(separator: "/")
-        let lastComponent = String(components.last!)
-        
-        // Extract base name (remove "-1" suffix if present)
-        let baseName = lastComponent.replacingOccurrences(of: "-\\d+$", with: "", options: .regularExpression)
-        let basePath = "\(directory)/\(baseName)"
-        
-        var images: [String] = []
-        var index = 1
-        
-        // Helper function to check if image exists using multiple methods
-        func imageExists(imagePath: String) -> Bool {
-            let pathComponents = imagePath.split(separator: "/")
-            let filename = String(pathComponents.last!)
-            
-            // Method 1: With full directory structure
-            if pathComponents.count >= 2 {
-                let dir = pathComponents.dropLast().joined(separator: "/")
-                if Bundle.main.path(forResource: filename, ofType: "jpg", inDirectory: dir) != nil ||
-                   Bundle.main.path(forResource: filename, ofType: "jpeg", inDirectory: dir) != nil {
-                    return true
-                }
-            }
-            
-            // Method 2: Try with assets/ prefix
-            if Bundle.main.path(forResource: "assets/\(imagePath)", ofType: "jpg") != nil ||
-               Bundle.main.path(forResource: "assets/\(imagePath)", ofType: "jpeg") != nil {
-                return true
-            }
-            
-            // Method 3: Just the filename
-            if Bundle.main.path(forResource: filename, ofType: "jpg") != nil ||
-               Bundle.main.path(forResource: filename, ofType: "jpeg") != nil {
-                return true
-            }
-            
-            // Method 4: Full path as resource name
-            if Bundle.main.path(forResource: imagePath, ofType: "jpg") != nil ||
-               Bundle.main.path(forResource: imagePath, ofType: "jpeg") != nil {
-                return true
-            }
-            
-            return false
-        }
-        
-        // Try to find all numbered images (up to 20)
-        while index <= 20 {
-            let imagePath = "\(basePath)-\(index)"
-            if imageExists(imagePath: imagePath) {
-                images.append(imagePath)
-                index += 1
-            } else {
-                // If we can't find this one, stop looking
-                break
-            }
-        }
-        
-        return images.isEmpty ? [imageName] : images
+        POPOSBundledImageLocator.allImageNames(forBaseImageName: imageName)
+    }
+
+    /// Copies this record with live admin patches. Identity fields (`id`, `name`, `imageName`)
+    /// stay on the bundled values so favorites and Storage paths do not move.
+    public func applying(_ override: LocationOverrideData) -> POPOSLocation {
+        POPOSLocation(
+            id: id,
+            name: name,
+            address: override.addressOverride ?? address,
+            description: override.descriptionOverride ?? description,
+            imageName: imageName,
+            distance: distance,
+            hours: override.hoursOverride ?? hours,
+            type: override.typeOverride ?? type,
+            latitude: override.latitudeOverride ?? latitude,
+            longitude: override.longitudeOverride ?? longitude,
+            fullDescription: fullDescription,
+            amenities: override.amenitiesOverride ?? amenities,
+            foodService: override.foodServiceOverride ?? foodService,
+            restrooms: override.restroomsOverride ?? restrooms,
+            accessibility: override.accessibilityOverride ?? accessibility,
+            rating: rating,
+            reviewCount: reviewCount
+        )
     }
 }
 
 // Extension for localized description
 public extension POPOSLocation {
-    // Localized description - falls back to original if translation not found
+    // Localized description - live admin text wins, then translation, then bundled copy.
     var localizedDescription: String {
+        if let override = LocationOverrides.override(for: name)?.descriptionOverride {
+            return override
+        }
         // Create a key from the location name (sanitize for use as key)
         let key = "popos.\(name.replacingOccurrences(of: " ", with: "_").lowercased()).description"
         // Use LanguageManager to get the correct bundle for localization
@@ -156,8 +122,11 @@ public extension POPOSLocation {
         return localized
     }
     
-    // Localized name - falls back to original if translation not found
+    // Localized name - live admin display name wins, then translation, then bundled name.
     var localizedName: String {
+        if let override = LocationOverrides.override(for: name)?.nameOverride {
+            return override
+        }
         let key = "popos.\(name.replacingOccurrences(of: " ", with: "_").lowercased()).name"
         // Use LanguageManager to get the correct bundle for localization
         let bundle = LanguageManager.shared.bundle
@@ -209,5 +178,17 @@ public extension POPOSLocation {
     // True if this location ships with an actual bundled image asset.
     var hasBundledImage: Bool {
         return !imageName.isEmpty && imageName != Self.placeholderImageName
+    }
+
+    /// Identifier used for this POPOS in Firebase Storage paths and in the `popoImages`
+    /// Firestore collection, e.g. "100 First" → "100-first".
+    var popoID: String {
+        POPOSImageIdentity.popoID(forLocationName: name)
+    }
+
+    /// Cloud image metadata for this POPOS, when the catalog has been fetched.
+    @MainActor
+    var remoteImageSet: POPOSRemoteImageSet? {
+        POPOSImageCatalogStore.imageSet(for: self)
     }
 }

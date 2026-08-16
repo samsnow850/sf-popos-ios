@@ -48,7 +48,7 @@ enum AuthPresentationBridge {
     }
 }
 
-/// OAuth row: **light** system appearance → dark-style artwork; **dark** appearance → light/white artwork. Login uses Continue / Sign in assets; sign-up uses dedicated sign-up artwork when bundled.
+/// Native provider buttons shared by the login and sign-up forms.
 struct AuthSocialBrandedButtons: View {
     let isSignUpWording: Bool
     var showGoogle: Bool = true
@@ -57,92 +57,88 @@ struct AuthSocialBrandedButtons: View {
     let onGoogle: () -> Void
     let onApple: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var authManager = AuthManager.shared
-    @State private var googleImage: UIImage?
-    @State private var appleImage: UIImage?
+
+    private var isBusy: Bool {
+        authManager.isLoading || isDisabled
+    }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 16) {
             if showGoogle {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(action: onGoogle) {
-                        Group {
-                            if let img = googleImage {
-                                Image(uiImage: img)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(height: 48)
-                            } else {
-                                Text(isSignUpWording ? "auth.sign_up_with_google".localized : "onboarding.continue_google".localized)
-                                    .font(.system(size: 15, weight: .medium))
-                                    .foregroundStyle(.primary)
-                                    .frame(width: 220, height: 48)
-                                    .background(Color(.secondarySystemFill))
-                                    .clipShape(Capsule())
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(authManager.isLoading || isDisabled)
-                    .opacity((authManager.isLoading || isDisabled) ? 0.55 : 1)
-                    Spacer(minLength: 0)
-                }
+                providerButton(
+                    title: isSignUpWording ? "auth.sign_up_with_google".localized : "onboarding.continue_google".localized,
+                    provider: .google,
+                    action: onGoogle
+                )
+                .accessibilityIdentifier("continue-with-google")
             }
+
             if showApple {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(action: onApple) {
-                        Group {
-                            if let img = appleImage {
-                                Image(uiImage: img)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(height: 48)
-                            } else {
-                                Text(isSignUpWording ? "auth.sign_up_with_apple".localized : "auth.login_with_apple".localized)
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(.primary)
-                                    .frame(width: 180, height: 48)
-                                    .background(Color(.secondarySystemFill))
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(authManager.isLoading || isDisabled)
-                    .opacity((authManager.isLoading || isDisabled) ? 0.55 : 1)
-                    Spacer(minLength: 0)
-                }
+                providerButton(
+                    title: isSignUpWording ? "auth.sign_up_with_apple".localized : "auth.login_with_apple".localized,
+                    provider: .apple,
+                    action: onApple
+                )
+                .accessibilityIdentifier("continue-with-apple")
             }
         }
-        .onAppear {
-            refreshGoogleArt()
-            refreshAppleArt()
-        }
-        .onChange(of: colorScheme) { _, _ in
-            refreshGoogleArt()
-            refreshAppleArt()
-        }
-        .onChange(of: isSignUpWording) { _, _ in
-            refreshGoogleArt()
-            refreshAppleArt()
-        }
     }
 
-    private func refreshGoogleArt() {
-        googleImage = SignInBrandImage.loadAuthSheetGoogle(
-            isSignUp: isSignUpWording,
-            colorSchemeIsDark: colorScheme == .dark
-        )
+    private enum Provider {
+        case google
+        case apple
     }
 
-    private func refreshAppleArt() {
-        appleImage = SignInBrandImage.loadAuthSheetApple(
-            isSignUp: isSignUpWording,
-            colorSchemeIsDark: colorScheme == .dark
-        )
+    private func providerButton(
+        title: String,
+        provider: Provider,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                if authManager.isLoading {
+                    ProgressView()
+                        .tint(.primary)
+                        .frame(width: 24, height: 24)
+                } else {
+                    providerIcon(provider)
+                }
+
+                Text(title)
+                    .font(.body.weight(.semibold))
+            }
+            .foregroundStyle(.primary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 64)
+            .background(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .fill(Color(.systemBackground))
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(Color(.separator), lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(isBusy)
+        .opacity(isBusy ? 0.55 : 1)
+    }
+
+    @ViewBuilder
+    private func providerIcon(_ provider: Provider) -> some View {
+        switch provider {
+        case .google:
+            Image("GoogleG")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 24, height: 24)
+        case .apple:
+            Image(systemName: "apple.logo")
+                .font(.system(size: 22, weight: .medium))
+                .frame(width: 24, height: 24)
+        }
     }
 }
 

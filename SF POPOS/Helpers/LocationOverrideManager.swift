@@ -14,10 +14,12 @@ class LocationOverrideManager: ObservableObject {
     @Published private(set) var lastUpdated = Date()
 
     private let db = Firestore.firestore()
+    private var listener: ListenerRegistration?
 
     private init() {}
 
     func fetchOverrides(completion: ((Result<Void, Error>) -> Void)? = nil) {
+        startListening()
         db.collection("locationOverrides").getDocuments { snapshot, error in
             if let error = error {
                 DispatchQueue.main.async {
@@ -26,23 +28,20 @@ class LocationOverrideManager: ObservableObject {
                 return
             }
 
-            var overrides: [String: LocationOverrideData] = [:]
-            for document in snapshot?.documents ?? [] {
-                let data = document.data()
-                let override = LocationOverrideData(
-                    permanentlyClosed: data["permanentlyClosed"] as? Bool ?? false,
-                    closedMessage: data["closedMessage"] as? String,
-                    hoursOverride: data["hoursOverride"] as? String,
-                    suppressImages: data["suppressImages"] as? Bool ?? false
-                )
-                overrides[document.documentID] = override
-            }
-
+            self.apply(documents: snapshot?.documents ?? [])
             DispatchQueue.main.async {
-                LocationOverrides.byLocationName = overrides
-                self.lastUpdated = Date()
                 completion?(.success(()))
             }
+        }
+    }
+
+    /// Live updates so an open app picks up admin edits without a restart.
+    func startListening() {
+        guard listener == nil else { return }
+        listener = db.collection("locationOverrides").addSnapshotListener { [weak self] snapshot, error in
+            guard let self else { return }
+            if error != nil { return }
+            self.apply(documents: snapshot?.documents ?? [])
         }
     }
 
@@ -53,6 +52,27 @@ class LocationOverrideManager: ObservableObject {
         hoursOverride: String? = nil,
         clearHoursOverride: Bool = false,
         suppressImages: Bool? = nil,
+        hidden: Bool? = nil,
+        nameOverride: String? = nil,
+        clearNameOverride: Bool = false,
+        addressOverride: String? = nil,
+        clearAddressOverride: Bool = false,
+        descriptionOverride: String? = nil,
+        clearDescriptionOverride: Bool = false,
+        typeOverride: String? = nil,
+        clearTypeOverride: Bool = false,
+        amenitiesOverride: String? = nil,
+        clearAmenitiesOverride: Bool = false,
+        foodServiceOverride: String? = nil,
+        clearFoodServiceOverride: Bool = false,
+        restroomsOverride: String? = nil,
+        clearRestroomsOverride: Bool = false,
+        accessibilityOverride: String? = nil,
+        clearAccessibilityOverride: Bool = false,
+        latitudeOverride: Double? = nil,
+        clearLatitudeOverride: Bool = false,
+        longitudeOverride: Double? = nil,
+        clearLongitudeOverride: Bool = false,
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
         var existing = LocationOverrides.byLocationName[locationName] ?? LocationOverrideData()
@@ -60,39 +80,96 @@ class LocationOverrideManager: ObservableObject {
             existing.permanentlyClosed = permanentlyClosed
         }
         if let closedMessage {
-            existing.closedMessage = closedMessage
+            existing.closedMessage = closedMessage.nonEmpty
         }
         if clearHoursOverride {
             existing.hoursOverride = nil
         } else if let hoursOverride {
-            existing.hoursOverride = hoursOverride
+            existing.hoursOverride = hoursOverride.nonEmpty
         }
         if let suppressImages {
             existing.suppressImages = suppressImages
         }
+        if let hidden {
+            existing.hidden = hidden
+        }
+        if clearNameOverride {
+            existing.nameOverride = nil
+        } else if let nameOverride {
+            existing.nameOverride = nameOverride.nonEmpty
+        }
+        if clearAddressOverride {
+            existing.addressOverride = nil
+        } else if let addressOverride {
+            existing.addressOverride = addressOverride.nonEmpty
+        }
+        if clearDescriptionOverride {
+            existing.descriptionOverride = nil
+        } else if let descriptionOverride {
+            existing.descriptionOverride = descriptionOverride.nonEmpty
+        }
+        if clearTypeOverride {
+            existing.typeOverride = nil
+        } else if let typeOverride {
+            existing.typeOverride = typeOverride.nonEmpty
+        }
+        if clearAmenitiesOverride {
+            existing.amenitiesOverride = nil
+        } else if let amenitiesOverride {
+            existing.amenitiesOverride = amenitiesOverride.nonEmpty
+        }
+        if clearFoodServiceOverride {
+            existing.foodServiceOverride = nil
+        } else if let foodServiceOverride {
+            existing.foodServiceOverride = foodServiceOverride.nonEmpty
+        }
+        if clearRestroomsOverride {
+            existing.restroomsOverride = nil
+        } else if let restroomsOverride {
+            existing.restroomsOverride = restroomsOverride.nonEmpty
+        }
+        if clearAccessibilityOverride {
+            existing.accessibilityOverride = nil
+        } else if let accessibilityOverride {
+            existing.accessibilityOverride = accessibilityOverride.nonEmpty
+        }
+        if clearLatitudeOverride {
+            existing.latitudeOverride = nil
+        } else if let latitudeOverride {
+            existing.latitudeOverride = latitudeOverride
+        }
+        if clearLongitudeOverride {
+            existing.longitudeOverride = nil
+        } else if let longitudeOverride {
+            existing.longitudeOverride = longitudeOverride
+        }
 
-        var data: [String: Any] = [
-            "updatedAt": Timestamp(date: Date())
-        ]
+        saveOverride(existing, locationName: locationName, completion: completion)
+    }
+
+    func saveOverride(
+        _ override: LocationOverrideData,
+        locationName: String,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        if override.isEmpty {
+            deleteOverride(locationName: locationName, completion: completion)
+            return
+        }
+
+        var data = override.firestoreFields()
+        data["updatedAt"] = Timestamp(date: Date())
         if let uid = Auth.auth().currentUser?.uid {
             data["updatedBy"] = uid
         }
-        data["permanentlyClosed"] = existing.permanentlyClosed
-        if let closedMessage = existing.closedMessage, !closedMessage.isEmpty {
-            data["closedMessage"] = closedMessage
-        }
-        if let hoursOverride = existing.hoursOverride, !hoursOverride.isEmpty {
-            data["hoursOverride"] = hoursOverride
-        }
-        data["suppressImages"] = existing.suppressImages
 
-        db.collection("locationOverrides").document(locationName).setData(data, merge: true) { error in
+        db.collection("locationOverrides").document(locationName).setData(data) { error in
             if let error = error {
                 completion(.failure(error))
                 return
             }
             DispatchQueue.main.async {
-                LocationOverrides.byLocationName[locationName] = existing
+                LocationOverrides.byLocationName[locationName] = override
                 self.lastUpdated = Date()
                 completion(.success(()))
             }
@@ -104,6 +181,7 @@ class LocationOverrideManager: ObservableObject {
         removePermanentlyClosed: Bool = false,
         removeHoursOverride: Bool = false,
         removeSuppressImages: Bool = false,
+        removeHidden: Bool = false,
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
         var existing = LocationOverrides.byLocationName[locationName] ?? LocationOverrideData()
@@ -117,45 +195,48 @@ class LocationOverrideManager: ObservableObject {
         if removeSuppressImages {
             existing.suppressImages = false
         }
-
-        let isEmpty = !existing.permanentlyClosed
-            && (existing.closedMessage?.isEmpty ?? true)
-            && (existing.hoursOverride?.isEmpty ?? true)
-            && !existing.suppressImages
-
-        if isEmpty {
-            db.collection("locationOverrides").document(locationName).delete { error in
-                if let error = error {
-                    completion(.failure(error))
-                    return
-                }
-                DispatchQueue.main.async {
-                    LocationOverrides.byLocationName.removeValue(forKey: locationName)
-                    self.lastUpdated = Date()
-                    completion(.success(()))
-                }
-            }
-            return
+        if removeHidden {
+            existing.hidden = false
         }
 
-        applyOverride(
-            locationName: locationName,
-            permanentlyClosed: existing.permanentlyClosed,
-            closedMessage: existing.closedMessage,
-            hoursOverride: existing.hoursOverride,
-            suppressImages: existing.suppressImages,
-            completion: completion
-        )
+        saveOverride(existing, locationName: locationName, completion: completion)
     }
 
     /// Removes all live overrides for a location (undo admin changes in the app).
     func clearAllOverrides(locationName: String, completion: @escaping (Result<Void, Error>) -> Void) {
-        removeOverrideField(
-            locationName: locationName,
-            removePermanentlyClosed: true,
-            removeHoursOverride: true,
-            removeSuppressImages: true,
-            completion: completion
-        )
+        deleteOverride(locationName: locationName, completion: completion)
+    }
+
+    private func deleteOverride(
+        locationName: String,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        db.collection("locationOverrides").document(locationName).delete { error in
+            if let error = error {
+                completion(.failure(error))
+                return
+            }
+            DispatchQueue.main.async {
+                LocationOverrides.byLocationName.removeValue(forKey: locationName)
+                self.lastUpdated = Date()
+                completion(.success(()))
+            }
+        }
+    }
+
+    private func apply(documents: [QueryDocumentSnapshot]) {
+        var overrides: [String: LocationOverrideData] = [:]
+        for document in documents {
+            overrides[document.documentID] = LocationOverrideData.fromFirestore(document.data())
+        }
+        let work = {
+            LocationOverrides.byLocationName = overrides
+            self.lastUpdated = Date()
+        }
+        if Thread.isMainThread {
+            work()
+        } else {
+            DispatchQueue.main.async(execute: work)
+        }
     }
 }

@@ -52,6 +52,14 @@ private enum WatchSettingsCopy {
     /// Watch-specific changes (per request — don't dump iOS-only bullets here).
     static let changelog: [WatchChangelogEntry] = [
         WatchChangelogEntry(
+            version: "v1.8.2",
+            date: "July 28, 2026",
+            bullets: [
+                "Redesigned Surprise Me loading on iPhone",
+                "Crocker Galleria is open again"
+            ]
+        ),
+        WatchChangelogEntry(
             version: "v1.8.1",
             date: "June 14, 2026",
             bullets: [

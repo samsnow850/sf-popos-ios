@@ -52,6 +52,10 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
 
         LocationOverrideManager.shared.fetchOverrides()
 
+        // Photo metadata only; no image bytes are fetched until a view asks for one.
+        POPOSNetworkMonitor.shared.start()
+        POPOSImageMetadataService.shared.refresh()
+
         return true
     }
     
@@ -102,6 +106,7 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
 
         AuthManager.shared.validateSignedInAccount { _ in }
         LocationOverrideManager.shared.fetchOverrides()
+        POPOSImageMetadataService.shared.refresh()
         
         // Check if user has been inactive and schedule re-engagement notification if needed
         // This runs in the background so it doesn't block the UI

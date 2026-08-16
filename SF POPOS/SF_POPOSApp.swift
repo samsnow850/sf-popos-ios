@@ -26,7 +26,7 @@ struct SF_POPOSApp: App {
         WindowGroup {
             AccentColorRoot {
                 if onboardingManager.hasCompletedOnboarding {
-                    MainTabView()
+                    PostLoginOnboardingGate()
                         .environmentObject(urlHandler)
                         .onOpenURL { url in
                             urlHandler.handleURL(url)

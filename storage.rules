@@ -1,21 +1,51 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+
+    // Same admin test as firestore.rules: a custom claim, or the owner's email as a fallback.
+    // Prefer setting the custom claim { "admin": true } with the Admin SDK.
+    function isAdmin() {
+      return request.auth != null && (
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        (request.auth.token.email != null
+          && request.auth.token.email.lower() == 'samuelerzhansnow@gmail.com')
+      );
+    }
+
+    function isImageUpload() {
+      return request.resource != null
+             && request.resource.contentType != null
+             && request.resource.contentType.matches('image/.*')
+             && request.resource.size < 12 * 1024 * 1024;
+    }
+
+    // Official POPOS photos: popos/<popo-id>/thumbnail.webp, main.webp, gallery/<n>.webp
+    //
+    // Read is open because the app browses POPOS without requiring sign-in, exactly like the
+    // publicly readable /locationOverrides collection in firestore.rules. Only an admin (or the
+    // Admin SDK used by the migration script, which bypasses these rules) may add, replace, or
+    // delete a photo.
+    match /popos/{popoId}/{photo=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isImageUpload();
+      allow delete: if isAdmin();
+    }
+
     // Profile pictures - users can only upload/delete their own profile picture
     match /profilePictures/{userId} {
       // Allow read if the user is authenticated
       allow read: if request.auth != null;
-      
+
       // Allow write (upload/update) if the user is authenticated and the userId matches their uid
-      allow write: if request.auth != null 
+      allow write: if request.auth != null
                    && request.auth.uid == userId
                    && request.resource.size < 5 * 1024 * 1024  // 5MB limit
                    && request.resource.contentType.matches('image/.*');
-      
+
       // Allow delete if the user is authenticated and the userId matches their uid
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
-    
+
     // Deny all other paths
     match /{allPaths=**} {
       allow read, write: if false;
