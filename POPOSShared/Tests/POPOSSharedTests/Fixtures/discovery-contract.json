@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "ranking": {
+    "walkingMultiplier": 1.25,
+    "walkingMetersPerMinute": 80,
+    "maximumResults": 5,
+    "tieBreaker": "stableBundledName"
+  },
+  "discoveryTags": ["accessible", "food", "indoor", "lunch", "outdoor", "quiet", "restrooms", "rooftop", "seating"],
+  "verificationSources": ["admin", "communityReport"],
+  "offlineGuide": {
+    "schemaVersion": 1,
+    "requiredLocationFields": ["locationId", "bundledName", "displayName", "hours", "latitude", "longitude", "discoveryTags"]
+  }
+}

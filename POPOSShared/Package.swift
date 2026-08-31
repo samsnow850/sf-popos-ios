@@ -19,7 +19,8 @@ let package = Package(
         .testTarget(
             name: "POPOSSharedTests",
             dependencies: ["POPOSShared"],
-            path: "Tests/POPOSSharedTests"
+            path: "Tests/POPOSSharedTests",
+            resources: [.copy("Fixtures")]
         )
     ]
 )

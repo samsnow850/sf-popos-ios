@@ -269,9 +269,10 @@ public struct POPOSWeeklyHoursSchedule: Equatable, Sendable {
     }
 
     public static func minutes(hour: Int, minute: Int, period: String) -> Int? {
+        guard (1...12).contains(hour) else { return nil }
+        // 12AM is midnight (0) and 12PM is noon (720); `hour % 12` already handles both AM cases.
         var hour24 = hour % 12
-        if period == "PM" && hour != 12 { hour24 += 12 }
-        if period == "AM" && hour == 12 { hour24 = 0 }
+        if period == "PM" { hour24 += 12 }
         guard hour24 >= 0, hour24 < 24, minute >= 0, minute < 60 else { return nil }
         return hour24 * 60 + minute
     }

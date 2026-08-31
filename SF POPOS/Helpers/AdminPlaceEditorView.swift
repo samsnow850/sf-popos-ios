@@ -20,6 +20,8 @@ struct AdminPlaceEditorView: View {
     @State private var descriptionText = ""
     @State private var type = ""
     @State private var amenities = ""
+    @State private var accessNotes = ""
+    @State private var discoveryTags: Set<POPOSDiscoveryTag> = []
     @State private var latitudeText = ""
     @State private var longitudeText = ""
     @State private var closedMessage = ""
@@ -137,6 +139,7 @@ struct AdminPlaceEditorView: View {
             statusSection
             hoursSection(location: location, bundled: bundled)
             infoSection(bundled: bundled)
+            discoverySection
             photosSection(location: location)
             resetSection
         }
@@ -247,6 +250,23 @@ struct AdminPlaceEditorView: View {
         }
     }
 
+    private var discoverySection: some View {
+        Section {
+            TextField("Access notes (lobby, elevator, entrance)", text: $accessNotes, axis: .vertical).lineLimit(2...5)
+            ForEach(POPOSDiscoveryTag.allCases, id: \.self) { tag in
+                Toggle(tag.rawValue.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression).capitalized, isOn: Binding(
+                    get: { discoveryTags.contains(tag) },
+                    set: { if $0 { discoveryTags.insert(tag) } else { discoveryTags.remove(tag) } }
+                ))
+            }
+            Button { markVerified() } label: { Label("Mark information verified now", systemImage: "checkmark.seal") }
+        } header: {
+            Text("Discovery & trust")
+        } footer: {
+            Text("Quiet, accessibility, and special access details should be curated here instead of inferred from descriptions.")
+        }
+    }
+
     private func photosSection(location: POPOSLocation) -> some View {
         Section {
             let requests = adminPhotoRequests(for: location)
@@ -354,6 +374,8 @@ struct AdminPlaceEditorView: View {
         descriptionText = resolved.description
         type = resolved.type ?? ""
         amenities = resolved.amenities ?? ""
+        accessNotes = override?.accessNotesOverride ?? ""
+        discoveryTags = POPOSDiscoveryEngine.tags(for: bundled)
         latitudeText = resolved.latitude.map { String($0) } ?? ""
         longitudeText = resolved.longitude.map { String($0) } ?? ""
         closedMessage = override?.closedMessage ?? ""
@@ -396,9 +418,19 @@ struct AdminPlaceEditorView: View {
             latitudeOverride: latitude,
             clearLatitudeOverride: latitude == nil || latitude == bundled.latitude,
             longitudeOverride: longitude,
-            clearLongitudeOverride: longitude == nil || longitude == bundled.longitude
+            clearLongitudeOverride: longitude == nil || longitude == bundled.longitude,
+            discoveryTags: discoveryTags,
+            accessNotesOverride: accessNotes,
+            clearAccessNotesOverride: accessNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         ) { result in
             finish(result, success: "admin.place.saved".localized)
+        }
+    }
+
+    private func markVerified() {
+        actionInProgress = true
+        overrideManager.applyOverride(locationName: locationName, lastVerifiedAt: Date(), verificationSource: .admin) { result in
+            finish(result, success: "Information marked verified.")
         }
     }
 

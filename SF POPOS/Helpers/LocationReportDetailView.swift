@@ -343,6 +343,14 @@ struct LocationReportDetailView: View {
     @ViewBuilder
     private func updateAppSection(report: LocationReportSubmission) -> some View {
         Section {
+            if report.reportType == .confirmation {
+                adminListButton(
+                    title: "Approve and mark verified",
+                    subtitle: "Publish this community confirmation as the latest verification.",
+                    systemImage: "checkmark.seal.fill",
+                    tint: .green
+                ) { approveConfirmation(report) }
+            }
             adminListButton(
                 title: "report.admin.action.mark_closed.title".localized,
                 subtitle: "report.admin.action.mark_closed.subtitle".localized,
@@ -815,6 +823,18 @@ struct LocationReportDetailView: View {
                 adminNotes: adminNotes.isEmpty ? nil : adminNotes,
                 completion: completion
             )
+        }
+    }
+
+    private func approveConfirmation(_ report: LocationReportSubmission) {
+        runAction(message: "Information marked verified.") { completion in
+            overrideManager.applyOverride(locationName: report.locationName, lastVerifiedAt: Date(), verificationSource: .communityReport) { result in
+                switch result {
+                case .success:
+                    LocationReportManager.shared.updateReportStatus(id: report.id, status: .resolved, adminNotes: adminNotes.isEmpty ? nil : adminNotes, completion: completion)
+                case .failure(let error): completion(.failure(error))
+                }
+            }
         }
     }
 }

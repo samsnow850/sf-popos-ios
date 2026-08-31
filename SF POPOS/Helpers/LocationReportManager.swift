@@ -27,6 +27,8 @@ enum LocationReportStatus: String {
     case dismissed
 }
 
+enum LocationReportType: String { case issue, confirmation }
+
 struct LocationReportDeviceInfo: Codable {
     let platform: String
     let osVersion: String
@@ -68,6 +70,8 @@ struct LocationReportSubmission: Identifiable {
     let resolvedAt: Date?
     let resolvedBy: String?
     let adminNotes: String?
+    let reportType: LocationReportType
+    let observedOpen: Bool?
 
     var selectedIssueCount: Int {
         issues.values.filter { $0 }.count
@@ -88,7 +92,9 @@ struct LocationReportSubmission: Identifiable {
         submittedAt: Date = Date(),
         resolvedAt: Date? = nil,
         resolvedBy: String? = nil,
-        adminNotes: String? = nil
+        adminNotes: String? = nil,
+        reportType: LocationReportType = .issue,
+        observedOpen: Bool? = nil
     ) {
         self.id = id
         self.locationName = locationName
@@ -105,6 +111,8 @@ struct LocationReportSubmission: Identifiable {
         self.resolvedAt = resolvedAt
         self.resolvedBy = resolvedBy
         self.adminNotes = adminNotes
+        self.reportType = reportType
+        self.observedOpen = observedOpen
     }
 
     func toFirestoreData() -> [String: Any] {
@@ -116,7 +124,8 @@ struct LocationReportSubmission: Identifiable {
             "issues": issues,
             "deviceInfo": deviceInfo.toFirestoreData(),
             "status": status.rawValue,
-            "submittedAt": Timestamp(date: submittedAt)
+            "submittedAt": Timestamp(date: submittedAt),
+            "reportType": reportType.rawValue
         ]
         if let locationId, !locationId.isEmpty {
             data["locationId"] = locationId
@@ -139,6 +148,7 @@ struct LocationReportSubmission: Identifiable {
         if let adminNotes, !adminNotes.isEmpty {
             data["adminNotes"] = adminNotes
         }
+        if let observedOpen { data["observedOpen"] = observedOpen }
         return data
     }
 
@@ -184,7 +194,9 @@ struct LocationReportSubmission: Identifiable {
             submittedAt: submittedAtTimestamp.dateValue(),
             resolvedAt: (data["resolvedAt"] as? Timestamp)?.dateValue(),
             resolvedBy: data["resolvedBy"] as? String,
-            adminNotes: data["adminNotes"] as? String
+            adminNotes: data["adminNotes"] as? String,
+            reportType: (data["reportType"] as? String).flatMap(LocationReportType.init(rawValue:)) ?? .issue,
+            observedOpen: data["observedOpen"] as? Bool
         )
     }
 }
@@ -204,6 +216,21 @@ class LocationReportManager: ObservableObject {
                 completion(.success(()))
             }
         }
+    }
+
+    func submitConfirmation(for location: POPOSLocation, completion: @escaping (Result<Void, Error>) -> Void) {
+        let user = AuthManager.shared.user
+        submitReport(LocationReportSubmission(
+            locationName: location.name,
+            locationId: location.id.uuidString,
+            locationAddressSnapshot: location.address,
+            locationHoursSnapshot: LocationOverrides.effectiveHours(for: location),
+            issues: [:],
+            reporterUserId: user?.uid,
+            reporterEmail: user?.email,
+            reportType: .confirmation,
+            observedOpen: isLocationOpenNow(location)
+        ), completion: completion)
     }
 
     func fetchAllReports(completion: @escaping (Result<[LocationReportSubmission], Error>) -> Void) {

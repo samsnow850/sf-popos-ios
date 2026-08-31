@@ -64,6 +64,7 @@ final class OfflinePhotoPackManager: ObservableObject {
 
     /// Persisted preference: hold large downloads until the device is on Wi-Fi.
     static let restrictToWiFiDefaultsKey = "offlinePhotosWiFiOnly"
+    static let guideAreasDefaultsKey = "offlineGuideAreas"
 
     @Published private(set) var status: OfflinePhotoPackStatus = .loading
     @Published private(set) var progress = OfflineImagePackProgress()
@@ -82,6 +83,9 @@ final class OfflinePhotoPackManager: ObservableObject {
     @Published private(set) var lastCompletedAt: Date?
     @Published private(set) var isCheckingForUpdates = false
     @Published private(set) var storageAssessment: OfflineImageStorageAssessment?
+    @Published var selectedGuideAreas: Set<AreaFilter> {
+        didSet { UserDefaults.standard.set(selectedGuideAreas.map(\.rawValue), forKey: Self.guideAreasDefaultsKey) }
+    }
 
     @Published var restrictToWiFi: Bool {
         didSet {
@@ -100,6 +104,7 @@ final class OfflinePhotoPackManager: ObservableObject {
         self.metadataService = .shared
         self.networkMonitor = .shared
         self.restrictToWiFi = UserDefaults.standard.object(forKey: Self.restrictToWiFiDefaultsKey) as? Bool ?? true
+        self.selectedGuideAreas = Set((UserDefaults.standard.stringArray(forKey: Self.guideAreasDefaultsKey) ?? []).compactMap(AreaFilter.init(rawValue:)))
 
         if let store = try? OfflineImageFileStore.applicationSupport() {
             self.engine = OfflineImagePackEngine(fileStore: store, downloader: POPOSStorageImageDownloader())
@@ -150,7 +155,7 @@ final class OfflinePhotoPackManager: ObservableObject {
         guard !isDownloading else { return }
 
         let manifest = await loadManifestRepairingIfNeeded(engine: engine)
-        let catalog = metadataService.catalog
+        let catalog = scopedCatalog
 
         usageBytes = await engine.usageBytes()
         lastCompletedAt = manifest.completedAt
@@ -270,7 +275,7 @@ final class OfflinePhotoPackManager: ObservableObject {
     }
 
     private func evaluateBlockers() -> OfflinePhotoPackBlocker? {
-        guard !metadataService.catalog.isEmpty else { return .noMetadata }
+        guard !scopedCatalog.isEmpty else { return .noMetadata }
         guard networkMonitor.isConnected else { return .noConnection }
         if networkMonitor.shouldDeferLargeDownload(restrictedToWiFi: restrictToWiFi) {
             return .waitingForWiFi
@@ -282,7 +287,7 @@ final class OfflinePhotoPackManager: ObservableObject {
     }
 
     private func beginDownload(engine: OfflineImagePackEngine, retryOnly: Bool) {
-        let catalog = metadataService.catalog
+        let catalog = scopedCatalog
         status = .downloading
         failures = []
         progress = OfflineImagePackProgress(totalFileCount: totalFileCount)
@@ -320,9 +325,17 @@ final class OfflinePhotoPackManager: ObservableObject {
         }
     }
 
+    private var scopedCatalog: POPOSImageCatalog {
+        let catalog = metadataService.catalog
+        guard !selectedGuideAreas.isEmpty else { return catalog }
+        let names = Set(LocationOverrides.publicCatalog().filter { selectedGuideAreas.contains(getAreaForLocation($0)) }.map(\.name))
+        return POPOSImageCatalog(sets: catalog.setsByPOPOID.values.filter { names.contains($0.locationName) }, fetchedAt: catalog.fetchedAt)
+    }
+
     private func finishRun(result: OfflineImagePackRunResult?) async {
         if let result {
             progress = result.progress
+            if result.isComplete { try? OfflineGuideManifest.writeCurrent(areas: selectedGuideAreas) }
             if !result.failures.isEmpty {
                 errorMessage = "settings.offline_photos.error.some_failed".localized(with: result.failures.count)
             }
@@ -365,6 +378,7 @@ final class OfflinePhotoPackManager: ObservableObject {
 
         do {
             try await engine.removeAll()
+            OfflineGuideManifest.clear()
             POPOSImageLog.offline.info("Offline photos removed")
         } catch {
             errorMessage = error.localizedDescription

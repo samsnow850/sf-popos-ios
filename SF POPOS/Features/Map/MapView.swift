@@ -1,0 +1,524 @@
+//
+//  MapView.swift
+//  SF POPOS
+//
+//  Created by Samuel Snow on 11/15/25.
+//  Extracted from ContentView.swift.
+//
+
+import SwiftUI
+import MapKit
+import UIKit
+
+// Map Annotation
+struct LocationAnnotation: Identifiable {
+    let location: POPOSLocation
+    var id: UUID { location.id }
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(
+            latitude: location.latitude ?? 37.7749,
+            longitude: location.longitude ?? -122.4194
+        )
+    }
+}
+
+// Pulse ring behind the selected map pin (Kavsoft-style carousel map tutorial)
+private struct MapCarouselPulseRingView: View {
+    var tint: Color
+    var size: CGFloat
+    @State private var animate: [Bool] = [false, false, false]
+    @State private var showView: Bool = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ZStack {
+            if showView {
+                ZStack {
+                    ring(index: 0)
+                    ring(index: 1)
+                    ring(index: 2)
+                }
+            }
+        }
+        .onChange(of: scenePhase, initial: true) { _, newValue in
+            showView = newValue != .background
+            if showView {
+                startAnimation()
+            } else {
+                resetAnimation()
+            }
+        }
+        .onAppear {
+            showView = true
+            startAnimation()
+        }
+        .onDisappear {
+            showView = false
+            resetAnimation()
+        }
+        .frame(width: size, height: size)
+    }
+
+    private func startAnimation() {
+        for index in 0..<animate.count {
+            let delay = Double(index) * 0.2
+            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: false).delay(delay)) {
+                animate[index] = true
+            }
+        }
+    }
+
+    private func resetAnimation() {
+        animate = [false, false, false]
+    }
+
+    @ViewBuilder
+    private func ring(index: Int) -> some View {
+        Circle()
+            .fill(tint)
+            .opacity(animate[index] ? 0 : 0.4)
+            .scaleEffect(animate[index] ? 2 : 0)
+    }
+}
+
+// Map View
+struct MapView: View {
+    @State private var cameraPosition: MapCameraPosition
+    @State private var selectedLocationID: UUID?
+    @State private var detailLocation: POPOSLocation?
+    @State private var isMapCarouselVisible = true
+    @State private var suppressInitialCameraFocus = false
+    @StateObject private var locationManager = LocationManager()
+    @State private var showFilterSheet = false
+    @State private var neighborhoodFilter: AreaFilter = .all
+    @State private var selectedAmenityFilters: Set<AmenityListFilterOption> = []
+    @State private var hasArtFilter: Bool = false
+    @State private var hasAccessibilityFilter: Bool = false
+    @State private var isOpenNowFilter: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
+    @ObservedObject private var overrideManager = LocationOverrideManager.shared
+
+    var locations: [POPOSLocation] {
+        _ = overrideManager.lastUpdated
+        return LocationOverrides.publicCatalog()
+    }
+    
+    init() {
+        // Calculate initial camera position
+        let validLocations = LocationDataManager.shared.allLocations.compactMap { location -> CLLocationCoordinate2D? in
+            guard let lat = location.latitude, let lon = location.longitude else { return nil }
+            return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        }
+        
+        if !validLocations.isEmpty {
+            let minLat = validLocations.map { $0.latitude }.min() ?? 37.7749
+            let maxLat = validLocations.map { $0.latitude }.max() ?? 37.7749
+            let minLon = validLocations.map { $0.longitude }.min() ?? -122.4194
+            let maxLon = validLocations.map { $0.longitude }.max() ?? -122.4194
+            
+            let centerLat = (minLat + maxLat) / 2
+            let centerLon = (minLon + maxLon) / 2
+            let latDelta = max((maxLat - minLat) * 1.3, 0.05)
+            let lonDelta = max((maxLon - minLon) * 1.3, 0.05)
+            
+            let region = MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: centerLat, longitude: centerLon),
+                span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
+            )
+            _cameraPosition = State(initialValue: .region(region))
+        } else {
+            _cameraPosition = State(initialValue: .region(MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194),
+                span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+            )))
+        }
+    }
+    
+    var filteredLocations: [POPOSLocation] {
+        var filtered = locations
+        
+        // Apply neighborhood filter
+        if neighborhoodFilter != .all {
+            filtered = filtered.filter { location in
+                getAreaForLocation(location) == neighborhoodFilter
+            }
+        }
+        
+        if !selectedAmenityFilters.isEmpty {
+            filtered = filtered.filter { location in
+                selectedAmenityFilters.allSatisfy { matchesAmenityListFilter(location, $0) }
+            }
+        }
+        
+        // Apply art filter
+        if hasArtFilter {
+            filtered = filtered.filter { location in
+                hasArt(location)
+            }
+        }
+        
+        // Apply accessibility filter
+        if hasAccessibilityFilter {
+            filtered = filtered.filter { location in
+                hasAccessibility(location)
+            }
+        }
+        
+        // Apply open now filter
+        if isOpenNowFilter {
+            filtered = filtered.filter { location in
+                isLocationOpenNow(location)
+            }
+        }
+        
+        return filtered
+    }
+
+    /// Locations that appear on the map and in the bottom carousel (must have coordinates).
+    var mapLocations: [POPOSLocation] {
+        filteredLocations.filter { $0.latitude != nil && $0.longitude != nil }
+    }
+
+    private var mapCarouselAnimation: Animation {
+        .smooth(duration: 0.45, extraBounce: 0)
+    }
+
+    private func focusMapOn(_ location: POPOSLocation) {
+        guard let lat = location.latitude, let lon = location.longitude else { return }
+        let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        withAnimation(mapCarouselAnimation) {
+            cameraPosition = .camera(MapCamera(centerCoordinate: coordinate, distance: 3500))
+        }
+    }
+
+    private func reconcileSelectionAfterMapLocationsChange() {
+        guard !mapLocations.isEmpty else {
+            selectedLocationID = nil
+            return
+        }
+        if let id = selectedLocationID, mapLocations.contains(where: { $0.id == id }) {
+            return
+        }
+        let wasNil = selectedLocationID == nil
+        selectedLocationID = mapLocations.first?.id
+        if wasNil {
+            suppressInitialCameraFocus = true
+        }
+    }
+
+    // Check if any filters are active
+    var hasActiveFilters: Bool {
+        return neighborhoodFilter != .all ||
+               !selectedAmenityFilters.isEmpty ||
+               hasArtFilter || 
+               hasAccessibilityFilter || 
+               isOpenNowFilter
+    }
+    
+    // Check if device is iPad
+    private var isIPad: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad
+    }
+    
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .top) {
+                Map(position: $cameraPosition) {
+                    ForEach(mapLocations) { location in
+                        Annotation(location.localizedName, coordinate: coordinate(for: location)) {
+                            mapPin(for: location)
+                        }
+                    }
+                }
+                .mapStyle(.standard)
+                .mapControls {
+                    MapCompass()
+                    MapUserLocationButton()
+                }
+                .ignoresSafeArea(edges: .bottom)
+
+                VStack {
+                    HStack {
+                        Button(action: {
+                            showFilterSheet = true
+                        }) {
+                            Image(systemName: "slider.horizontal.3")
+                                .foregroundColor(hasActiveFilters ? .blue : .primary)
+                                .font(.system(size: 18, weight: .medium))
+                                .frame(width: 44, height: 44)
+                                .background(.ultraThinMaterial)
+                                .clipShape(Circle())
+                                .shadow(color: Color.black.opacity(0.2), radius: 8, x: 0, y: 2)
+                        }
+                        .padding(.leading, 16)
+                        .padding(.top, 8)
+
+                        Spacer()
+                    }
+
+                    Spacer()
+                }
+
+                if mapLocations.isEmpty {
+                    VStack {
+                        Text("home.no_locations".localized)
+                            .padding()
+                            .background(Color(.systemBackground))
+                            .cornerRadius(8)
+                    }
+                }
+            }
+            .navigationBarHidden(true)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !mapLocations.isEmpty && isMapCarouselVisible {
+                    GeometryReader { geo in
+                        mapBottomCarousel(size: geo.size)
+                    }
+                    .frame(height: 200)
+                }
+            }
+            .fullScreenCover(item: $detailLocation) { location in
+                NavigationStack {
+                    LocationDetailView(location: location)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button {
+                                    detailLocation = nil
+                                } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                }
+            }
+            .onChange(of: mapLocations.map(\.id)) { _, _ in
+                reconcileSelectionAfterMapLocationsChange()
+            }
+            .onChange(of: selectedLocationID) { _, newId in
+                guard let id = newId,
+                      let location = mapLocations.first(where: { $0.id == id }) else { return }
+                if suppressInitialCameraFocus {
+                    suppressInitialCameraFocus = false
+                    return
+                }
+                focusMapOn(location)
+            }
+            .sheet(isPresented: $showFilterSheet) {
+                MapFilterBottomSheet(
+                    neighborhoodFilter: $neighborhoodFilter,
+                    selectedAmenityFilters: $selectedAmenityFilters,
+                    hasArtFilter: $hasArtFilter,
+                    hasAccessibilityFilter: $hasAccessibilityFilter,
+                    isOpenNowFilter: $isOpenNowFilter
+                )
+            }
+            .onAppear {
+                NotificationManager.shared.sendMapWelcomeNotificationIfNeeded()
+
+                locationManager.requestLocationPermission()
+                locationManager.requestLocation()
+
+                if selectedLocationID == nil, mapLocations.first != nil {
+                    suppressInitialCameraFocus = true
+                    selectedLocationID = mapLocations.first?.id
+                }
+            }
+        }
+    }
+
+    private func coordinate(for location: POPOSLocation) -> CLLocationCoordinate2D {
+        CLLocationCoordinate2D(
+            latitude: location.latitude ?? 37.7749,
+            longitude: location.longitude ?? -122.4194
+        )
+    }
+
+    @ViewBuilder
+    private func mapPin(for location: POPOSLocation) -> some View {
+        let isSelected = location.id == selectedLocationID
+        Button {
+            withAnimation(mapCarouselAnimation) {
+                isMapCarouselVisible = true
+                selectedLocationID = location.id
+            }
+        } label: {
+            Image(systemName: "mappin.circle.fill")
+                .font(.system(size: isSelected ? 40 : 28))
+                .foregroundColor(.red)
+                .background(
+                    Circle()
+                        .fill(Color.white)
+                        .frame(width: isSelected ? 34 : 26, height: isSelected ? 34 : 26)
+                )
+                .shadow(radius: 3)
+                .animation(mapCarouselAnimation, value: isSelected)
+        }
+        .buttonStyle(.plain)
+        .background {
+            if isSelected {
+                MapCarouselPulseRingView(tint: colorScheme == .dark ? .white : .gray, size: 76)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mapBottomCarousel(size: CGSize) -> some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(mapLocations) { location in
+                    mapCarouselCard(for: location, pageSize: size)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $selectedLocationID, anchor: .center)
+    }
+
+    @ViewBuilder
+    private func mapCarouselCard(for location: POPOSLocation, pageSize: CGSize) -> some View {
+        let horizontalGutter: CGFloat = 22
+        let cardWidth = max(0, pageSize.width - horizontalGutter * 2)
+
+        HStack {
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
+                    mapCarouselThumbnail(for: location)
+                        .frame(width: 76, height: 76)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(Color.secondary.opacity(0.22), lineWidth: 1)
+                        }
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(location.localizedName)
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(location.address)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+
+                        if let type = location.type, !type.isEmpty {
+                            Text(type)
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.trailing, 32)
+
+                Spacer(minLength: 0)
+
+                Button {
+                    detailLocation = location
+                } label: {
+                    Text("button.view_details".localized)
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.blue)
+                .buttonBorderShape(.capsule)
+            }
+            .padding(14)
+            .frame(width: cardWidth, height: pageSize.height - 16, alignment: .topLeading)
+            .background {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(Color(.systemBackground).opacity(colorScheme == .dark ? 0.92 : 0.96))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+            }
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    withAnimation(mapCarouselAnimation) {
+                        isMapCarouselVisible = false
+                    }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text("map.carousel.dismiss".localized))
+                .padding(6)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(width: pageSize.width, height: pageSize.height)
+    }
+
+    @ViewBuilder
+    private func mapCarouselThumbnail(for location: POPOSLocation) -> some View {
+        let request = POPOSImageRequest.mapThumbnail(for: location)
+        Group {
+            if request.isEmpty {
+                LocationImagePlaceholderView(iconSize: 26, showSubtitle: false)
+            } else {
+                POPOSPhotoView(
+                    request: request,
+                    placeholderIconSize: 26,
+                    showsPlaceholderSubtitle: false
+                )
+            }
+        }
+        .clipped()
+    }
+}
+
+// Map Card for Selected Location
+struct LocationMapCard: View {
+    let location: POPOSLocation
+    let onDismiss: () -> Void
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(location.localizedName)
+                        .font(.headline)
+                    
+                    Text(location.address)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                }
+                
+                Spacer()
+                
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            
+            NavigationLink(destination: LocationDetailView(location: location)) {
+                Text("button.view_details".localized)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.blue)
+                    .foregroundColor(.white)
+                    .cornerRadius(10)
+            }
+        }
+        .padding()
+        .background(Color(.systemBackground))
+        .cornerRadius(12)
+        .shadow(color: Color.black.opacity(0.2), radius: 10, x: 0, y: 5)
+    }
+}

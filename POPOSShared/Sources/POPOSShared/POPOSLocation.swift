@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-public struct POPOSLocation: Identifiable, Hashable {
+public struct POPOSLocation: Identifiable, Hashable, Sendable {
     public let id: UUID
     public let name: String
     public let address: String

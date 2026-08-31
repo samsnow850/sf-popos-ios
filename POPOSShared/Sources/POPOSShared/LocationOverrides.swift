@@ -16,6 +16,10 @@ public struct LocationOverrideData: Sendable, Equatable {
     public var accessibilityOverride: String?
     public var latitudeOverride: Double?
     public var longitudeOverride: Double?
+    public var discoveryTags: Set<POPOSDiscoveryTag>
+    public var accessNotesOverride: String?
+    public var lastVerifiedAt: Date?
+    public var verificationSource: POPOSVerificationSource?
 
     public init(
         permanentlyClosed: Bool = false,
@@ -32,7 +36,11 @@ public struct LocationOverrideData: Sendable, Equatable {
         restroomsOverride: String? = nil,
         accessibilityOverride: String? = nil,
         latitudeOverride: Double? = nil,
-        longitudeOverride: Double? = nil
+        longitudeOverride: Double? = nil,
+        discoveryTags: Set<POPOSDiscoveryTag> = [],
+        accessNotesOverride: String? = nil,
+        lastVerifiedAt: Date? = nil,
+        verificationSource: POPOSVerificationSource? = nil
     ) {
         self.permanentlyClosed = permanentlyClosed
         self.closedMessage = closedMessage?.nonEmpty
@@ -49,6 +57,10 @@ public struct LocationOverrideData: Sendable, Equatable {
         self.accessibilityOverride = accessibilityOverride?.nonEmpty
         self.latitudeOverride = latitudeOverride
         self.longitudeOverride = longitudeOverride
+        self.discoveryTags = discoveryTags
+        self.accessNotesOverride = accessNotesOverride?.nonEmpty
+        self.lastVerifiedAt = lastVerifiedAt
+        self.verificationSource = verificationSource
     }
 
     /// True when this document has nothing left to tell clients.
@@ -68,6 +80,10 @@ public struct LocationOverrideData: Sendable, Equatable {
             && (accessibilityOverride?.isEmpty ?? true)
             && latitudeOverride == nil
             && longitudeOverride == nil
+            && discoveryTags.isEmpty
+            && (accessNotesOverride?.isEmpty ?? true)
+            && lastVerifiedAt == nil
+            && verificationSource == nil
     }
 
     public var hasHoursOverride: Bool {
@@ -85,6 +101,8 @@ public struct LocationOverrideData: Sendable, Equatable {
             || !(accessibilityOverride?.isEmpty ?? true)
             || latitudeOverride != nil
             || longitudeOverride != nil
+            || !discoveryTags.isEmpty
+            || !(accessNotesOverride?.isEmpty ?? true)
     }
 
     /// Body written to Firestore. Omitted keys disappear on a full-document `setData`.
@@ -106,6 +124,10 @@ public struct LocationOverrideData: Sendable, Equatable {
         if let accessibilityOverride { data["accessibilityOverride"] = accessibilityOverride }
         if let latitudeOverride { data["latitudeOverride"] = latitudeOverride }
         if let longitudeOverride { data["longitudeOverride"] = longitudeOverride }
+        if !discoveryTags.isEmpty { data["discoveryTags"] = discoveryTags.map(\.rawValue).sorted() }
+        if let accessNotesOverride { data["accessNotesOverride"] = accessNotesOverride }
+        if let lastVerifiedAt { data["lastVerifiedAt"] = lastVerifiedAt }
+        if let verificationSource { data["verificationSource"] = verificationSource.rawValue }
         return data
     }
 
@@ -125,7 +147,11 @@ public struct LocationOverrideData: Sendable, Equatable {
             restroomsOverride: data["restroomsOverride"] as? String,
             accessibilityOverride: data["accessibilityOverride"] as? String,
             latitudeOverride: Self.doubleValue(data["latitudeOverride"]),
-            longitudeOverride: Self.doubleValue(data["longitudeOverride"])
+            longitudeOverride: Self.doubleValue(data["longitudeOverride"]),
+            discoveryTags: Set((data["discoveryTags"] as? [String] ?? []).compactMap(POPOSDiscoveryTag.init(rawValue:))),
+            accessNotesOverride: data["accessNotesOverride"] as? String,
+            lastVerifiedAt: data["lastVerifiedAt"] as? Date,
+            verificationSource: (data["verificationSource"] as? String).flatMap(POPOSVerificationSource.init(rawValue:))
         )
     }
 

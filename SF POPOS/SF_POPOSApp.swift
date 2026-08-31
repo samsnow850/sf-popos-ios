@@ -20,6 +20,11 @@ struct SF_POPOSApp: App {
     init() {
         // Ensure notification delegate is set up early
         _ = NotificationManager.shared
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+            OnboardingManager.shared.completeOnboarding()
+        }
+        #endif
     }
     
     var body: some Scene {
