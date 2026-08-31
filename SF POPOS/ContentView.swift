@@ -376,6 +376,8 @@ struct ContentView: View {
     @State private var show24HoursOnly = false
     @State private var showSurpriseMeLoading = false
     @State private var showNoLocationsMessage = false
+    @State private var showSmartSurprise = false
+    @State private var showTripPlanner = false
     @StateObject private var locationManager = LocationManager()
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     
@@ -655,11 +657,12 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Button(action: {
-                        surpriseMe()
+                        showSmartSurprise = true
                     }) {
                         Image(systemName: "dice.fill")
                             .foregroundColor(.primary)
                     }
+                    .accessibilityIdentifier("home-surprise-button")
 
                     Button(action: {
                         showFilterSheet = true
@@ -667,6 +670,11 @@ struct ContentView: View {
                         Image(systemName: "slider.horizontal.3")
                             .foregroundColor(.primary)
                     }
+                }
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button { showTripPlanner = true } label: { Image(systemName: "figure.walk") }
+                        .accessibilityLabel("Plan a walk")
+                        .accessibilityIdentifier("home-trip-planner-button")
                 }
             }
             .navigationDestination(isPresented: Binding(
@@ -708,6 +716,12 @@ struct ContentView: View {
                         showNoLocationsMessage = false
                     }
                 )
+            }
+            .sheet(isPresented: $showSmartSurprise) {
+                SmartSurpriseSheet(locationManager: locationManager) { selectedLocation = $0 }
+            }
+            .sheet(isPresented: $showTripPlanner) {
+                TripPlannerView(locationManager: locationManager) { selectedLocation = $0 }
             }
             .sheet(isPresented: $showFilterSheet) {
                 FilterBottomSheet(
@@ -1817,7 +1831,7 @@ struct LocationDetailView: View {
                         }
                     }
                     
-                    VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 16) {
                         // Name with rating
                         HStack(alignment: .center, spacing: 12) {
                             Text(location.localizedName)
@@ -1854,25 +1868,34 @@ struct LocationDetailView: View {
                             }
                         }
                         .padding(.horizontal, 20)
-                        .padding(.top, 20)
-                        
-                        // Address
-                        Text(location.address)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .padding(.horizontal, 20)
-                        
-                        // Status Indicator (green if open/24/7, red if closed)
-                        HStack(spacing: 6) {
-                            Image(systemName: "clock.fill")
+                        .padding(.bottom, -8)
+
+                        // Address, status, and access notes grouped tightly under the title
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(location.address)
                                 .font(.subheadline)
-                                .foregroundColor(isStatusOpen ? .green : .red)
-                            Text(statusText)
-                                .font(.subheadline)
-                                .foregroundColor(isStatusOpen ? .green : .red)
+                                .foregroundColor(.secondary)
+
+                            // Status Indicator (green if open/24/7, red if closed)
+                            HStack(spacing: 6) {
+                                Image(systemName: "clock.fill")
+                                    .font(.subheadline)
+                                    .foregroundColor(isStatusOpen ? .green : .red)
+                                Text(statusText)
+                                    .font(.subheadline)
+                                    .foregroundColor(isStatusOpen ? .green : .red)
+                            }
+
+                            if let notes = LocationOverrides.override(for: location.name)?.accessNotesOverride {
+                                Label(notes, systemImage: "door.left.hand.open")
+                                    .font(.subheadline)
+                                    .foregroundColor(.secondary)
+                            }
+
+                            VerificationLabel(location: location)
                         }
                         .padding(.horizontal, 20)
-                        
+
                         // Favorite and Mark Visited buttons
                         HStack(spacing: 12) {
                             Button(action: {
@@ -1900,6 +1923,9 @@ struct LocationDetailView: View {
                             ))
                         }
                         .padding(.horizontal, 20)
+
+                        AddToCollectionMenu(location: location)
+                            .padding(.horizontal, 20)
                         
                         Divider()
                             .padding(.horizontal, 20)
@@ -3139,7 +3165,7 @@ struct MainTabView: View {
                     }
 
                     Tab(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage, value: .favorites) {
-                        FavoritesView()
+                        SavedExplorationHub()
                     }
 
                     Tab(TabValue.settings.title, systemImage: TabValue.settings.symbolImage, value: .settings) {
@@ -3180,7 +3206,7 @@ struct MainTabView: View {
                         }
                         .tag(TabValue.map)
 
-                    FavoritesView()
+                    SavedExplorationHub()
                         .tabItem {
                             Label(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage)
                         }

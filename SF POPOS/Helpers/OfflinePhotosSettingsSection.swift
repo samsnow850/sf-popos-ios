@@ -13,9 +13,20 @@ struct OfflinePhotosSettingsSection: View {
     @ObservedObject private var pack = OfflinePhotoPackManager.shared
     @ObservedObject private var network = POPOSNetworkMonitor.shared
     @State private var showRemoveConfirmation = false
+    @State private var pendingGuideAreas: Set<AreaFilter>?
 
     var body: some View {
         Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Offline San Francisco guide").fontWeight(.semibold)
+                Text(pack.selectedGuideAreas.isEmpty ? "Full city" : pack.selectedGuideAreas.map(\.localizedTitle).sorted().joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                Menu("Choose guide scope") {
+                    Button("Full city") { pendingGuideAreas = [] }
+                    ForEach(AreaFilter.allCases.filter { $0 != .all }, id: \.self) { area in
+                        Button { var next = pack.selectedGuideAreas; if !next.insert(area).inserted { next.remove(area) }; pendingGuideAreas = next } label: { Label(area.localizedTitle, systemImage: pack.selectedGuideAreas.contains(area) ? "checkmark" : "") }
+                    }
+                }
+            }
             switch pack.status {
             case .loading:
                 loadingRow
@@ -60,6 +71,7 @@ struct OfflinePhotosSettingsSection: View {
             network.start()
             await pack.refreshState()
         }
+        .onChange(of: pack.selectedGuideAreas) { _, _ in Task { await pack.refreshState() } }
         .poposProgressAlert(
             config: downloadAlertConfiguration,
             isPresented: downloadAlertIsPresented,
@@ -69,6 +81,10 @@ struct OfflinePhotosSettingsSection: View {
                 pack.cancelDownload()
             }
         }
+        .confirmationDialog("Change offline guide scope?", isPresented: Binding(get: { pendingGuideAreas != nil }, set: { if !$0 { pendingGuideAreas = nil } }), titleVisibility: .visible) {
+            Button("Change scope") { if let pendingGuideAreas { pack.selectedGuideAreas = pendingGuideAreas }; pendingGuideAreas = nil }
+            Button("Cancel", role: .cancel) { pendingGuideAreas = nil }
+        } message: { Text("Files outside the new scope are removed only after you confirm and update the guide.") }
     }
 
     private var downloadAlertConfiguration: POPOSProgressAlertConfiguration {

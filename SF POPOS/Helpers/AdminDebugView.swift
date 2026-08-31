@@ -10,6 +10,8 @@ import POPOSShared
 import WatchConnectivity
 import UserNotifications
 import FirebaseAuth
+import CoreLocation
+import UIKit
 
 private struct DebugTestResult: Identifiable {
     let id = UUID()
@@ -25,6 +27,8 @@ struct AdminDebugView: View {
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
+    @ObservedObject private var offlinePhotos = OfflinePhotoPackManager.shared
 
     @State private var testResults: [DebugTestResult] = []
     @State private var isRunningTests = false
@@ -43,6 +47,7 @@ struct AdminDebugView: View {
     @State private var showProgressAlertPreview = false
     @State private var progressAlertPreviewProgress = 0.0
     @State private var progressAlertPreviewTask: Task<Void, Never>?
+    @State private var lastDashboardRefresh = Date()
 
     private var sampleLocation: POPOSLocation? {
         LocationDataManager.shared.allLocations.first
@@ -50,9 +55,12 @@ struct AdminDebugView: View {
 
     var body: some View {
         List {
+            dashboardSection
             environmentSection
             authSection
             dataSection
+            photoDiagnosticsSection
+            permissionsAndRuntimeSection
             connectivitySection
             progressAlertsSection
             uiFlowsSection
@@ -64,6 +72,10 @@ struct AdminDebugView: View {
         }
         .navigationTitle("settings.admin.debug".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .listStyle(.insetGrouped)
+        .refreshable {
+            await refreshDashboard()
+        }
         .poposProgressAlert(
             config: progressAlertPreviewConfiguration,
             isPresented: progressAlertPreviewIsPresented,
@@ -108,7 +120,9 @@ struct AdminDebugView: View {
             }
         }
         .onAppear {
+            UIDevice.current.isBatteryMonitoringEnabled = true
             refreshNotificationStatus()
+            Task { await offlinePhotos.refreshState() }
         }
         .onDisappear {
             stopProgressAlertPreview()
@@ -117,15 +131,71 @@ struct AdminDebugView: View {
 
     // MARK: - Sections
 
+    private var dashboardSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        Circle()
+                            .fill(dashboardTint.opacity(0.16))
+                            .frame(width: 48, height: 48)
+                        Image(systemName: dashboardHasWarnings ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
+                            .font(.title2)
+                            .foregroundStyle(dashboardTint)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(dashboardHasWarnings ? "Attention needed" : "Systems healthy")
+                            .font(.headline)
+                        Text("Live diagnostics • refreshed \(lastDashboardRefresh.formatted(date: .omitted, time: .shortened))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                LazyVGrid(columns: [.init(.flexible()), .init(.flexible())], spacing: 10) {
+                    metricCard("Places", "\(publicLocationCount)/\(allLocationCount)", "map.fill")
+                    metricCard("Cloud photos", "\(imageMetadata.catalog.setsByPOPOID.count)", "photo.stack.fill")
+                    metricCard("Overrides", "\(LocationOverrides.byLocationName.count)", "slider.horizontal.3")
+                    metricCard("Saved", "\(favoritesManager.favoriteIDs.count + visitedManager.visitedIDs.count)", "heart.text.square.fill")
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await refreshDashboard() }
+                    } label: {
+                        Label("Refresh all", systemImage: "arrow.clockwise")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    Button {
+                        UIPasteboard.general.string = diagnosticsReport
+                        statusMessage = "Diagnostics copied"
+                    } label: {
+                        Label("Copy", systemImage: "doc.on.doc")
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .padding(.vertical, 8)
+        }
+        .listRowBackground(Color.accentColor.opacity(0.055))
+    }
+
     private var environmentSection: some View {
         Section {
             debugRow("settings.admin.debug.ios_version".localized, UIDevice.current.systemVersion)
             debugRow("settings.admin.debug.device".localized, UIDevice.current.model)
+            debugRow("Hardware", hardwareIdentifier)
             debugRow("settings.admin.debug.app_version".localized, appVersionString)
+            debugRow("Bundle ID", Bundle.main.bundleIdentifier ?? "—")
+            debugRow("Locale", Locale.current.identifier)
+            debugRow("Time zone", TimeZone.current.identifier)
             debugRow("settings.admin.debug.tab_api".localized, tabAPILabel)
             debugRow("settings.admin.debug.presentation_sizing".localized, presentationSizingLabel)
             debugRow("settings.admin.debug.theme".localized, themeManager.selectedTheme)
             debugRow("settings.admin.debug.language".localized, languageManager.currentLanguage)
+            debugRow("Display scale", String(format: "%.1fx", UIScreen.main.scale))
         } header: {
             Text("settings.admin.debug.section.environment".localized)
                 .textCase(nil)
@@ -169,7 +239,13 @@ struct AdminDebugView: View {
 
     private var dataSection: some View {
         Section {
-            debugRow("settings.admin.debug.locations".localized, "\(LocationDataManager.shared.allLocations.count)")
+            debugRow("settings.admin.debug.locations".localized, "\(allLocationCount)")
+            debugRow("Public / visible", "\(publicLocationCount)")
+            debugRow("Hidden", "\(hiddenOverrideCount)")
+            debugRow("Permanently closed", "\(closedOverrideCount)")
+            debugRow("Custom hours", "\(hoursOverrideCount)")
+            debugRow("Info overrides", "\(infoOverrideCount)")
+            debugRow("Photos suppressed", "\(suppressedImageCount)")
             debugRow("settings.admin.debug.favorites".localized, "\(favoritesManager.favoriteIDs.count)")
             debugRow("settings.admin.debug.visited".localized, "\(visitedManager.visitedIDs.count)")
             debugRow("settings.admin.debug.overrides".localized, "\(LocationOverrides.byLocationName.count)")
@@ -198,6 +274,56 @@ struct AdminDebugView: View {
         } header: {
             Text("settings.admin.debug.section.data".localized)
                 .textCase(nil)
+        }
+    }
+
+    private var photoDiagnosticsSection: some View {
+        Section {
+            debugRow("Catalog documents", "\(imageMetadata.catalog.setsByPOPOID.count)")
+            debugRow("Storage objects", "\(imageMetadata.catalog.offlineAssets.count)")
+            debugRow("Catalog coverage", "\(photoCoveragePercent)%")
+            debugRow("Places missing photos", "\(missingPhotoCount)")
+            debugRow("Catalog payload", formattedBytes(imageMetadata.catalog.offlineTotalBytes))
+            debugRow("Catalog fetched", imageMetadata.catalog.fetchedAt?.formatted(date: .abbreviated, time: .shortened) ?? "Cached / never")
+            debugRow("Catalog refresh", imageMetadata.isRefreshing ? "Refreshing" : "Idle")
+            debugRow("Offline state", offlineStatusLabel)
+            debugRow("Offline files", "\(offlinePhotos.downloadedFileCount)/\(offlinePhotos.totalFileCount)")
+            debugRow("Offline storage", formattedBytes(offlinePhotos.usageBytes))
+            debugRow("Pending download", formattedBytes(offlinePhotos.pendingDownloadBytes))
+            debugRow("Failed files", "\(offlinePhotos.failures.count)")
+            debugRow("Wi-Fi only", offlinePhotos.restrictToWiFi ? "Yes" : "No")
+            if let error = imageMetadata.lastErrorMessage ?? offlinePhotos.errorMessage {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+            Button {
+                Task {
+                    await imageMetadata.refreshAndWait()
+                    await offlinePhotos.refreshState()
+                    lastDashboardRefresh = Date()
+                }
+            } label: {
+                Label("Refresh photo catalog", systemImage: "photo.badge.arrow.down")
+            }
+        } header: {
+            Text("Photos & Offline Storage").textCase(nil)
+        }
+    }
+
+    private var permissionsAndRuntimeSection: some View {
+        Section {
+            debugRow("Location permission", locationPermissionLabel)
+            debugRow("Notification permission", notificationStatus)
+            debugRow("Protected data", UIApplication.shared.isProtectedDataAvailable ? "Available" : "Locked")
+            debugRow("Low Power Mode", ProcessInfo.processInfo.isLowPowerModeEnabled ? "On" : "Off")
+            debugRow("Thermal state", thermalStateLabel)
+            debugRow("Battery", batteryLabel)
+            debugRow("Physical memory", formattedBytes(Int64(ProcessInfo.processInfo.physicalMemory)))
+            debugRow("Free disk", freeDiskLabel)
+            debugRow("Process uptime", uptimeLabel)
+        } header: {
+            Text("Permissions & Runtime").textCase(nil)
         }
     }
 
@@ -404,6 +530,139 @@ struct AdminDebugView: View {
         }
     }
 
+    private func metricCard(_ title: String, _ value: String, _ icon: String) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: icon)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(value).font(.headline.monospacedDigit())
+                Text(title).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(.background.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var allLocationCount: Int { LocationDataManager.shared.allLocations.count }
+    private var publicLocationCount: Int { LocationOverrides.publicCatalog().count }
+    private var hiddenOverrideCount: Int { LocationOverrides.byLocationName.values.filter(\.hidden).count }
+    private var closedOverrideCount: Int { LocationOverrides.byLocationName.values.filter(\.permanentlyClosed).count }
+    private var hoursOverrideCount: Int { LocationOverrides.byLocationName.values.filter(\.hasHoursOverride).count }
+    private var infoOverrideCount: Int { LocationOverrides.byLocationName.values.filter(\.hasInfoOverride).count }
+    private var suppressedImageCount: Int { LocationOverrides.byLocationName.values.filter(\.suppressImages).count }
+    private var missingPhotoCount: Int {
+        LocationDataManager.shared.allLocations.filter {
+            imageMetadata.catalog.imageSet(for: $0)?.hasImages != true
+        }.count
+    }
+    private var photoCoveragePercent: Int {
+        guard allLocationCount > 0 else { return 0 }
+        return Int(((Double(allLocationCount - missingPhotoCount) / Double(allLocationCount)) * 100).rounded())
+    }
+    private var dashboardHasWarnings: Bool {
+        imageMetadata.lastErrorMessage != nil || offlinePhotos.hasFailures || !testResults.filter { !$0.passed }.isEmpty
+    }
+    private var dashboardTint: Color { dashboardHasWarnings ? .orange : .green }
+
+    private var offlineStatusLabel: String {
+        switch offlinePhotos.status {
+        case .loading: "Loading"
+        case .notDownloaded: "Not downloaded"
+        case .downloading: "Downloading"
+        case .cancelling: "Cancelling"
+        case .incomplete: "Incomplete"
+        case .complete: "Complete"
+        case .updateAvailable: "Update available"
+        }
+    }
+
+    private var locationPermissionLabel: String {
+        switch CLLocationManager().authorizationStatus {
+        case .notDetermined: "Not determined"
+        case .restricted: "Restricted"
+        case .denied: "Denied"
+        case .authorizedAlways: "Always"
+        case .authorizedWhenInUse: "While using"
+        @unknown default: "Unknown"
+        }
+    }
+
+    private var thermalStateLabel: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: "Nominal"
+        case .fair: "Fair"
+        case .serious: "Serious"
+        case .critical: "Critical"
+        @unknown default: "Unknown"
+        }
+    }
+
+    private var batteryLabel: String {
+        let level = UIDevice.current.batteryLevel
+        guard level >= 0 else { return "Unavailable" }
+        let state: String = switch UIDevice.current.batteryState {
+        case .charging: "charging"
+        case .full: "full"
+        case .unplugged: "unplugged"
+        case .unknown: "unknown"
+        @unknown default: "unknown"
+        }
+        return "\(Int((level * 100).rounded()))% • \(state)"
+    }
+
+    private var freeDiskLabel: String {
+        guard let values = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
+              let bytes = values.volumeAvailableCapacityForImportantUsage else { return "Unavailable" }
+        return formattedBytes(bytes)
+    }
+
+    private var hardwareIdentifier: String {
+        var info = utsname()
+        uname(&info)
+        return withUnsafePointer(to: &info.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
+        }
+    }
+
+    private var uptimeLabel: String {
+        let seconds = Int(ProcessInfo.processInfo.systemUptime)
+        return "\(seconds / 86_400)d \((seconds % 86_400) / 3_600)h \((seconds % 3_600) / 60)m"
+    }
+
+    private func formattedBytes(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private var diagnosticsReport: String {
+        let userLabel = authManager.user.map { String($0.uid.prefix(8)) + "…" } ?? "signed out"
+        return """
+        SF POPOS diagnostics
+        App: \(appVersionString) • iOS \(UIDevice.current.systemVersion) • \(hardwareIdentifier)
+        Account: \(userLabel) • admin \(authManager.isAdmin ? "yes" : "no")
+        Places: \(publicLocationCount)/\(allLocationCount) visible • \(hiddenOverrideCount) hidden • \(closedOverrideCount) closed
+        Live data: \(LocationOverrides.byLocationName.count) overrides • \(imageMetadata.catalog.setsByPOPOID.count) photo documents • \(imageMetadata.catalog.offlineAssets.count) objects
+        Offline photos: \(offlineStatusLabel) • \(offlinePhotos.downloadedFileCount)/\(offlinePhotos.totalFileCount) files • \(formattedBytes(offlinePhotos.usageBytes))
+        Permissions: location \(locationPermissionLabel) • notifications \(notificationStatus)
+        Runtime: thermal \(thermalStateLabel) • low power \(ProcessInfo.processInfo.isLowPowerModeEnabled ? "on" : "off") • free disk \(freeDiskLabel)
+        Generated: \(Date().formatted(date: .numeric, time: .standard))
+        """
+    }
+
+    @MainActor
+    private func refreshDashboard() async {
+        refreshNotificationStatus()
+        async let catalogRefresh: Void = imageMetadata.refreshAndWait()
+        await catalogRefresh
+        await offlinePhotos.refreshState()
+        await withCheckedContinuation { continuation in
+            overrideManager.fetchOverrides { _ in continuation.resume() }
+        }
+        lastDashboardRefresh = Date()
+        statusMessage = "Dashboard refreshed"
+    }
+
     private var appVersionString: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
@@ -506,6 +765,20 @@ struct AdminDebugView: View {
             results.append(await fetchFeedbackTest())
             results.append(await fetchReportsTest())
             results.append(await fetchOverridesTest())
+            await POPOSImageMetadataService.shared.refreshAndWait()
+            let catalog = POPOSImageMetadataService.shared.catalog
+            results.append(DebugTestResult(
+                name: "Photo catalog",
+                passed: !catalog.isEmpty && POPOSImageMetadataService.shared.lastErrorMessage == nil,
+                detail: "\(catalog.setsByPOPOID.count) documents, \(catalog.offlineAssets.count) objects"
+            ))
+
+            await OfflinePhotoPackManager.shared.refreshState()
+            results.append(DebugTestResult(
+                name: "Offline photo manifest",
+                passed: !OfflinePhotoPackManager.shared.hasFailures,
+                detail: "\(OfflinePhotoPackManager.shared.downloadedFileCount)/\(OfflinePhotoPackManager.shared.totalFileCount) files, \(OfflinePhotoPackManager.shared.failures.count) failures"
+            ))
 
             if let updateResult = await VersionCheckManager.shared.checkIfAppUpdateAvailable() {
                 results.append(DebugTestResult(

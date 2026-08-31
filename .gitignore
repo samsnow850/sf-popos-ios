@@ -1,0 +1,12 @@
+# Xcode / SwiftPM build output
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+
+# Backups
+*.bak
+
+# macOS
+.DS_Store

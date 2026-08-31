@@ -70,6 +70,23 @@ service cloud.firestore {
       // Allow delete if the user is authenticated and deleting their own visited place
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
+
+    // Personal exploration collections. Items are keyed by the stable location ID.
+    match /users/{userId}/collections/{collectionId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+                            && request.resource.data.name is string
+                            && request.resource.data.name.size() >= 1
+                            && request.resource.data.name.size() <= 40;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/collections/{collectionId}/items/{locationId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+                            && request.resource.data.locationId == locationId;
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
     
     // Feedback collection - anyone can submit; only admins can list/read/delete (admin portal)
     match /feedback/{feedbackId} {
@@ -82,7 +99,11 @@ service cloud.firestore {
     // Location issue reports - anyone can submit; only admins can read/update/delete
     match /locationReports/{reportId} {
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if (!('locationId' in request.resource.data)
+                        || (request.resource.data.locationId is string
+                            && request.resource.data.locationId.size() > 0))
+                    && (!('reportType' in request.resource.data)
+                        || request.resource.data.reportType in ['issue', 'confirmation']);
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }

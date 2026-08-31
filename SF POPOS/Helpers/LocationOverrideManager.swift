@@ -23,6 +23,7 @@ class LocationOverrideManager: ObservableObject {
         db.collection("locationOverrides").getDocuments { snapshot, error in
             if let error = error {
                 DispatchQueue.main.async {
+                    self.applyOfflineGuideIfNeeded()
                     completion?(.failure(error))
                 }
                 return
@@ -40,9 +41,15 @@ class LocationOverrideManager: ObservableObject {
         guard listener == nil else { return }
         listener = db.collection("locationOverrides").addSnapshotListener { [weak self] snapshot, error in
             guard let self else { return }
-            if error != nil { return }
+            if error != nil { self.applyOfflineGuideIfNeeded(); return }
             self.apply(documents: snapshot?.documents ?? [])
         }
+    }
+
+    private func applyOfflineGuideIfNeeded() {
+        guard LocationOverrides.byLocationName.isEmpty, let guide = OfflineGuideManifest.loadVerified() else { return }
+        LocationOverrides.byLocationName = guide.fallbackOverrides()
+        DispatchQueue.main.async { self.lastUpdated = Date() }
     }
 
     func applyOverride(
@@ -73,6 +80,11 @@ class LocationOverrideManager: ObservableObject {
         clearLatitudeOverride: Bool = false,
         longitudeOverride: Double? = nil,
         clearLongitudeOverride: Bool = false,
+        discoveryTags: Set<POPOSDiscoveryTag>? = nil,
+        accessNotesOverride: String? = nil,
+        clearAccessNotesOverride: Bool = false,
+        lastVerifiedAt: Date? = nil,
+        verificationSource: POPOSVerificationSource? = nil,
         completion: @escaping (Result<Void, Error>) -> Void
     ) {
         var existing = LocationOverrides.byLocationName[locationName] ?? LocationOverrideData()
@@ -143,6 +155,11 @@ class LocationOverrideManager: ObservableObject {
         } else if let longitudeOverride {
             existing.longitudeOverride = longitudeOverride
         }
+        if let discoveryTags { existing.discoveryTags = discoveryTags }
+        if clearAccessNotesOverride { existing.accessNotesOverride = nil }
+        else if let accessNotesOverride { existing.accessNotesOverride = accessNotesOverride.nonEmpty }
+        if let lastVerifiedAt { existing.lastVerifiedAt = lastVerifiedAt }
+        if let verificationSource { existing.verificationSource = verificationSource }
 
         saveOverride(existing, locationName: locationName, completion: completion)
     }
@@ -227,7 +244,11 @@ class LocationOverrideManager: ObservableObject {
     private func apply(documents: [QueryDocumentSnapshot]) {
         var overrides: [String: LocationOverrideData] = [:]
         for document in documents {
-            overrides[document.documentID] = LocationOverrideData.fromFirestore(document.data())
+            var data = document.data()
+            if let timestamp = data["lastVerifiedAt"] as? Timestamp {
+                data["lastVerifiedAt"] = timestamp.dateValue()
+            }
+            overrides[document.documentID] = LocationOverrideData.fromFirestore(data)
         }
         let work = {
             LocationOverrides.byLocationName = overrides
