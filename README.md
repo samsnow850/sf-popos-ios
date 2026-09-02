@@ -5,7 +5,7 @@
 **San Francisco has hidden spaces.  
 We help you find them.**
 
-Your guide to the city’s privately owned public open spaces — quiet plazas, rooftop terraces, hidden courtyards, and indoor retreats woven into everyday San Francisco.
+Your guide to San Francisco’s privately owned public open spaces — quiet plazas, rooftop terraces, hidden courtyards, and indoor retreats hiding in plain sight.
 
 <br>
 
@@ -34,19 +34,25 @@ SF POPOS puts 80+ of these spaces in one simple app, so you can find a quiet lun
 ## Features
 
 **Explore every space**  
-Browse 80+ POPOS across San Francisco — from the Financial District to SoMa.
+Browse 80+ POPOS across San Francisco with photos, hours, amenities, accessibility details, and clear descriptions.
 
 **Find spots near you**  
-Switch between an interactive map and a clean list to see what is around the corner.
+Switch between an interactive map and a clean list, then sort and filter by what matters to you — including amenities, open status, and whether a place has photos.
 
-**Save your favorites**  
-Bookmark the spaces you love and keep track of where you have been.
+**See live ratings and reviews**<br>
+Check live Google ratings on supported locations and tap the star count to read review snippets.
 
-**Plan with confidence**  
-See hours, amenities, accessibility details, photos, and descriptions before you go.
+**Save and organize places**<br>
+Favorite the spaces you love, track where you have been, and create custom collections for future outings.
+
+**Stay in the loop**<br>
+Use Home Screen widgets to see open spaces and saved places at a glance, and explore from Apple Watch when you are on the move.
 
 **Take it with you**  
-Available on iPhone, iPad, and Apple Watch. Works offline when you need it.
+Download the offline guide and location photos before you go. SF POPOS is available on iPhone, iPad, and Apple Watch.
+
+**Help keep information accurate**<br>
+Report an issue from a location page when hours, access details, or other information need attention.
 
 **Simple, fast, and free**  
 No ads. No in-app purchases. Just the city, waiting to be explored.
@@ -85,7 +91,7 @@ No ads. No in-app purchases. Just the city, waiting to be explored.
 Yes. SF POPOS is 100% free, with no ads and no in-app purchases.
 
 **Do I need an internet connection?**  
-No. The app works well offline. The map is the one feature that needs a connection.
+No. The guide can work offline, and you can download location photos in advance. The map, live ratings and reviews, and newly updated content require a connection.
 
 **Why does the app ask for location?**  
 Location is optional. When you allow it, SF POPOS can show nearby spaces and how far they are.
@@ -96,31 +102,37 @@ SF POPOS is focused on privately owned public open spaces — hidden plazas, ter
 **Can I share locations with friends?**  
 Yes. Open any space and use the share button to send it along.
 
+**Where can I get help or report a problem?**<br>
+Email [support@snowstudios.app](mailto:support@snowstudios.app) or use the [Snow Studios contact form](https://snowstudios.app/contact).
+
 ## Links
 
 <div align="center">
 
 [![Website][Button Website]][Website]
-[![About][Button About]][About]
+[![All Apps][Button All Apps]][All Apps]
 [![Contact][Button Contact]][Contact]
 [![Privacy][Button Privacy]][Privacy]
+[![Terms][Button Terms]][Terms]
 
-Made in San Francisco · [support@sfpopos.app](mailto:support@sfpopos.app)
+Made in San Francisco by [Snow Studios][All Apps] · [support@snowstudios.app](mailto:support@snowstudios.app)
 
 </div>
 
 <!---------------------------------[ Buttons ]--------------------------------->
 
-[Button Website]: https://img.shields.io/badge/Website-sfpopos.app-37a779?style=for-the-badge&logo=safari&logoColor=white
+[Button Website]: https://img.shields.io/badge/SF_POPOS-Website-37a779?style=for-the-badge&logo=safari&logoColor=white
 [Button App Store]: https://img.shields.io/badge/App_Store-000000?style=for-the-badge&logo=apple&logoColor=white
 [Button Google Play]: https://img.shields.io/badge/Google_Play-414141?style=for-the-badge&logo=googleplay&logoColor=white
-[Button About]: https://img.shields.io/badge/About-1F6FEB?style=for-the-badge&logo=bookstack&logoColor=white
+[Button All Apps]: https://img.shields.io/badge/All_Apps-1F6FEB?style=for-the-badge&logo=apps&logoColor=white
 [Button Contact]: https://img.shields.io/badge/Contact-EF2D5E?style=for-the-badge&logo=maildotru&logoColor=white
 [Button Privacy]: https://img.shields.io/badge/Privacy-6E6E6E?style=for-the-badge
+[Button Terms]: https://img.shields.io/badge/Terms-6E6E6E?style=for-the-badge
 
-[Website]: https://sfpopos.app
+[Website]: https://snowstudios.app/apps/sf-popos
 [App Store]: https://apps.apple.com/us/app/sf-popos/id6749281919
 [Google Play]: https://play.google.com/store/apps/details?id=com.sfpopos.app
-[About]: https://sfpopos.app/about-us
-[Contact]: https://sfpopos.app/contact
-[Privacy]: https://sfpopos.app/privacy-policy
+[All Apps]: https://snowstudios.app/
+[Contact]: https://snowstudios.app/contact
+[Privacy]: https://snowstudios.app/legal/privacy?app=sf-popos
+[Terms]: https://snowstudios.app/legal/terms?app=sf-popos
