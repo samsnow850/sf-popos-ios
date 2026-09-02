@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS代表私有公共开放空间。这些是独特的广场、花园、屋顶露台和庭院，私人开发商必须向公众开放，以换取建造更高或更密集建筑的许可。";
 "about_popos.what_you_can_do" = "您可以做什么";
 "account.actions" = "操作";
+"account.connected_accounts.connect" = "关联";
+"account.connected_accounts.disconnect" = "取消关联";
 "account.copy_date" = "复制日期";
 "account.copy_email" = "复制电子邮件";
 "account.copy_hint" = "长按任何项目以复制到剪贴板";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "验证您的身份";
 "account.email" = "电子邮件";
 "account.email.your_address" = "您的电子邮件地址";
+"account.email_password.connect_subtitle" = "添加用于登录的电子邮件和密码";
+"account.email_password.connected" = "已关联电子邮件和密码";
+"account.email_password.disconnect_last_method" = "取消关联电子邮件和密码前，请先关联 Google 或 Apple。";
+"account.email_password.disconnect_message" = "取消关联后，您将无法使用此电子邮件和密码登录。您可以随时重新关联。";
+"account.email_password.disconnect_title" = "取消关联电子邮件和密码？";
+"account.email_password.error.already_connected" = "此账户已关联电子邮件和密码登录方式。";
+"account.email_password.error.email_in_use" = "该电子邮件已关联到其他账户。请登录该账户或使用其他电子邮件。";
+"account.email_password.error.link_failed" = "无法关联电子邮件和密码。";
+"account.email_password.footer" = "这会新增一种登录方式，不会更改您的账户、收藏或已保存的数据。密码请至少使用 6 个字符。";
+"account.email_password.navigation_title" = "添加电子邮件和密码";
+"account.email_password.section" = "登录信息";
+"account.email_password.title" = "电子邮件和密码";
 "account.error" = "错误";
 "account.error.load_image" = "加载图像失败：%@";
 "account.information" = "账户信息";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "头像更新成功！";
 "account.reset_password" = "重置密码";
 "account.reset_password.message" = "您确定要重置密码吗？密码重置电子邮件将发送到 %@。";
+"account.reset_password.prompt_title" = "重置密码？";
 "account.reset_password.send_email" = "发送重置电子邮件";
 "account.reset_password.success" = "密码重置电子邮件已发送！请检查您的收件箱。";
 "account.role" = "角色";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "2026年4月28日";
 "changelog.date.august_12_2025" = "2025年8月12日";
 "changelog.date.august_16_2025" = "2025年8月16日";
+"changelog.date.august_16_2026" = "2026年8月16日";
 "changelog.date.august_23_2025" = "2025年8月23日";
 "changelog.date.august_30_2025" = "2025年8月30日";
 "changelog.date.december_11_2025" = "2025年12月11日";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "这里";
 "faq.answer.contact_developer.suffix" = "。";
 "faq.answer.different" = "SF POPOS专门关注旧金山的私有公共开放空间（POPOS）- 其他指南经常忽视的隐藏绿地。我们的应用设计为离线工作，并提供有关这些独特公共空间的详细信息。";
-"faq.answer.free" = "是的！该应用100%%免费使用，无广告或应用内购买。";
+"faq.answer.free" = "是的！该应用100%免费使用，无广告或应用内购买。";
 "faq.answer.internet_required" = "不需要！除了地图功能外，应用在完全离线的情况下也能很好地工作。";
 "faq.answer.location_permission" = "我们使用您的位置来查找您附近最近的POPOS，以增强您的体验。";
 "faq.answer.map_location" = "检查您的设备设置中是否已为应用启用位置权限。确保您设备的位置服务已打开，然后尝试重启应用。";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "关于POPOS";
 "settings.accent_color" = "强调色";
 "settings.accent_color.blue" = "蓝色";
+"settings.accent_color.black" = "黑色";
 "settings.accent_color.green" = "绿色";
 "settings.accent_color.indigo" = "靛蓝色";
 "settings.accent_color.orange" = "橙色";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "正在发现您附近的开放POPOS...";
 "surprise.dialog.finding_title" = "正在为您寻找惊喜...";
 "surprise.dialog.no_open_title" = "没有开放的地点";
+"surprise.dialog.picking_spot" = "正在为您随机挑选一个开放的地点……";
+"surprise.dialog.rolling_title" = "正在掷骰子……";
 "surprise.finding_best" = "寻找最佳POPOS";
 "surprise.no_open_locations" = "当前没有开放的POPOS地点。请稍后再试！";
 "surprise.reload.1" = "还是不符合您的风格？";

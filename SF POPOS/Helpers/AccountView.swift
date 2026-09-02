@@ -11,6 +11,12 @@ import PhotosUI
 import UIKit
 import AuthenticationServices
 
+private enum AccountSheet: String, Identifiable {
+    case addEmailPassword
+
+    var id: String { rawValue }
+}
+
 struct AccountView: View {
     @ObservedObject var authManager = AuthManager.shared
     @Environment(\.dismiss) var dismiss
@@ -29,8 +35,10 @@ struct AccountView: View {
     @State private var showDeletePhotoAlert = false
     @State private var updatingProviderID: String?
     @State private var providerActionMessage: String?
+    @State private var showDisconnectEmailPasswordAlert = false
     @State private var showDisconnectGoogleAlert = false
     @State private var showDisconnectAppleAlert = false
+    @State private var presentedSheet: AccountSheet?
 
     @State private var showDeleteReauthMethodPicker = false
     @State private var deleteReauthProviderChoices: [String] = []
@@ -58,6 +66,7 @@ struct AccountView: View {
 
     private var isGoogleConnected: Bool { linkedProviderIDs.contains(GoogleAuthProviderID) }
     private var isAppleConnected: Bool { linkedProviderIDs.contains("apple.com") }
+    private var isEmailPasswordConnected: Bool { linkedProviderIDs.contains(EmailAuthProviderID) }
     private var isUpdatingProvider: Bool { updatingProviderID != nil }
 
     var body: some View {
@@ -124,12 +133,15 @@ struct AccountView: View {
                     SFAccountGroupCard {
                         SFAccountProviderRow(
                             iconSystemName: "envelope.fill",
-                            title: "account.email".localized,
-                            subtitle: emailAddress.isEmpty ? nil : emailAddress,
+                            title: "account.email_password.title".localized,
+                            subtitle: isEmailPasswordConnected
+                                ? emailAddress
+                                : "account.email_password.connect_subtitle".localized,
                             iconTint: .accentColor,
-                            connected: !emailAddress.isEmpty,
-                            disconnectable: false,
-                            isBusy: false
+                            connected: isEmailPasswordConnected,
+                            isBusy: updatingProviderID == EmailAuthProviderID,
+                            onConnect: { presentedSheet = .addEmailPassword },
+                            onDisconnect: requestDisconnectEmailPassword
                         )
                         SFAccountInsetDivider()
                         SFAccountProviderRow(
@@ -163,7 +175,7 @@ struct AccountView: View {
                     Spacer().frame(height: 28)
                     SFAccountSectionLabel(text: "account.actions".localized)
                     SFAccountGroupCard {
-                        if needsPasswordToDelete || authManager.user?.email != nil {
+                        if needsPasswordToDelete {
                             SFAccountNavigationRow(
                                 icon: "lock.rotation",
                                 title: "account.reset_password".localized,
@@ -195,6 +207,14 @@ struct AccountView: View {
             }
             .background(Color(.systemGroupedBackground))
             .photosPicker(isPresented: $showPhotosLibraryPicker, selection: $selectedPhoto, matching: .images)
+            .sheet(item: $presentedSheet) { sheet in
+                switch sheet {
+                case .addEmailPassword:
+                    AddEmailPasswordView(authManager: authManager) {
+                        providerActionMessage = "account.email_password.connected".localized
+                    }
+                }
+            }
             .navigationTitle("account.title".localized)
             .navigationBarTitleDisplayMode(.large)
             .onAppear {
@@ -226,7 +246,7 @@ struct AccountView: View {
             } message: {
                 Text("account.log_out.message".localized)
             }
-            .alert("account.reset_password".localized, isPresented: $showResetPasswordAlert) {
+            .alert("account.reset_password.prompt_title".localized, isPresented: $showResetPasswordAlert) {
                 Button("button.cancel".localized, role: .cancel) { }
                 Button("account.reset_password.send_email".localized) {
                     sendPasswordResetEmail()
@@ -250,6 +270,17 @@ struct AccountView: View {
                 Button("button.ok".localized, role: .cancel) { }
             } message: {
                 Text(errorMessage)
+            }
+            .alert("account.email_password.disconnect_title".localized, isPresented: $showDisconnectEmailPasswordAlert) {
+                Button("button.cancel".localized, role: .cancel) { }
+                Button("account.connected_accounts.disconnect".localized, role: .destructive) {
+                    disconnectProvider(
+                        EmailAuthProviderID,
+                        label: "account.email_password.title".localized
+                    )
+                }
+            } message: {
+                Text("account.email_password.disconnect_message".localized)
             }
             .alert("Disconnect Google?", isPresented: $showDisconnectGoogleAlert) {
                 Button("button.cancel".localized, role: .cancel) { }
@@ -676,6 +707,14 @@ struct AccountView: View {
         }
     }
 
+    private func requestDisconnectEmailPassword() {
+        guard linkedProviderIDs.count > 1 else {
+            showProviderError("account.email_password.disconnect_last_method".localized)
+            return
+        }
+        showDisconnectEmailPasswordAlert = true
+    }
+
     private func requestDisconnectGoogle() {
         guard linkedProviderIDs.count > 1 else {
             showProviderError("Connect another sign-in method before disconnecting Google.")
@@ -985,7 +1024,7 @@ private struct SFAccountProviderRow: View {
                 ProgressView().controlSize(.small)
             } else if connected {
                 if disconnectable, let onDisconnect {
-                    Button("Disconnect", action: onDisconnect)
+                    Button("account.connected_accounts.disconnect".localized, action: onDisconnect)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.red)
                         .buttonStyle(.plain)
@@ -994,17 +1033,146 @@ private struct SFAccountProviderRow: View {
                     .font(.system(size: 18))
                     .foregroundStyle(Color.accentColor)
             } else {
-                Button("Not connected") {
+                Button("account.connected_accounts.connect".localized) {
                     onConnect?()
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Color.accentColor)
                 .buttonStyle(.plain)
                 .disabled(onConnect == nil)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 16)
+    }
+}
+
+// MARK: - Add email/password sign-in
+
+private struct AddEmailPasswordView: View {
+    @ObservedObject var authManager: AuthManager
+    @Environment(\.dismiss) private var dismiss
+
+    let onLinked: () -> Void
+
+    @State private var email: String
+    @State private var password = ""
+    @State private var confirmPassword = ""
+    @State private var isLinking = false
+    @State private var errorMessage: String?
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case email, password, confirmPassword
+    }
+
+    init(authManager: AuthManager, onLinked: @escaping () -> Void) {
+        self.authManager = authManager
+        self.onLinked = onLinked
+        _email = State(initialValue: authManager.user?.email ?? "")
+    }
+
+    private var trimmedEmail: String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var canSubmit: Bool {
+        !trimmedEmail.isEmpty
+            && password.count >= 6
+            && password == confirmPassword
+            && !isLinking
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("account.email".localized, text: $email)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .textContentType(.emailAddress)
+                        .submitLabel(.next)
+                        .focused($focusedField, equals: .email)
+                        .onSubmit { focusedField = .password }
+
+                    SecureField("auth.password".localized, text: $password)
+                        .textContentType(.newPassword)
+                        .submitLabel(.next)
+                        .focused($focusedField, equals: .password)
+                        .onSubmit { focusedField = .confirmPassword }
+
+                    SecureField("auth.confirm_password".localized, text: $confirmPassword)
+                        .textContentType(.newPassword)
+                        .submitLabel(.done)
+                        .focused($focusedField, equals: .confirmPassword)
+                        .onSubmit(linkEmailPassword)
+                } header: {
+                    Text("account.email_password.section".localized)
+                } footer: {
+                    Text("account.email_password.footer".localized)
+                }
+
+                if !password.isEmpty, password.count < 6 {
+                    Text("auth.error.password_length".localized)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                } else if !confirmPassword.isEmpty, password != confirmPassword {
+                    Text("auth.error.passwords_not_match".localized)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+            }
+            .navigationTitle("account.email_password.navigation_title".localized)
+            .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
+            .interactiveDismissDisabled(isLinking)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("button.cancel".localized) { dismiss() }
+                        .disabled(isLinking)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        linkEmailPassword()
+                    } label: {
+                        if isLinking {
+                            ProgressView()
+                        } else {
+                            Text("account.connected_accounts.connect".localized)
+                        }
+                    }
+                    .disabled(!canSubmit)
+                }
+            }
+            .onAppear {
+                focusedField = trimmedEmail.isEmpty ? .email : .password
+            }
+        }
+    }
+
+    private func linkEmailPassword() {
+        guard canSubmit else { return }
+        focusedField = nil
+        errorMessage = nil
+        isLinking = true
+
+        authManager.linkEmailPassword(email: trimmedEmail, password: password) { result in
+            isLinking = false
+            switch result {
+            case .success:
+                onLinked()
+                dismiss()
+            case .failure(let error):
+                errorMessage = authManager.errorMessage ?? error.localizedDescription
+            }
+        }
     }
 }
 

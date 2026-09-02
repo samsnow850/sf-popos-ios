@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS 即係「私人擁有嘅公共開放空間」（Privately Owned Public Open Spaces）。呢啲係獨特嘅廣場、花園、天台平台同庭院，私人發展商為咗換取起更高更密建築物嘅許可，就要開放呢啲空間畀公眾使用。";
 "about_popos.what_you_can_do" = "你可以做啲咩";
 "account.actions" = "操作";
+"account.connected_accounts.connect" = "連結";
+"account.connected_accounts.disconnect" = "解除連結";
 "account.copy_date" = "複製日期";
 "account.copy_email" = "複製電郵";
 "account.copy_hint" = "長按任何項目可複製到剪貼簿";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "驗證你嘅身份";
 "account.email" = "電郵";
 "account.email.your_address" = "你嘅電郵地址";
+"account.email_password.connect_subtitle" = "加入電郵同密碼嚟登入";
+"account.email_password.connected" = "已連結電郵同密碼";
+"account.email_password.disconnect_last_method" = "解除電郵同密碼之前，請先連結 Google 或 Apple。";
+"account.email_password.disconnect_message" = "解除連結之後，你就唔可以用呢個電郵同密碼登入。你隨時可以再連結返。";
+"account.email_password.disconnect_title" = "解除電郵同密碼？";
+"account.email_password.error.already_connected" = "呢個帳戶已經連結咗電郵同密碼登入。";
+"account.email_password.error.email_in_use" = "呢個電郵已經連結咗第二個帳戶。請登入嗰個帳戶，或者用第二個電郵。";
+"account.email_password.error.link_failed" = "無法連結電郵同密碼。";
+"account.email_password.footer" = "呢個會加多一個登入方法，唔會改變你嘅帳戶、最愛或者已儲存嘅資料。密碼最少要 6 個字符。";
+"account.email_password.navigation_title" = "加入電郵同密碼";
+"account.email_password.section" = "登入資料";
+"account.email_password.title" = "電郵同密碼";
 "account.error" = "錯誤";
 "account.error.load_image" = "載入圖片失敗：%@";
 "account.information" = "帳戶資訊";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "頭像已成功更新！";
 "account.reset_password" = "重設密碼";
 "account.reset_password.message" = "確定要重設密碼？系統會將密碼重設電郵傳送到 %@。";
+"account.reset_password.prompt_title" = "重設密碼？";
 "account.reset_password.send_email" = "傳送重設電郵";
 "account.reset_password.success" = "密碼重設電郵已傳送！請檢查你嘅收件匣。";
 "account.role" = "角色";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "2026年4月28日";
 "changelog.date.august_12_2025" = "2025年8月12日";
 "changelog.date.august_16_2025" = "2025年8月16日";
+"changelog.date.august_16_2026" = "2026年8月16日";
 "changelog.date.august_23_2025" = "2025年8月23日";
 "changelog.date.august_30_2025" = "2025年8月30日";
 "changelog.date.december_11_2025" = "2025年12月11日";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "呢度";
 "faq.answer.contact_developer.suffix" = "。";
 "faq.answer.different" = "SF POPOS 專注於三藩市嘅私人擁有公共開放空間，呢啲隱藏嘅綠色空間經常被其他指南忽略。我哋嘅 App 設計成可以離線使用，並提供呢啲獨特公共空間嘅詳細資訊。";
-"faq.answer.free" = "係！呢個 App 100%% 免費使用，冇廣告亦都冇任何應用程式內購買。";
+"faq.answer.free" = "係！呢個 App 100% 免費使用，冇廣告亦都冇任何應用程式內購買。";
 "faq.answer.internet_required" = "唔使！除咗地圖功能之外，呢個 App 完全可以離線使用。";
 "faq.answer.location_permission" = "我哋用你嘅位置嚟搵最近你嘅 POPOS，令你嘅體驗更好。";
 "faq.answer.map_location" = "請檢查你裝置設定入面有冇開啟呢個 App 嘅位置權限。仲要確保裝置嘅定位服務已經開啟，再試下重新啟動 App。";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "關於 POPOS";
 "settings.accent_color" = "強調色";
 "settings.accent_color.blue" = "藍色";
+"settings.accent_color.black" = "黑色";
 "settings.accent_color.green" = "綠色";
 "settings.accent_color.indigo" = "靛藍色";
 "settings.accent_color.orange" = "橙色";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "搵緊附近開緊嘅 POPOS…";
 "surprise.dialog.finding_title" = "搵緊你嘅驚喜…";
 "surprise.dialog.no_open_title" = "冇開放中嘅地點";
+"surprise.dialog.picking_spot" = "為你隨機揀緊一個開放中嘅地點…";
+"surprise.dialog.rolling_title" = "擲緊骰仔…";
 "surprise.finding_best" = "搵緊最好嘅 POPOS";
 "surprise.no_open_locations" = "而家冇 POPOS 地點開放緊。遲啲再試下！";
 "surprise.reload.1" = "仲係唔啱你心水？";

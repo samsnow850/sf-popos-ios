@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOSは「私有公共開放空間（Privately Owned Public Open Spaces）」の略です。これらは、より高い建物や高密度の建物を建設する許可と引き換えに、民間開発業者が一般に開放することを義務付けられている、ユニークな広場、庭園、屋上テラス、中庭です。";
 "about_popos.what_you_can_do" = "できること";
 "account.actions" = "操作";
+"account.connected_accounts.connect" = "連携";
+"account.connected_accounts.disconnect" = "連携を解除";
 "account.copy_date" = "日付をコピー";
 "account.copy_email" = "メールをコピー";
 "account.copy_hint" = "任意の項目を長押ししてクリップボードにコピー";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "本人確認";
 "account.email" = "メールアドレス";
 "account.email.your_address" = "メールアドレス";
+"account.email_password.connect_subtitle" = "ログイン用のメールアドレスとパスワードを追加します";
+"account.email_password.connected" = "メールアドレスとパスワードを連携済み";
+"account.email_password.disconnect_last_method" = "メールアドレスとパスワードの連携を解除する前に、GoogleまたはAppleを連携してください。";
+"account.email_password.disconnect_message" = "連携を解除すると、このメールアドレスとパスワードではログインできなくなります。いつでも再度連携できます。";
+"account.email_password.disconnect_title" = "メールアドレスとパスワードの連携を解除しますか？";
+"account.email_password.error.already_connected" = "メールアドレスとパスワードでのログインは、すでにこのアカウントに連携されています。";
+"account.email_password.error.email_in_use" = "そのメールアドレスは別のアカウントに連携されています。そのアカウントでログインするか、別のメールアドレスを使用してください。";
+"account.email_password.error.link_failed" = "メールアドレスとパスワードを連携できませんでした。";
+"account.email_password.footer" = "アカウント、お気に入り、保存したデータを変更せずに、ログイン方法を追加します。パスワードは6文字以上で設定してください。";
+"account.email_password.navigation_title" = "メールアドレスとパスワードを追加";
+"account.email_password.section" = "ログイン情報";
+"account.email_password.title" = "メールアドレスとパスワード";
 "account.error" = "エラー";
 "account.error.load_image" = "画像の読み込みに失敗しました：%@";
 "account.information" = "アカウント情報";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "プロフィール写真が正常に更新されました！";
 "account.reset_password" = "パスワードをリセット";
 "account.reset_password.message" = "パスワードをリセットしてもよろしいですか？パスワードリセットメールが%@に送信されます。";
+"account.reset_password.prompt_title" = "パスワードをリセットしますか？";
 "account.reset_password.send_email" = "リセットメールを送信";
 "account.reset_password.success" = "パスワードリセットメールを送信しました！受信トレイを確認してください。";
 "account.role" = "役割";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "2026年4月28日";
 "changelog.date.august_12_2025" = "2025年8月12日";
 "changelog.date.august_16_2025" = "2025年8月16日";
+"changelog.date.august_16_2026" = "2026年8月16日";
 "changelog.date.august_23_2025" = "2025年8月23日";
 "changelog.date.august_30_2025" = "2025年8月30日";
 "changelog.date.december_11_2025" = "2025年12月11日";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "ここ";
 "faq.answer.contact_developer.suffix" = "。";
 "faq.answer.different" = "SF POPOSは、サンフランシスコの私有公共開放空間（POPOS）に特化しています。他のガイドでは見落とされがちな隠れた緑地です。当社のアプリはオフラインで動作するように設計されており、これらのユニークな公共空間に関する詳細な情報を提供します。";
-"faq.answer.free" = "はい！アプリは100%%無料で使用でき、広告やアプリ内購入はありません。";
+"faq.answer.free" = "はい！アプリは100%無料で使用でき、広告やアプリ内購入はありません。";
 "faq.answer.internet_required" = "いいえ！アプリは地図機能を除いて完全にオフラインで動作します。";
 "faq.answer.location_permission" = "あなたの位置情報を使用して、あなたの近くの最も近いPOPOSを見つけ、体験を向上させます。";
 "faq.answer.map_location" = "デバイス設定でアプリの位置情報の許可が有効になっていることを確認してください。デバイスの位置情報サービスがオンになっていることを確認し、アプリを再起動してみてください。";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "POPOSについて";
 "settings.accent_color" = "アクセントカラー";
 "settings.accent_color.blue" = "青";
+"settings.accent_color.black" = "黒";
 "settings.accent_color.green" = "緑";
 "settings.accent_color.indigo" = "インディゴ";
 "settings.accent_color.orange" = "オレンジ";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "お近くの開いているPOPOSを探しています...";
 "surprise.dialog.finding_title" = "サプライズを探しています...";
 "surprise.dialog.no_open_title" = "開いている場所がありません";
+"surprise.dialog.picking_spot" = "オープン中のスポットをランダムに選んでいます…";
+"surprise.dialog.rolling_title" = "サイコロを振っています…";
 "surprise.finding_best" = "最高のPOPOSを探しています";
 "surprise.no_open_locations" = "現在開いているPOPOSはありません。後でもう一度お試しください！";
 "surprise.reload.1" = "まだ気に入らない？";

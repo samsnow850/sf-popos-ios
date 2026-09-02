@@ -16,6 +16,8 @@ struct SearchView: View {
     @State private var selectedLocation: POPOSLocation?
     @StateObject private var locationManager = LocationManager()
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @State private var showOpenNowOnly = false
+    @State private var selectedAmenityFilters: Set<AmenityListFilterOption> = []
     
     var allLocations: [POPOSLocation] {
         _ = overrideManager.lastUpdated
@@ -28,10 +30,9 @@ struct SearchView: View {
     }
     
     var filteredLocations: [POPOSLocation] {
-        if searchText.isEmpty {
-            return allLocations
-        } else {
-            return allLocations.filter { location in
+        var locations = allLocations
+        if !searchText.isEmpty {
+            locations = locations.filter { location in
                 location.localizedName.localizedCaseInsensitiveContains(searchText) ||
                 location.name.localizedCaseInsensitiveContains(searchText) ||
                 location.address.localizedCaseInsensitiveContains(searchText) ||
@@ -39,15 +40,47 @@ struct SearchView: View {
                 location.hours.localizedCaseInsensitiveContains(searchText)
             }
         }
+        if showOpenNowOnly {
+            locations = locations.filter(isLocationOpenNow)
+        }
+        if !selectedAmenityFilters.isEmpty {
+            locations = locations.filter { location in
+                selectedAmenityFilters.allSatisfy { matchesAmenityListFilter(location, $0) }
+            }
+        }
+        return locations
+    }
+
+    private var hasActiveQuickFilters: Bool {
+        showOpenNowOnly || !selectedAmenityFilters.isEmpty
+    }
+
+    @ViewBuilder
+    private var searchEmptyState: some View {
+        if searchText.isEmpty {
+            ContentUnavailableView(
+                "home.empty_state.title".localized,
+                systemImage: "line.3.horizontal.decrease.circle",
+                description: Text("home.empty_state.message".localized)
+            )
+        } else {
+            ContentUnavailableView.search(text: searchText)
+        }
     }
     
     // iPad layout with 2-column grid
     private var iPadLayout: some View {
         ScrollView {
             VStack(spacing: 16) {
-                if filteredLocations.isEmpty && !searchText.isEmpty {
+                DiscoveryQuickFilterBar(
+                    showOpenNow: $showOpenNowOnly,
+                    selectedAmenities: $selectedAmenityFilters
+                )
+                .padding(.top, 4)
+
+                if filteredLocations.isEmpty && (!searchText.isEmpty || hasActiveQuickFilters) {
                     // Empty state for search
-                    ContentUnavailableView.search(text: searchText)
+                    searchEmptyState
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 60)
                 } else {
@@ -78,9 +111,17 @@ struct SearchView: View {
     // iPhone layout with List
     private var iPhoneLayout: some View {
         List {
-            if filteredLocations.isEmpty && !searchText.isEmpty {
+            DiscoveryQuickFilterBar(
+                showOpenNow: $showOpenNowOnly,
+                selectedAmenities: $selectedAmenityFilters
+            )
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+
+            if filteredLocations.isEmpty && (!searchText.isEmpty || hasActiveQuickFilters) {
                 Section {
-                    ContentUnavailableView.search(text: searchText)
+                    searchEmptyState
                         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                         .listRowBackground(Color.clear)
                 }

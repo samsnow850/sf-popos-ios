@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "Ang POPOS ay nangangahulugang Privately Owned Public Open Spaces. Ito ay mga natatanging plaza, hardin, rooftop terraces, at courtyards na kinakailangan ng mga pribadong developer na gawing available sa publiko kapalit ng permiso na magtayo ng mas mataas o mas siksik na mga gusali.";
 "about_popos.what_you_can_do" = "Ano ang Maaari Mong Gawin";
 "account.actions" = "Mga Aksyon";
+"account.connected_accounts.connect" = "Ikonekta";
+"account.connected_accounts.disconnect" = "Idiskonekta";
 "account.copy_date" = "Kopyahin ang Petsa";
 "account.copy_email" = "Kopyahin ang Email";
 "account.copy_hint" = "Long press ang anumang item para kopyahin sa clipboard";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "I-verify na ikaw ito";
 "account.email" = "Email";
 "account.email.your_address" = "iyong email address";
+"account.email_password.connect_subtitle" = "Magdagdag ng email at password para sa pag-sign in";
+"account.email_password.connected" = "Nakakonekta ang email at password";
+"account.email_password.disconnect_last_method" = "Ikonekta ang Google o Apple bago idiskonekta ang email at password.";
+"account.email_password.disconnect_message" = "Hindi ka makakapag-sign in gamit ang email at password na ito pagkatapos itong idiskonekta. Maaari mo itong ikonekta muli anumang oras.";
+"account.email_password.disconnect_title" = "Idiskonekta ang Email at Password?";
+"account.email_password.error.already_connected" = "Nakakonekta na sa account na ito ang pag-sign in gamit ang email at password.";
+"account.email_password.error.email_in_use" = "Nakakonekta na ang email na iyon sa ibang account. Mag-sign in sa account na iyon o gumamit ng ibang email.";
+"account.email_password.error.link_failed" = "Hindi maikonekta ang email at password.";
+"account.email_password.footer" = "Nagdaragdag ito ng ibang paraan ng pag-sign in nang hindi binabago ang iyong account, mga paborito, o naka-save na data. Gumamit ng hindi bababa sa 6 na character para sa iyong password.";
+"account.email_password.navigation_title" = "Magdagdag ng Email at Password";
+"account.email_password.section" = "Mga detalye ng pag-sign in";
+"account.email_password.title" = "Email at Password";
 "account.error" = "Error";
 "account.error.load_image" = "Nabigo ang pag-load ng image: %@";
 "account.information" = "Impormasyon ng Account";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "Matagumpay na na-update ang profile picture!";
 "account.reset_password" = "I-reset ang Password";
 "account.reset_password.message" = "Sigurado ka bang gusto mong i-reset ang iyong password? Ang password reset email ay ipapadala sa %@.";
+"account.reset_password.prompt_title" = "I-reset ang iyong password?";
 "account.reset_password.send_email" = "Ipadala ang Reset Email";
 "account.reset_password.success" = "Naipadala na ang password reset email! Pakisuri ang iyong inbox.";
 "account.role" = "Role";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "Abril 28, 2026";
 "changelog.date.august_12_2025" = "Agosto 12, 2025";
 "changelog.date.august_16_2025" = "Agosto 16, 2025";
+"changelog.date.august_16_2026" = "Agosto 16, 2026";
 "changelog.date.august_23_2025" = "Agosto 23, 2025";
 "changelog.date.august_30_2025" = "Agosto 30, 2025";
 "changelog.date.december_11_2025" = "Disyembre 11, 2025";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "dito";
 "faq.answer.contact_developer.suffix" = ".";
 "faq.answer.different" = "Ang SF POPOS ay nakatuon nang partikular sa Privately Owned Public Open Spaces ng San Francisco - mga nakatagong green space na madalas na napapansin ng iba pang mga gabay. Ang aming app ay idinisenyo upang gumana offline at nagbibigay ng detalyadong impormasyon tungkol sa mga natatanging public space na ito.";
-"faq.answer.free" = "OO! Ang app ay 100%% libre na gamitin nang walang ads o in-app purchases.";
+"faq.answer.free" = "OO! Ang app ay 100% libre na gamitin nang walang ads o in-app purchases.";
 "faq.answer.internet_required" = "Hindi! Ang app ay gumagana nang lubos na offline maliban sa map functionality.";
 "faq.answer.location_permission" = "Ginagamit namin ang iyong lokasyon upang mahanap ang pinakamalapit na POPOS malapit sa iyo upang mapabuti ang iyong karanasan.";
 "faq.answer.map_location" = "Suriin na naka-enable ang location permissions para sa app sa iyong device settings. Tiyaking naka-on ang location services ng iyong device at subukan na i-restart ang app.";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "Tungkol sa POPOS";
 "settings.accent_color" = "Kulay ng Accent";
 "settings.accent_color.blue" = "Asul";
+"settings.accent_color.black" = "Itim";
 "settings.accent_color.green" = "Berde";
 "settings.accent_color.indigo" = "Indigo";
 "settings.accent_color.orange" = "Kahel";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "Tumutuklas ng bukas na POPOS malapit sa iyo...";
 "surprise.dialog.finding_title" = "Hinahanap ang Iyong Surprise...";
 "surprise.dialog.no_open_title" = "Walang Bukas na Lokasyon";
+"surprise.dialog.picking_spot" = "Pumipili ng random na bukas na lugar para sa iyo…";
+"surprise.dialog.rolling_title" = "Pinagugulong ang dice…";
 "surprise.finding_best" = "Hinahanap ang pinakamahusay na POPOS";
 "surprise.no_open_locations" = "Walang bukas na mga lokasyon ng POPOS sa ngayon. Subukan mamaya!";
 "surprise.reload.1" = "Hindi pa rin ang style mo?";

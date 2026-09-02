@@ -32,30 +32,14 @@ final class SF_POPOSUITests: XCTestCase {
     }
 
     @MainActor
-    func testSmartSurpriseIsReachable() throws {
+    func testSurpriseMeRollsTheDice() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]
         app.launch()
         let surprise = app.buttons["home-surprise-button"]
         XCTAssertTrue(surprise.waitForExistence(timeout: 8))
         surprise.tap()
-        XCTAssertTrue(app.otherElements["smart-surprise-sheet"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["Open now"].exists)
-    }
-
-    @MainActor
-    func testTripPlannerIsReachable() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing"]
-        app.launch()
-        let planner = app.buttons["home-trip-planner-button"]
-        XCTAssertTrue(planner.waitForExistence(timeout: 8))
-        planner.tap()
-        XCTAssertTrue(app.otherElements["trip-planner-sheet"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.navigationBars["Plan a walk"].exists)
-        XCTAssertTrue(app.buttons["30 minutes"].exists)
-        app.buttons["Create my walk"].tap()
-        XCTAssertTrue(app.staticTexts["Approximate route"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.otherElements["surprise-me-overlay"].waitForExistence(timeout: 3))
     }
 
     @MainActor

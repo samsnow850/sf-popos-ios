@@ -8,9 +8,6 @@ struct SavedExplorationHub: View {
     @State private var showCreate = false
     @State private var collectionName = ""
     @State private var error: String?
-    @State private var showPlanner = false
-    @State private var selectedLocation: POPOSLocation?
-    @StateObject private var locationManager = LocationManager()
     @ObservedObject private var favorites = FavoritesManager.shared
     @ObservedObject private var visited = VisitedManager.shared
     @ObservedObject private var collections = SavedCollectionManager.shared
@@ -31,8 +28,6 @@ struct SavedExplorationHub: View {
             }
             .alert("Couldn’t update collections", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK", role: .cancel) { error = nil } } message: { Text(error ?? "") }
             .onAppear { collections.startSync() }
-            .sheet(isPresented: $showPlanner) { TripPlannerView(locationManager: locationManager) { selectedLocation = $0 } }
-            .sheet(item: $selectedLocation) { LocationDetailView(location: $0) }
         }
     }
 
@@ -56,7 +51,6 @@ struct SavedExplorationHub: View {
                 overviewButton("Want to Visit", count: favorites.favoriteIDs.count, icon: "heart.fill", destination: .want)
                 overviewButton("Visited", count: visited.visitedIDs.count, icon: "checkmark.circle.fill", destination: .visited)
                 overviewButton("Collections", count: collections.collections.count, icon: "square.stack.3d.up.fill", destination: .collections)
-                Button { showPlanner = true } label: { Label("Plan a walk", systemImage: "figure.walk").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
             }.padding()
         }
     }

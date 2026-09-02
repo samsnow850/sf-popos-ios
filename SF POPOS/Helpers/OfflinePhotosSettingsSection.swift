@@ -13,20 +13,59 @@ struct OfflinePhotosSettingsSection: View {
     @ObservedObject private var pack = OfflinePhotoPackManager.shared
     @ObservedObject private var network = POPOSNetworkMonitor.shared
     @State private var showRemoveConfirmation = false
-    @State private var pendingGuideAreas: Set<AreaFilter>?
+    @State private var showDownloadConfirmation = false
 
     var body: some View {
         Section {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Offline San Francisco guide").fontWeight(.semibold)
-                Text(pack.selectedGuideAreas.isEmpty ? "Full city" : pack.selectedGuideAreas.map(\.localizedTitle).sorted().joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
-                Menu("Choose guide scope") {
-                    Button("Full city") { pendingGuideAreas = [] }
-                    ForEach(AreaFilter.allCases.filter { $0 != .all }, id: \.self) { area in
-                        Button { var next = pack.selectedGuideAreas; if !next.insert(area).inserted { next.remove(area) }; pendingGuideAreas = next } label: { Label(area.localizedTitle, systemImage: pack.selectedGuideAreas.contains(area) ? "checkmark" : "") }
-                    }
+            HStack {
+                Label {
+                    Text("Download Sections")
+                } icon: {
+                    Image(systemName: "square.grid.2x2")
                 }
+
+                Spacer(minLength: 12)
+
+                // Matches the trailing control of the `.menu` pickers above (Theme, Default
+                // Map, Language): only this label is tappable, never the whole row.
+                Menu {
+                    Button {
+                        pack.selectedGuideAreas = []
+                    } label: {
+                        Label(
+                            "Full city",
+                            systemImage: pack.selectedGuideAreas.isEmpty ? "checkmark" : ""
+                        )
+                    }
+
+                    Section {
+                        ForEach(AreaFilter.allCases.filter { $0 != .all }, id: \.self) { area in
+                            Button {
+                                toggleGuideArea(area)
+                            } label: {
+                                Label(
+                                    area.localizedTitle,
+                                    systemImage: pack.selectedGuideAreas.contains(area) ? "checkmark" : ""
+                                )
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(selectedAreaSummary)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.footnote)
+                    }
+                    .foregroundStyle(Color.accentColor)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(pack.isDownloading)
+                .accessibilityLabel("Download sections")
+                .accessibilityValue(selectedAreaSummary)
             }
+
             switch pack.status {
             case .loading:
                 loadingRow
@@ -81,10 +120,17 @@ struct OfflinePhotosSettingsSection: View {
                 pack.cancelDownload()
             }
         }
-        .confirmationDialog("Change offline guide scope?", isPresented: Binding(get: { pendingGuideAreas != nil }, set: { if !$0 { pendingGuideAreas = nil } }), titleVisibility: .visible) {
-            Button("Change scope") { if let pendingGuideAreas { pack.selectedGuideAreas = pendingGuideAreas }; pendingGuideAreas = nil }
-            Button("Cancel", role: .cancel) { pendingGuideAreas = nil }
-        } message: { Text("Files outside the new scope are removed only after you confirm and update the guide.") }
+        .alert(
+            "Download offline guide?",
+            isPresented: $showDownloadConfirmation
+        ) {
+            Button("settings.offline_photos.download".localized) {
+                pack.startDownload()
+            }
+            Button("button.cancel".localized, role: .cancel) {}
+        } message: {
+            Text(downloadConfirmationMessage)
+        }
     }
 
     private var downloadAlertConfiguration: POPOSProgressAlertConfiguration {
@@ -116,6 +162,47 @@ struct OfflinePhotosSettingsSection: View {
         )
     }
 
+    private var selectedAreaSummary: String {
+        guard !pack.selectedGuideAreas.isEmpty else { return "Full city" }
+        if pack.selectedGuideAreas.count == 1 {
+            return pack.selectedGuideAreas.first?.localizedTitle ?? "Full city"
+        }
+        return "\(pack.selectedGuideAreas.count) areas"
+    }
+
+    private var selectedAreaList: String {
+        pack.selectedGuideAreas.map(\.localizedTitle).sorted().formatted(.list(type: .and))
+    }
+
+    private var downloadConfirmationMessage: String {
+        var parts: [String] = [
+            pack.selectedGuideAreas.isEmpty
+                ? "Place details and photos for the full city will be saved on this device."
+                : "Place details and photos for \(selectedAreaList) will be saved on this device."
+        ]
+
+        let bytes = pack.pendingDownloadBytes > 0 ? pack.pendingDownloadBytes : pack.estimatedTotalBytes
+        if bytes > 0 {
+            parts.append("settings.offline_photos.estimated_size".localized(
+                with: OfflineImageFormatting.byteSize(bytes)
+            ))
+        }
+
+        if !pack.selectedGuideAreas.isEmpty, pack.hasAnyDownloadedFiles {
+            parts.append("Downloaded files outside these sections are removed when the download finishes.")
+        }
+
+        return parts.joined(separator: "\n\n")
+    }
+
+    private func toggleGuideArea(_ area: AreaFilter) {
+        var next = pack.selectedGuideAreas
+        if !next.insert(area).inserted {
+            next.remove(area)
+        }
+        pack.selectedGuideAreas = next
+    }
+
     // MARK: - States
 
     private var loadingRow: some View {
@@ -128,27 +215,12 @@ struct OfflinePhotosSettingsSection: View {
 
     @ViewBuilder
     private var offerRows: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label {
-                Text("settings.offline_photos.title".localized)
-                    .fontWeight(.semibold)
-            } icon: {
-                Image(systemName: "arrow.down.circle")
-            }
-            Text("settings.offline_photos.description".localized)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if pack.estimatedTotalBytes > 0 {
-                Text("settings.offline_photos.estimated_size".localized(
-                    with: OfflineImageFormatting.byteSize(pack.estimatedTotalBytes)
-                ))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 2)
-
-        downloadButton(titleKey: "settings.offline_photos.download")
+        downloadButton(
+            title: "settings.offline_photos.title".localized,
+            detail: pack.estimatedTotalBytes > 0
+                ? OfflineImageFormatting.byteSize(pack.estimatedTotalBytes)
+                : nil
+        )
     }
 
     @ViewBuilder
@@ -175,7 +247,13 @@ struct OfflinePhotosSettingsSection: View {
         }
         .padding(.vertical, 2)
 
-        downloadButton(titleKey: "settings.offline_photos.resume")
+        downloadButton(
+            title: "settings.offline_photos.resume".localized,
+            detail: pack.pendingDownloadBytes > 0
+                ? OfflineImageFormatting.byteSize(pack.pendingDownloadBytes)
+                : nil,
+            confirms: false
+        )
         removeButton
     }
 
@@ -207,7 +285,12 @@ struct OfflinePhotosSettingsSection: View {
         .padding(.vertical, 2)
 
         if showsUpdateBanner {
-            downloadButton(titleKey: "settings.offline_photos.update")
+            downloadButton(
+                title: "settings.offline_photos.update".localized,
+                detail: pack.pendingDownloadBytes > 0
+                    ? OfflineImageFormatting.byteSize(pack.pendingDownloadBytes)
+                    : nil
+            )
         }
 
         Button {
@@ -311,12 +394,35 @@ struct OfflinePhotosSettingsSection: View {
 
     // MARK: - Buttons
 
-    private func downloadButton(titleKey: String) -> some View {
+    /// The one control that actually starts a download. Prominent and full width so it
+    /// reads as an action rather than another list row; `confirms` adds the alert that
+    /// spells out what gets saved (and what gets removed) before anything is fetched.
+    private func downloadButton(title: String, detail: String? = nil, confirms: Bool = true) -> some View {
         Button {
-            pack.startDownload()
+            if confirms {
+                showDownloadConfirmation = true
+            } else {
+                pack.startDownload()
+            }
         } label: {
-            Label(titleKey.localized, systemImage: "arrow.down.circle.fill")
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .imageScale(.large)
+                Text(title)
+                    .multilineTextAlignment(.leading)
+                if let detail {
+                    Spacer(minLength: 8)
+                    Text(detail)
+                        .font(.subheadline)
+                        .opacity(0.8)
+                }
+            }
+            .fontWeight(.semibold)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .tint(.accentColor)
         .disabled(!pack.canStartDownload)
     }
 

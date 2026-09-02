@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS는 개인 소유 공공 오픈 스페이스(Privately Owned Public Open Spaces)의 약자입니다. 이는 민간 개발자가 더 높거나 밀도가 높은 건물을 지을 수 있는 허가를 받는 대가로 대중에게 제공해야 하는 독특한 광장, 정원, 옥상 테라스 및 안뜰입니다.";
 "about_popos.what_you_can_do" = "당신이 할 수 있는 일";
 "account.actions" = "행위";
+"account.connected_accounts.connect" = "연결";
+"account.connected_accounts.disconnect" = "연결 해제";
 "account.copy_date" = "날짜 복사";
 "account.copy_email" = "이메일 복사";
 "account.copy_hint" = "클립보드에 복사하려면 항목을 길게 누르세요.";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "본인 확인";
 "account.email" = "이메일";
 "account.email.your_address" = "귀하의 이메일 주소";
+"account.email_password.connect_subtitle" = "로그인에 사용할 이메일과 비밀번호를 추가하세요";
+"account.email_password.connected" = "이메일 및 비밀번호 연결됨";
+"account.email_password.disconnect_last_method" = "이메일과 비밀번호의 연결을 해제하기 전에 Google 또는 Apple을 연결하세요.";
+"account.email_password.disconnect_message" = "연결을 해제하면 이 이메일과 비밀번호로 로그인할 수 없습니다. 언제든지 다시 연결할 수 있습니다.";
+"account.email_password.disconnect_title" = "이메일 및 비밀번호 연결을 해제할까요?";
+"account.email_password.error.already_connected" = "이메일 및 비밀번호 로그인이 이미 이 계정에 연결되어 있습니다.";
+"account.email_password.error.email_in_use" = "해당 이메일은 이미 다른 계정에 연결되어 있습니다. 그 계정으로 로그인하거나 다른 이메일을 사용하세요.";
+"account.email_password.error.link_failed" = "이메일과 비밀번호를 연결할 수 없습니다.";
+"account.email_password.footer" = "계정, 즐겨찾기, 저장된 데이터를 변경하지 않고 로그인 방법을 추가합니다. 비밀번호는 6자 이상으로 설정하세요.";
+"account.email_password.navigation_title" = "이메일 및 비밀번호 추가";
+"account.email_password.section" = "로그인 정보";
+"account.email_password.title" = "이메일 및 비밀번호";
 "account.error" = "오류";
 "account.error.load_image" = "이미지를 로드하지 못했습니다: %@";
 "account.information" = "계정 정보";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "프로필 사진이 업데이트되었습니다!";
 "account.reset_password" = "비밀번호 재설정";
 "account.reset_password.message" = "비밀번호를 재설정하시겠습니까? 비밀번호 재설정 이메일이 %@(으)로 전송됩니다.";
+"account.reset_password.prompt_title" = "비밀번호를 재설정할까요?";
 "account.reset_password.send_email" = "재설정 이메일 보내기";
 "account.reset_password.success" = "비밀번호 재설정 메일이 발송되었습니다! 받은 편지함을 확인하세요.";
 "account.role" = "역할";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "2026년 4월 28일";
 "changelog.date.august_12_2025" = "2025년 8월 12일";
 "changelog.date.august_16_2025" = "2025년 8월 16일";
+"changelog.date.august_16_2026" = "2026년 8월 16일";
 "changelog.date.august_23_2025" = "2025년 8월 23일";
 "changelog.date.august_30_2025" = "2025년 8월 30일";
 "changelog.date.december_11_2025" = "2025년 12월 11일";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "여기";
 "faq.answer.contact_developer.suffix" = ".";
 "faq.answer.different" = "SF POPOS는 특히 샌프란시스코의 개인 소유 공공 개방 공간, 즉 다른 가이드에서 종종 간과하는 숨겨진 녹지 공간에 중점을 둡니다. 우리 앱은 오프라인에서 작동하도록 설계되었으며 이러한 독특한 공공 장소에 대한 자세한 정보를 제공합니다.";
-"faq.answer.free" = "예! 이 앱은 광고나 인앱 구매 없이 100%% 무료로 사용할 수 있습니다.";
+"faq.answer.free" = "예! 이 앱은 광고나 인앱 구매 없이 100% 무료로 사용할 수 있습니다.";
 "faq.answer.internet_required" = "아니요! 이 앱은 지도 기능을 제외하면 오프라인에서도 완벽하게 작동합니다.";
 "faq.answer.location_permission" = "우리는 귀하의 경험을 향상시키기 위해 귀하의 위치를 ​​사용하여 귀하와 가장 가까운 POPOS를 찾습니다.";
 "faq.answer.map_location" = "기기 설정에서 앱에 대한 위치 권한이 활성화되어 있는지 확인하세요. 기기의 위치 서비스가 켜져 있는지 확인하고 앱을 다시 시작해 보세요.";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "포포스 소개";
 "settings.accent_color" = "악센트 색상";
 "settings.accent_color.blue" = "파란색";
+"settings.accent_color.black" = "검은색";
 "settings.accent_color.green" = "녹색";
 "settings.accent_color.indigo" = "남빛";
 "settings.accent_color.orange" = "주황색";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "근처에 오픈된 POPOS를 발견했습니다...";
 "surprise.dialog.finding_title" = "당신의 놀라움을 찾는 중...";
 "surprise.dialog.no_open_title" = "열린 위치 없음";
+"surprise.dialog.picking_spot" = "지금 열려 있는 장소를 무작위로 고르는 중…";
+"surprise.dialog.rolling_title" = "주사위를 굴리는 중…";
 "surprise.finding_best" = "최고의 POPOS 찾기";
 "surprise.no_open_locations" = "현재 열려 있는 POPOS 위치가 없습니다. 나중에 다시 시도해 보세요!";
 "surprise.reload.1" = "아직도 당신의 스타일이 아니신가요?";

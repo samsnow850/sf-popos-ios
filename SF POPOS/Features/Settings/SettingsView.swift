@@ -195,6 +195,7 @@ struct SettingsView: View {
 
                     Picker(selection: accentColorPreference) {
                         Text("settings.accent_color.blue".localized).tag(AccentColorOption.blue)
+                        Text("settings.accent_color.black".localized).tag(AccentColorOption.black)
                         Text("settings.accent_color.green".localized).tag(AccentColorOption.green)
                         Text("settings.accent_color.red".localized).tag(AccentColorOption.red)
                         Text("settings.accent_color.purple".localized).tag(AccentColorOption.purple)

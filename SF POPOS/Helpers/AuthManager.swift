@@ -272,6 +272,66 @@ class AuthManager: ObservableObject {
         coordinator.start(from: presentingViewController)
     }
 
+    /// Adds email/password sign-in to the current Firebase user without creating a second account.
+    func linkEmailPassword(
+        email: String,
+        password: String,
+        completion: @escaping (Result<Void, Error>) -> Void
+    ) {
+        guard let currentUser = Auth.auth().currentUser else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_user".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedEmail.isEmpty else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.invalid_email".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+        guard password.count >= 6 else {
+            let error = NSError(
+                domain: "AuthManager",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.password_length".localized]
+            )
+            completion(.failure(error))
+            return
+        }
+
+        let credential = EmailAuthProvider.credential(withEmail: trimmedEmail, password: password)
+        currentUser.link(with: credential) { [weak self] authResult, error in
+            DispatchQueue.main.async {
+                if let error {
+                    self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                guard let linkedUser = authResult?.user else {
+                    let error = NSError(
+                        domain: "AuthManager",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "account.email_password.error.link_failed".localized]
+                    )
+                    self?.errorMessage = error.localizedDescription
+                    completion(.failure(error))
+                    return
+                }
+                self?.publishProviderChange(linkedUser)
+                completion(.success(()))
+            }
+        }
+    }
+
     /// Removes a provider while always retaining at least one usable sign-in method.
     func unlinkProvider(_ providerID: String, completion: @escaping (Result<Void, Error>) -> Void) {
         guard let currentUser = Auth.auth().currentUser else {
@@ -1235,6 +1295,10 @@ class AuthManager: ObservableObject {
                 return "auth.error.user_disabled".localized
             case 17007: // ERROR_EMAIL_ALREADY_IN_USE
                 return "auth.error.email_in_use".localized
+            case 17015: // ERROR_PROVIDER_ALREADY_LINKED
+                return "account.email_password.error.already_connected".localized
+            case 17025: // ERROR_CREDENTIAL_ALREADY_IN_USE
+                return "account.email_password.error.email_in_use".localized
             case 17008: // ERROR_INVALID_EMAIL
                 return "auth.error.invalid_email".localized
             case 17009: // ERROR_WRONG_PASSWORD

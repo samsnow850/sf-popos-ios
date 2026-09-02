@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS significa Espacios Públicos Abiertos de Propiedad Privada. Son plazas, jardines, terrazas en la azotea y patios únicos que los desarrolladores privados deben poner a disposición del público a cambio de permiso para construir edificios más altos o densos.";
 "about_popos.what_you_can_do" = "Lo Que Puedes Hacer";
 "account.actions" = "Acciones";
+"account.connected_accounts.connect" = "Conectar";
+"account.connected_accounts.disconnect" = "Desconectar";
 "account.copy_date" = "Copiar Fecha";
 "account.copy_email" = "Copiar Correo";
 "account.copy_hint" = "Mantén presionado cualquier elemento para copiar al portapapeles";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "Verifica que eres tú";
 "account.email" = "Correo Electrónico";
 "account.email.your_address" = "tu dirección de correo electrónico";
+"account.email_password.connect_subtitle" = "Añade un correo electrónico y una contraseña para iniciar sesión";
+"account.email_password.connected" = "Correo electrónico y contraseña conectados";
+"account.email_password.disconnect_last_method" = "Conecta Google o Apple antes de desconectar el correo electrónico y la contraseña.";
+"account.email_password.disconnect_message" = "No podrás iniciar sesión con este correo electrónico y esta contraseña después de desconectarlos. Puedes volver a conectarlos cuando quieras.";
+"account.email_password.disconnect_title" = "¿Desconectar correo electrónico y contraseña?";
+"account.email_password.error.already_connected" = "El inicio de sesión con correo electrónico y contraseña ya está conectado a esta cuenta.";
+"account.email_password.error.email_in_use" = "Ese correo electrónico ya está conectado a otra cuenta. Inicia sesión en esa cuenta o usa un correo diferente.";
+"account.email_password.error.link_failed" = "No se pudo conectar el correo electrónico y la contraseña.";
+"account.email_password.footer" = "Esto añade otra forma de iniciar sesión sin cambiar tu cuenta, tus favoritos ni tus datos guardados. Usa al menos 6 caracteres para tu contraseña.";
+"account.email_password.navigation_title" = "Añadir Correo y Contraseña";
+"account.email_password.section" = "Datos de inicio de sesión";
+"account.email_password.title" = "Correo y Contraseña";
 "account.error" = "Error";
 "account.error.load_image" = "Error al cargar la imagen: %@";
 "account.information" = "Información de la Cuenta";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "¡Foto de perfil actualizada exitosamente!";
 "account.reset_password" = "Restablecer Contraseña";
 "account.reset_password.message" = "¿Estás seguro de que quieres restablecer tu contraseña? Se enviará un correo de restablecimiento de contraseña a %@.";
+"account.reset_password.prompt_title" = "¿Restablecer tu contraseña?";
 "account.reset_password.send_email" = "Enviar Correo de Restablecimiento";
 "account.reset_password.success" = "¡Correo de restablecimiento de contraseña enviado! Por favor revisa tu bandeja de entrada.";
 "account.role" = "Rol";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "28 de abril de 2026";
 "changelog.date.august_12_2025" = "12 de agosto de 2025";
 "changelog.date.august_16_2025" = "16 de agosto de 2025";
+"changelog.date.august_16_2026" = "16 de agosto de 2026";
 "changelog.date.august_23_2025" = "23 de agosto de 2025";
 "changelog.date.august_30_2025" = "30 de agosto de 2025";
 "changelog.date.december_11_2025" = "11 de diciembre de 2025";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "aquí";
 "faq.answer.contact_developer.suffix" = ".";
 "faq.answer.different" = "SF POPOS se enfoca específicamente en los Espacios Públicos Abiertos de Propiedad Privada de San Francisco: espacios verdes ocultos que a menudo son pasados por alto por otras guías. Nuestra app está diseñada para funcionar sin conexión y proporciona información detallada sobre estos espacios públicos únicos.";
-"faq.answer.free" = "¡SÍ! La app es 100%% gratuita de usar sin anuncios ni compras dentro de la app.";
+"faq.answer.free" = "¡SÍ! La app es 100% gratuita de usar sin anuncios ni compras dentro de la app.";
 "faq.answer.internet_required" = "¡No! La app funciona perfectamente sin conexión excepto para la funcionalidad del mapa.";
 "faq.answer.location_permission" = "Usamos tu ubicación para encontrar los POPOS más cercanos a ti para mejorar tu experiencia.";
 "faq.answer.map_location" = "Verifica que los permisos de ubicación estén habilitados para la app en la configuración de tu dispositivo. Asegúrate de que los servicios de ubicación de tu dispositivo estén activados e intenta reiniciar la app.";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "Acerca de POPOS";
 "settings.accent_color" = "Color de Acento";
 "settings.accent_color.blue" = "Azul";
+"settings.accent_color.black" = "Negro";
 "settings.accent_color.green" = "Verde";
 "settings.accent_color.indigo" = "Índigo";
 "settings.accent_color.orange" = "Naranja";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "Descubriendo un POPOS abierto cerca de ti...";
 "surprise.dialog.finding_title" = "Buscando tu sorpresa...";
 "surprise.dialog.no_open_title" = "Sin ubicaciones abiertas";
+"surprise.dialog.picking_spot" = "Eligiendo al azar un lugar abierto para ti…";
+"surprise.dialog.rolling_title" = "Lanzando los dados…";
 "surprise.finding_best" = "Encontrando los mejores POPOS";
 "surprise.no_open_locations" = "No hay POPOS abiertos en este momento. ¡Intenta más tarde!";
 "surprise.reload.1" = "¿Todavía no es tu estilo?";

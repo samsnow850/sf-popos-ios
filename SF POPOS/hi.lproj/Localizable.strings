@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS का मतलब प्राइवेटी ओन्ड पब्लिक ओपन स्पेस (निजी स्वामित्व वाले सार्वजनिक खुले स्थान) है। ये अद्वितीय प्लाज़ा, बगीचे, रूफटॉप टैरेस और आंगन हैं जिन्हें निजी डेवलपर्स को लंबी या घनी इमारतें बनाने की अनुमति के बदले जनता के लिए उपलब्ध कराना आवश्यक है।";
 "about_popos.what_you_can_do" = "आप क्या कर सकते हैं";
 "account.actions" = "कार्रवाइयां";
+"account.connected_accounts.connect" = "कनेक्ट करें";
+"account.connected_accounts.disconnect" = "डिस्कनेक्ट करें";
 "account.copy_date" = "तारीख कॉपी करें";
 "account.copy_email" = "ईमेल कॉपी करें";
 "account.copy_hint" = "क्लिपबोर्ड पर कॉपी करने के लिए किसी भी आइटम को देर तक दबाएं";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "सत्यापित करें कि यह आप ही हैं";
 "account.email" = "ईमेल";
 "account.email.your_address" = "your email address";
+"account.email_password.connect_subtitle" = "साइन इन करने के लिए ईमेल और पासवर्ड जोड़ें";
+"account.email_password.connected" = "ईमेल और पासवर्ड कनेक्ट हैं";
+"account.email_password.disconnect_last_method" = "ईमेल और पासवर्ड डिस्कनेक्ट करने से पहले Google या Apple कनेक्ट करें।";
+"account.email_password.disconnect_message" = "डिस्कनेक्ट करने के बाद आप इस ईमेल और पासवर्ड से साइन इन नहीं कर पाएंगे। आप इन्हें कभी भी दोबारा कनेक्ट कर सकते हैं।";
+"account.email_password.disconnect_title" = "ईमेल और पासवर्ड डिस्कनेक्ट करें?";
+"account.email_password.error.already_connected" = "ईमेल और पासवर्ड से साइन इन पहले से ही इस खाते से कनेक्ट है।";
+"account.email_password.error.email_in_use" = "वह ईमेल पहले से किसी दूसरे खाते से कनेक्ट है। उस खाते में साइन इन करें या कोई दूसरा ईमेल इस्तेमाल करें।";
+"account.email_password.error.link_failed" = "ईमेल और पासवर्ड कनेक्ट नहीं हो सके।";
+"account.email_password.footer" = "इससे साइन इन करने का एक और तरीका जुड़ जाता है और आपका खाता, पसंदीदा या सहेजा गया डेटा नहीं बदलता। अपने पासवर्ड के लिए कम से कम 6 अक्षर इस्तेमाल करें।";
+"account.email_password.navigation_title" = "ईमेल और पासवर्ड जोड़ें";
+"account.email_password.section" = "साइन इन विवरण";
+"account.email_password.title" = "ईमेल और पासवर्ड";
 "account.error" = "Error";
 "account.error.load_image" = "Failed to load image: %@";
 "account.information" = "Account Information";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "Profile picture updated successfully!";
 "account.reset_password" = "Reset Password";
 "account.reset_password.message" = "Are you sure you want to reset your password? A password reset email will be sent to %@.";
+"account.reset_password.prompt_title" = "अपना पासवर्ड रीसेट करें?";
 "account.reset_password.send_email" = "Send Reset Email";
 "account.reset_password.success" = "Password reset email sent! Please check your inbox.";
 "account.role" = "Role";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "April 28, 2026";
 "changelog.date.august_12_2025" = "August 12, 2025";
 "changelog.date.august_16_2025" = "August 16, 2025";
+"changelog.date.august_16_2026" = "16 अगस्त 2026";
 "changelog.date.august_23_2025" = "August 23, 2025";
 "changelog.date.august_30_2025" = "August 30, 2025";
 "changelog.date.december_11_2025" = "December 11, 2025";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "here";
 "faq.answer.contact_developer.suffix" = ".";
 "faq.answer.different" = "SF POPOS focuses specifically on San Francisco's Privately Owned Public Open Spaces - hidden green spaces that are often overlooked by other guides. Our app is designed to work offline and provides detailed information about these unique public spaces.";
-"faq.answer.free" = "हां! ऐप उपयोग करने के लिए 100%% मुफ़्त है, इसमें कोई विज्ञापन या इन-ऐप खरीदारी नहीं है।";
+"faq.answer.free" = "हां! ऐप उपयोग करने के लिए 100% मुफ़्त है, इसमें कोई विज्ञापन या इन-ऐप खरीदारी नहीं है।";
 "faq.answer.internet_required" = "Nope! The app works totally well offline except for the map functionality.";
 "faq.answer.location_permission" = "We use your location to find the nearest POPOS near you to enhance your experience.";
 "faq.answer.map_location" = "Check that location permissions are enabled for the app in your device settings. Make sure your device's location services are turned on and try restarting the app.";
@@ -922,6 +938,7 @@
 "settings.about_popos" = "About POPOS";
 "settings.accent_color" = "Accent Color";
 "settings.accent_color.blue" = "Blue";
+"settings.accent_color.black" = "काला";
 "settings.accent_color.green" = "Green";
 "settings.accent_color.indigo" = "Indigo";
 "settings.accent_color.orange" = "Orange";
@@ -1107,6 +1124,8 @@
 "surprise.dialog.discovering" = "Discovering an open POPOS near you...";
 "surprise.dialog.finding_title" = "Finding Your Surprise...";
 "surprise.dialog.no_open_title" = "No Open Locations";
+"surprise.dialog.picking_spot" = "आपके लिए कोई खुली जगह बेतरतीब चुनी जा रही है…";
+"surprise.dialog.rolling_title" = "पासा घुमाया जा रहा है…";
 "surprise.finding_best" = "Finding the best POPOS";
 "surprise.no_open_locations" = "No POPOS locations are currently open. Try again later!";
 "surprise.reload.1" = "Still not your style?";

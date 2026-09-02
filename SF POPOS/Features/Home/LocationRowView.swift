@@ -39,6 +39,15 @@ struct LocationRowView: View {
         POPOSImageRequest.card(for: location)
     }
 
+    private var highlightedAmenities: [AmenityListFilterOption] {
+        let priority: [AmenityListFilterOption] = [
+            .indoor, .outdoorWifi, .restrooms, .food, .outdoor, .seating
+        ]
+        return Array(priority.filter {
+            matchesAmenityListFilter(location, $0)
+        }.prefix(2))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Image
@@ -145,6 +154,21 @@ struct LocationRowView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .lineLimit(2)
+
+                    if !highlightedAmenities.isEmpty {
+                        HStack(spacing: 8) {
+                            ForEach(highlightedAmenities, id: \.self) { amenity in
+                                Label(amenity.localizedTitle, systemImage: amenity.systemImageName)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color(.secondarySystemBackground))
+                                    .clipShape(Capsule(style: .continuous))
+                            }
+                        }
+                    }
                 }
             }
             .padding(16)

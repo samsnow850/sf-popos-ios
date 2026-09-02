@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS significa Espaços Públicos Abertos de Propriedade Privada (Privately Owned Public Open Spaces). São praças, jardins, terraços e pátios exclusivos que incorporadoras privadas são obrigadas a disponibilizar ao público em troca da permissão para construir prédios mais altos ou mais densos.";
 "about_popos.what_you_can_do" = "O Que Você Pode Fazer";
 "account.actions" = "Ações";
+"account.connected_accounts.connect" = "Conectar";
+"account.connected_accounts.disconnect" = "Desconectar";
 "account.copy_date" = "Copiar Data";
 "account.copy_email" = "Copiar E-mail";
 "account.copy_hint" = "Mantenha pressionado qualquer item para copiar para a área de transferência";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "Confirme que é você";
 "account.email" = "E-mail";
 "account.email.your_address" = "seu endereço de e-mail";
+"account.email_password.connect_subtitle" = "Adicione um e-mail e uma senha para entrar";
+"account.email_password.connected" = "E-mail e senha conectados";
+"account.email_password.disconnect_last_method" = "Conecte o Google ou a Apple antes de desconectar o e-mail e a senha.";
+"account.email_password.disconnect_message" = "Você não poderá entrar com este e-mail e esta senha depois de desconectá-los. Você pode reconectá-los quando quiser.";
+"account.email_password.disconnect_title" = "Desconectar e-mail e senha?";
+"account.email_password.error.already_connected" = "A entrada com e-mail e senha já está conectada a esta conta.";
+"account.email_password.error.email_in_use" = "Esse e-mail já está conectado a outra conta. Entre naquela conta ou use outro e-mail.";
+"account.email_password.error.link_failed" = "Não foi possível conectar o e-mail e a senha.";
+"account.email_password.footer" = "Isso adiciona outra forma de entrar sem alterar sua conta, seus favoritos ou seus dados salvos. Use pelo menos 6 caracteres na sua senha.";
+"account.email_password.navigation_title" = "Adicionar E-mail e Senha";
+"account.email_password.section" = "Dados de acesso";
+"account.email_password.title" = "E-mail e Senha";
 "account.error" = "Erro";
 "account.error.load_image" = "Falha ao carregar imagem: %@";
 "account.information" = "Informações da Conta";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "Foto de perfil atualizada com sucesso!";
 "account.reset_password" = "Redefinir Senha";
 "account.reset_password.message" = "Tem certeza de que deseja redefinir sua senha? Um e-mail de redefinição de senha será enviado para %@.";
+"account.reset_password.prompt_title" = "Redefinir sua senha?";
 "account.reset_password.send_email" = "Enviar E-mail de Redefinição";
 "account.reset_password.success" = "E-mail de redefinição de senha enviado! Verifique sua caixa de entrada.";
 "account.role" = "Função";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "28 de abril de 2026";
 "changelog.date.august_12_2025" = "12 de agosto de 2025";
 "changelog.date.august_16_2025" = "16 de agosto de 2025";
+"changelog.date.august_16_2026" = "16 de agosto de 2026";
 "changelog.date.august_23_2025" = "23 de agosto de 2025";
 "changelog.date.august_30_2025" = "30 de agosto de 2025";
 "changelog.date.december_11_2025" = "11 de dezembro de 2025";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "aqui";
 "faq.answer.contact_developer.suffix" = ".";
 "faq.answer.different" = "O SF POPOS foca especificamente nos Espaços Públicos Abertos de Propriedade Privada de São Francisco - espaços verdes escondidos que costumam passar despercebidos em outros guias. Nosso aplicativo foi projetado para funcionar offline e traz informações detalhadas sobre esses espaços públicos únicos.";
-"faq.answer.free" = "SIM! O aplicativo é 100%% gratuito, sem anúncios ou compras dentro do app.";
+"faq.answer.free" = "SIM! O aplicativo é 100% gratuito, sem anúncios ou compras dentro do app.";
 "faq.answer.internet_required" = "Não! O aplicativo funciona totalmente bem offline, exceto pela funcionalidade do mapa.";
 "faq.answer.location_permission" = "Usamos sua localização para encontrar o POPOS mais próximo de você e melhorar sua experiência.";
 "faq.answer.map_location" = "Verifique se as permissões de localização estão ativadas para o aplicativo nas configurações do seu dispositivo. Certifique-se de que os serviços de localização estão ativados e tente reiniciar o aplicativo.";
@@ -918,6 +934,7 @@
 "settings.about_popos" = "Sobre os POPOS";
 "settings.accent_color" = "Cor de Destaque";
 "settings.accent_color.blue" = "Azul";
+"settings.accent_color.black" = "Preto";
 "settings.accent_color.green" = "Verde";
 "settings.accent_color.indigo" = "Índigo";
 "settings.accent_color.orange" = "Laranja";
@@ -1103,6 +1120,8 @@
 "surprise.dialog.discovering" = "Descobrindo um POPOS aberto perto de você...";
 "surprise.dialog.finding_title" = "Encontrando Sua Surpresa...";
 "surprise.dialog.no_open_title" = "Nenhum Local Aberto";
+"surprise.dialog.picking_spot" = "Escolhendo um local aberto aleatório para você…";
+"surprise.dialog.rolling_title" = "Rolando os dados…";
 "surprise.finding_best" = "Encontrando o melhor POPOS";
 "surprise.no_open_locations" = "Nenhum local do POPOS está aberto no momento. Tente novamente mais tarde!";
 "surprise.reload.1" = "Ainda não é bem o seu estilo?";

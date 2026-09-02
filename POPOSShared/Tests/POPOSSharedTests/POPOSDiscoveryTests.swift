@@ -48,26 +48,6 @@ final class POPOSDiscoveryTests: XCTestCase {
         XCTAssertTrue(fallback?.reasons.first?.contains("relaxed") == true)
     }
 
-    func testTripPlannerHonorsStopCounts() {
-        let values = (1...4).map { place("P\($0)", latitude: 37.7900 + Double($0) * 0.0001, longitude: -122.4000) }
-        let plan = POPOSTripPlanner.generate(locations: values, start: .init(latitude: 37.7900, longitude: -122.4000), duration: .thirty, date: fixedDate)
-        XCTAssertEqual(plan?.stops.count, 2)
-        XCTAssertLessThanOrEqual(plan?.totalMinutes ?? 999, 30)
-    }
-
-    func testTripPlannerBuildsEveryDurationFromBundledDowntownCatalog() {
-        let start = POPOSDiscoveryCoordinate(latitude: 37.7900, longitude: -122.4000)
-        for duration in POPOSTripDuration.allCases {
-            let plan = POPOSTripPlanner.generate(
-                locations: LocationDataManager.shared.allLocations,
-                start: start,
-                duration: duration,
-                date: fixedDate
-            )
-            XCTAssertEqual(plan?.stops.count, duration.stopCount, "Expected a valid \(duration.rawValue)-minute plan")
-        }
-    }
-
     private var fixedDate: Date {
         Calendar(identifier: .gregorian).date(from: DateComponents(timeZone: TimeZone(secondsFromGMT: 0), year: 2026, month: 8, day: 24, hour: 12))!
     }

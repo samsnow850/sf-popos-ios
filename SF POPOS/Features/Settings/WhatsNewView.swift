@@ -11,6 +11,59 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.3
+            Section {
+                ChangelogVersionView(
+                    version: "v2.3",
+                    date: "September 1, 2026",
+                    newFeatures: [
+                        "Filter the list to places with or without photos",
+                        "Live Google ratings and reviews on supported locations — tap the star badge to see real ratings and review snippets"
+                    ],
+                    uiImprovements: [
+                        "Redesigned filters — full-screen overlay with pill sort chips, amenity grid, and clearer open/closed options",
+                        "Create a new collection from the Saved + menu",
+                        "Report an issue sheet opens fully expanded with sticky action buttons"
+                    ],
+                    bugFixes: [
+                        "Improved reliability when loading live Google ratings",
+                        "Minor bug fixes and improvements"
+                    ]
+                )
+            } header: {
+                Text("v2.3")
+            }
+
+            // v2.2
+            Section {
+                ChangelogVersionView(
+                    version: "v2.2",
+                    date: "September 1, 2026",
+                    newFeatures: [
+                        "New Home Screen and Lock Screen widgets for open POPOS and your saved spaces",
+                        "Quick filters for Open Now and popular amenities in Home and Search",
+                        "Connect or disconnect email and password sign-in alongside Google and Apple"
+                    ],
+                    uiImprovements: [
+                        "Redesigned location details with clearer hours, ratings, address, and access information",
+                        "Updated location cards to highlight useful amenities",
+                        "Simplified Favorites with clearer actions and empty states",
+                        "Redesigned Offline Guide downloads with section selection, size estimates, and confirmation before downloading",
+                        "Added Black as an accent color option"
+                    ],
+                    technicalImprovements: [
+                        "Expanded and improved translations across supported languages",
+                        "Improved offline downloads and saved-space widget updates"
+                    ],
+                    bugFixes: [
+                        "Fixed minor localization issues",
+                        "Minor bug fixes and improvements"
+                    ]
+                )
+            } header: {
+                Text("v2.2")
+            }
+
             // v2.1
             Section {
                 ChangelogVersionView(
@@ -616,6 +669,7 @@ struct ChangelogVersionView: View {
     var technicalImprovements: [String] = []
     var bugFixes: [String] = []
     var removed: [String] = []
+    var items: [String] = []
     
     // Helper to localize changelog items
     private func localizeChangelogItem(_ item: String, version: String, category: String, index: Int) -> String {
@@ -654,6 +708,21 @@ struct ChangelogVersionView: View {
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .padding(.bottom, 4)
+
+            if !items.isEmpty {
+                ForEach(items, id: \.self) { item in
+                    HStack(alignment: .top, spacing: 8) {
+                        Text("•")
+                            .foregroundColor(.secondary)
+                            .font(.caption)
+                        Text(item)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.leading, 4)
+                }
+            }
             
             // New Features
             if !newFeatures.isEmpty {

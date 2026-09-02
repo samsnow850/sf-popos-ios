@@ -52,6 +52,8 @@
 "about_popos.what_are_description" = "POPOS là viết tắt của Privately Owned Public Open Spaces (Không gian mở công cộng thuộc sở hữu tư nhân). Đây là những quảng trường, khu vườn, sân thượng và sân trong độc đáo mà các nhà phát triển tư nhân phải mở cửa cho công chúng để đổi lấy giấy phép xây dựng các tòa nhà cao hơn hoặc dày đặc hơn.";
 "about_popos.what_you_can_do" = "Những việc bạn có thể làm";
 "account.actions" = "Hành động";
+"account.connected_accounts.connect" = "Kết nối";
+"account.connected_accounts.disconnect" = "Ngắt kết nối";
 "account.copy_date" = "Sao chép ngày";
 "account.copy_email" = "Sao chép email";
 "account.copy_hint" = "Nhấn giữ bất kỳ mục nào để sao chép vào bộ nhớ tạm";
@@ -74,6 +76,18 @@
 "account.delete_account.verify_title" = "Xác minh chính là bạn";
 "account.email" = "Email";
 "account.email.your_address" = "your email address";
+"account.email_password.connect_subtitle" = "Thêm email và mật khẩu để đăng nhập";
+"account.email_password.connected" = "Đã kết nối email và mật khẩu";
+"account.email_password.disconnect_last_method" = "Hãy kết nối Google hoặc Apple trước khi ngắt kết nối email và mật khẩu.";
+"account.email_password.disconnect_message" = "Sau khi ngắt kết nối, bạn sẽ không thể đăng nhập bằng email và mật khẩu này. Bạn có thể kết nối lại bất cứ lúc nào.";
+"account.email_password.disconnect_title" = "Ngắt kết nối email và mật khẩu?";
+"account.email_password.error.already_connected" = "Đăng nhập bằng email và mật khẩu đã được kết nối với tài khoản này.";
+"account.email_password.error.email_in_use" = "Email đó đã được kết nối với một tài khoản khác. Hãy đăng nhập vào tài khoản đó hoặc dùng email khác.";
+"account.email_password.error.link_failed" = "Không thể kết nối email và mật khẩu.";
+"account.email_password.footer" = "Thao tác này thêm một cách đăng nhập khác mà không thay đổi tài khoản, mục yêu thích hay dữ liệu đã lưu của bạn. Hãy dùng ít nhất 6 ký tự cho mật khẩu.";
+"account.email_password.navigation_title" = "Thêm Email và Mật khẩu";
+"account.email_password.section" = "Thông tin đăng nhập";
+"account.email_password.title" = "Email và Mật khẩu";
 "account.error" = "Error";
 "account.error.load_image" = "Failed to load image: %@";
 "account.information" = "Account Information";
@@ -94,6 +108,7 @@
 "account.profile_picture.updated" = "Profile picture updated successfully!";
 "account.reset_password" = "Reset Password";
 "account.reset_password.message" = "Are you sure you want to reset your password? A password reset email will be sent to %@.";
+"account.reset_password.prompt_title" = "Đặt lại mật khẩu?";
 "account.reset_password.send_email" = "Send Reset Email";
 "account.reset_password.success" = "Password reset email sent! Please check your inbox.";
 "account.role" = "Role";
@@ -261,6 +276,7 @@
 "changelog.date.april_28_2026" = "April 28, 2026";
 "changelog.date.august_12_2025" = "August 12, 2025";
 "changelog.date.august_16_2025" = "August 16, 2025";
+"changelog.date.august_16_2026" = "Ngày 16 tháng 8 năm 2026";
 "changelog.date.august_23_2025" = "August 23, 2025";
 "changelog.date.august_30_2025" = "August 30, 2025";
 "changelog.date.december_11_2025" = "December 11, 2025";
@@ -453,7 +469,7 @@
 "faq.answer.contact_developer.link" = "here";
 "faq.answer.contact_developer.suffix" = ".";
 "faq.answer.different" = "SF POPOS focuses specifically on San Francisco's Privately Owned Public Open Spaces - hidden green spaces that are often overlooked by other guides. Our app is designed to work offline and provides detailed information about these unique public spaces.";
-"faq.answer.free" = "CÓ! Ứng dụng này hoàn toàn 100%% miễn phí sử dụng, không có quảng cáo hoặc mua hàng trong ứng dụng.";
+"faq.answer.free" = "CÓ! Ứng dụng này hoàn toàn 100% miễn phí sử dụng, không có quảng cáo hoặc mua hàng trong ứng dụng.";
 "faq.answer.internet_required" = "Nope! The app works totally well offline except for the map functionality.";
 "faq.answer.location_permission" = "We use your location to find the nearest POPOS near you to enhance your experience.";
 "faq.answer.map_location" = "Check that location permissions are enabled for the app in your device settings. Make sure your device's location services are turned on and try restarting the app.";
@@ -922,6 +938,7 @@ Không gian mở công cộng thuộc sở hữu tư nhân mở cửa cho mọi 
 "settings.about_popos" = "About POPOS";
 "settings.accent_color" = "Accent Color";
 "settings.accent_color.blue" = "Blue";
+"settings.accent_color.black" = "Đen";
 "settings.accent_color.green" = "Green";
 "settings.accent_color.indigo" = "Indigo";
 "settings.accent_color.orange" = "Orange";
@@ -1107,6 +1124,8 @@ Không gian mở công cộng thuộc sở hữu tư nhân mở cửa cho mọi 
 "surprise.dialog.discovering" = "Discovering an open POPOS near you...";
 "surprise.dialog.finding_title" = "Finding Your Surprise...";
 "surprise.dialog.no_open_title" = "No Open Locations";
+"surprise.dialog.picking_spot" = "Đang chọn ngẫu nhiên một địa điểm đang mở cho bạn…";
+"surprise.dialog.rolling_title" = "Đang tung xúc xắc…";
 "surprise.finding_best" = "Finding the best POPOS";
 "surprise.no_open_locations" = "No POPOS locations are currently open. Try again later!";
 "surprise.reload.1" = "Still not your style?";

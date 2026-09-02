@@ -103,7 +103,7 @@ struct MainTabView: View {
                     }
 
                     Tab(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage, value: .favorites) {
-                        SavedExplorationHub()
+                        FavoritesView()
                     }
 
                     Tab(TabValue.settings.title, systemImage: TabValue.settings.symbolImage, value: .settings) {
@@ -144,7 +144,7 @@ struct MainTabView: View {
                         }
                         .tag(TabValue.map)
 
-                    SavedExplorationHub()
+                    FavoritesView()
                         .tabItem {
                             Label(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage)
                         }

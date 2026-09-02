@@ -30,9 +30,10 @@ enum WhatsNewPresentation {
     }
 
     static let highlights: [String] = [
-        "Admin Manage Places — hide, show, and edit any POPOS without an app update",
-        "update hours, details, and photos that push live to everyone",
-        "small catalog changes sync automatically on the next open"
+        "Live Google ratings and reviews on supported locations",
+        "Filter the list to places with or without photos",
+        "Redesigned filters with a clearer full-screen layout",
+        "Minor bug fixes and improvements"
     ]
 }
 

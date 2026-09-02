@@ -13,11 +13,12 @@ struct FilterBottomSheet: View {
     @Binding var areaFilter: AreaFilter
     @Binding var selectedAmenityFilters: Set<AmenityListFilterOption>
     @Binding var visitedFilter: VisitedFilter
+    @Binding var photoFilter: PhotoFilter
     @Binding var showOpenNowOnly: Bool
     @Binding var show24HoursOnly: Bool
     @ObservedObject var locationManager: LocationManager
     @Environment(\.dismiss) var dismiss
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -38,7 +39,7 @@ struct FilterBottomSheet: View {
                             }
                         }
                     }
-                    
+
                     // Show note if distance sorting but no location
                     if sortOption == .distance && locationManager.location == nil {
                         HStack {
@@ -51,7 +52,7 @@ struct FilterBottomSheet: View {
                         .padding(.top, 4)
                     }
                 }
-                
+
                 // Area Filter Section
                 Section(header: Text("filter.area".localized)) {
                     ForEach(AreaFilter.allCases, id: \.self) { area in
@@ -70,7 +71,7 @@ struct FilterBottomSheet: View {
                         }
                     }
                 }
-                
+
                 // Amenities (multi-select, AND)
                 Section(header: Text("filter.amenities".localized)) {
                     ForEach(AmenityListFilterOption.allCases, id: \.self) { option in
@@ -99,7 +100,7 @@ struct FilterBottomSheet: View {
                         }
                     }
                 }
-                
+
                 // Visited Filter Section
                 Section(header: Text("filter.visited_status".localized)) {
                     ForEach(VisitedFilter.allCases, id: \.self) { filter in
@@ -118,7 +119,32 @@ struct FilterBottomSheet: View {
                         }
                     }
                 }
-                
+
+                // Photos
+                Section(
+                    header: Text("filter.photos".localized),
+                    footer: Text("filter.photos.hint".localized)
+                ) {
+                    ForEach(PhotoFilter.allCases, id: \.self) { filter in
+                        Button(action: {
+                            photoFilter = filter
+                        }) {
+                            HStack {
+                                Image(systemName: "photo")
+                                    .foregroundStyle(photoFilter == filter ? Color.blue : Color.primary)
+                                    .frame(width: 24)
+                                Text(filter.localizedTitle)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                if photoFilter == filter {
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.blue)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Availability Filter Section
                 Section(header: Text("filter.availability".localized)) {
                     Toggle(isOn: $showOpenNowOnly) {
@@ -128,7 +154,7 @@ struct FilterBottomSheet: View {
                             Text("filter.show_open_now".localized)
                         }
                     }
-                    
+
                     Toggle(isOn: $show24HoursOnly) {
                         HStack {
                             Image(systemName: "clock.badge.fill")
@@ -168,7 +194,7 @@ struct MapFilterBottomSheet: View {
     @Binding var hasAccessibilityFilter: Bool
     @Binding var isOpenNowFilter: Bool
     @Environment(\.dismiss) var dismiss
-    
+
     var body: some View {
         NavigationStack {
             Form {
@@ -190,7 +216,7 @@ struct MapFilterBottomSheet: View {
                         }
                     }
                 }
-                
+
                 Section(header: Text("filter.amenities".localized)) {
                     ForEach(AmenityListFilterOption.allCases, id: \.self) { option in
                         let isSelected = selectedAmenityFilters.contains(option)
@@ -218,7 +244,7 @@ struct MapFilterBottomSheet: View {
                         }
                     }
                 }
-                
+
                 // Types Section
                 Section(header: Text("filter.types".localized)) {
                     Toggle(isOn: $hasArtFilter) {
@@ -228,7 +254,7 @@ struct MapFilterBottomSheet: View {
                             Text("amenity.art".localized)
                         }
                     }
-                    
+
                     Toggle(isOn: $hasAccessibilityFilter) {
                         HStack {
                             Image(systemName: "figure.roll")
@@ -237,7 +263,7 @@ struct MapFilterBottomSheet: View {
                         }
                     }
                 }
-                
+
                 // Open Now Section
                 Section(header: Text("filter.availability_label".localized)) {
                     Toggle(isOn: $isOpenNowFilter) {

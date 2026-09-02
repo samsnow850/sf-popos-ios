@@ -125,6 +125,18 @@ service cloud.firestore {
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
+
+    // Google Places link table (admin writes via Cloud Functions / console)
+    match /placeLinks/{locationName} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Cached Google ratings + review snippets for POPOS locations
+    match /placeRatings/{locationId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
     
     // Deny reads on any path not matched above. Writes are denied by default unless a rule above allows them
     // (avoid `write: if false` here so it cannot conflict with overlapping matches on /feedback/{id}).

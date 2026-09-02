@@ -165,6 +165,16 @@ struct FavoritesView: View {
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
+
+            Button {
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("SwitchToHomeTab"),
+                    object: nil
+                )
+            } label: {
+                Label("about_popos.feature.nearby".localized, systemImage: "safari.fill")
+            }
+            .buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -186,6 +196,11 @@ struct FavoritesView: View {
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
+
+            Button("favorites.filter.all".localized) {
+                favoritesListFilter = .all
+            }
+            .buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

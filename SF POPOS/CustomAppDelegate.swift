@@ -7,6 +7,7 @@
 
 import SwiftUI
 import UserNotifications
+import WidgetKit
 import FirebaseCore
 import GoogleSignIn
 
@@ -43,6 +44,8 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
             if !skipWatchSync {
                 WatchConnectivityManager.shared.sendFavoritesIfReachable()
             }
+            // Favorites were just written to the shared app group; let the home screen catch up.
+            WidgetCenter.shared.reloadTimelines(ofKind: POPOSWidgetKind.savedSpaces)
         }
         POPOSLinkedServices.afterFavoritesIDsChanged = {
             if AuthManager.shared.isAuthenticated {
@@ -55,6 +58,7 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         // Photo metadata only; no image bytes are fetched until a view asks for one.
         POPOSNetworkMonitor.shared.start()
         POPOSImageMetadataService.shared.refresh()
+        PlaceRatingsManager.shared.startListening()
 
         return true
     }

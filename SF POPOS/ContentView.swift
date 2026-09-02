@@ -20,14 +20,14 @@ struct ContentView: View {
     @State private var areaFilter: AreaFilter = .all
     @State private var selectedAmenityFilters: Set<AmenityListFilterOption> = []
     @State private var visitedFilter: VisitedFilter = .all
+    @State private var photoFilter: PhotoFilter = .all
     @State private var showOpenNowOnly = false
     @State private var show24HoursOnly = false
     @State private var showSurpriseMeLoading = false
     @State private var showNoLocationsMessage = false
-    @State private var showSmartSurprise = false
-    @State private var showTripPlanner = false
     @StateObject private var locationManager = LocationManager()
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     
     var mockLocations: [POPOSLocation] {
         _ = overrideManager.lastUpdated
@@ -36,6 +36,7 @@ struct ContentView: View {
     
     var filteredLocations: [POPOSLocation] {
         _ = overrideManager.lastUpdated
+        _ = imageMetadata.catalog.fetchedAt
         var locations = mockLocations
         
         // Apply search filter
@@ -67,6 +68,13 @@ struct ContentView: View {
             locations = locations.filter { location in
                 let isVisited = VisitedManager.shared.isVisited(location)
                 return visitedFilter == .visited ? isVisited : !isVisited
+            }
+        }
+
+        if photoFilter != .all {
+            locations = locations.filter { location in
+                let hasPhotos = POPOSImageCatalogStore.showsImages(for: location)
+                return photoFilter == .withPhotos ? hasPhotos : !hasPhotos
             }
         }
         
@@ -118,7 +126,8 @@ struct ContentView: View {
     var hasActiveFilters: Bool {
         return areaFilter != .all ||
                !selectedAmenityFilters.isEmpty ||
-               visitedFilter != .all || 
+               visitedFilter != .all ||
+               photoFilter != .all ||
                showOpenNowOnly || 
                show24HoursOnly ||
                !searchText.isEmpty
@@ -135,6 +144,7 @@ struct ContentView: View {
         areaFilter = .all
         selectedAmenityFilters = []
         visitedFilter = .all
+        photoFilter = .all
         showOpenNowOnly = false
         show24HoursOnly = false
         searchText = ""
@@ -157,6 +167,12 @@ struct ContentView: View {
         ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 16) {
+                        DiscoveryQuickFilterBar(
+                            showOpenNow: $showOpenNowOnly,
+                            selectedAmenities: $selectedAmenityFilters
+                        )
+                        .padding(.top, 4)
+
                         // Locations Grid or Empty State
                     if filteredLocations.isEmpty && hasActiveFilters {
                         emptyStateView
@@ -206,13 +222,14 @@ struct ContentView: View {
     private var iPhoneLayout: some View {
         ScrollViewReader { proxy in
             List {
-                // Invisible top anchor row that `ScrollViewReader` can target on tab re-tap.
-                Color.clear
-                    .frame(height: 0)
-                    .listRowInsets(EdgeInsets())
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .id("top")
+                DiscoveryQuickFilterBar(
+                    showOpenNow: $showOpenNowOnly,
+                    selectedAmenities: $selectedAmenityFilters
+                )
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .id("top")
 
                 // Locations Section or Empty State
                 Section {
@@ -291,6 +308,24 @@ struct ContentView: View {
     }
     
     var body: some View {
+        ZStack {
+            homeStack
+
+            // Sits outside the navigation stack so the roll dims the whole screen,
+            // navigation bar included.
+            if showSurpriseMeLoading {
+                SurpriseMeOverlay(
+                    showNoLocationsMessage: showNoLocationsMessage,
+                    onDismiss: {
+                        showSurpriseMeLoading = false
+                        showNoLocationsMessage = false
+                    }
+                )
+            }
+        }
+    }
+
+    private var homeStack: some View {
         NavigationStack {
             Group {
                 if isIPad {
@@ -305,24 +340,20 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Button(action: {
-                        showSmartSurprise = true
+                        surpriseMe()
                     }) {
                         Image(systemName: "dice.fill")
                             .foregroundColor(.primary)
                     }
+                    .accessibilityLabel("Surprise Me")
                     .accessibilityIdentifier("home-surprise-button")
 
                     Button(action: {
                         showFilterSheet = true
                     }) {
                         Image(systemName: "slider.horizontal.3")
-                            .foregroundColor(.primary)
+                            .foregroundStyle(.primary)
                     }
-                }
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button { showTripPlanner = true } label: { Image(systemName: "figure.walk") }
-                        .accessibilityLabel("Plan a walk")
-                        .accessibilityIdentifier("home-trip-planner-button")
                 }
             }
             .navigationDestination(isPresented: Binding(
@@ -356,20 +387,12 @@ struct ContentView: View {
                     }
                 }
             }
-            .fullScreenCover(isPresented: $showSurpriseMeLoading) {
-                SurpriseMeOverlay(
-                    showNoLocationsMessage: showNoLocationsMessage,
-                    onDismiss: {
-                        showSurpriseMeLoading = false
-                        showNoLocationsMessage = false
-                    }
-                )
-            }
-            .sheet(isPresented: $showSmartSurprise) {
-                SmartSurpriseSheet(locationManager: locationManager) { selectedLocation = $0 }
-            }
-            .sheet(isPresented: $showTripPlanner) {
-                TripPlannerView(locationManager: locationManager) { selectedLocation = $0 }
+            .onChange(of: showSurpriseMeLoading) { _, newValue in
+                // The roll owns the screen; the tab bar stays visible but inert.
+                setTabBarInteractionEnabled(!newValue)
+                if !newValue {
+                    showNoLocationsMessage = false
+                }
             }
             .sheet(isPresented: $showFilterSheet) {
                 FilterBottomSheet(
@@ -377,6 +400,7 @@ struct ContentView: View {
                     areaFilter: $areaFilter,
                     selectedAmenityFilters: $selectedAmenityFilters,
                     visitedFilter: $visitedFilter,
+                    photoFilter: $photoFilter,
                     showOpenNowOnly: $showOpenNowOnly,
                     show24HoursOnly: $show24HoursOnly,
                     locationManager: locationManager
@@ -406,22 +430,88 @@ struct ContentView: View {
             !isPermanentlyClosed(location) && isLocationOpenNow(location)
         }
         
-        // Match Android: 1s before "no open" message; 3–5s random delay before picking a location
-        if openLocations.isEmpty {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+        // Let the dice tumble for a beat before the result lands.
+        let delay = Double.random(in: 2.2...3.5)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            if openLocations.isEmpty {
                 showNoLocationsMessage = true
-            }
-        } else {
-            let delay = Double.random(in: 3.0...5.0)
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                let randomLocation = openLocations.randomElement()!
+            } else {
                 showSurpriseMeLoading = false
-                // Let the full-screen cover dismiss before pushing location detail.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    selectedLocation = randomLocation
-                }
+                selectedLocation = openLocations.randomElement()
             }
         }
+    }
+}
+
+/// One-tap access to the filters people use most while casually browsing.
+/// The full filter sheet remains available for area, visited state, and sorting.
+struct DiscoveryQuickFilterBar: View {
+    @Binding var showOpenNow: Bool
+    @Binding var selectedAmenities: Set<AmenityListFilterOption>
+
+    private let amenities: [AmenityListFilterOption] = [
+        .outdoor,
+        .indoor,
+        .seating,
+        .food,
+        .outdoorWifi
+    ]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 8) {
+                quickFilterButton(
+                    title: "filter.open_now_label".localized,
+                    systemImage: "clock.fill",
+                    isSelected: showOpenNow
+                ) {
+                    showOpenNow.toggle()
+                }
+
+                ForEach(amenities, id: \.self) { amenity in
+                    quickFilterButton(
+                        title: amenity.localizedTitle,
+                        systemImage: amenity.systemImageName,
+                        isSelected: selectedAmenities.contains(amenity)
+                    ) {
+                        if selectedAmenities.contains(amenity) {
+                            selectedAmenities.remove(amenity)
+                        } else {
+                            selectedAmenities.insert(amenity)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .accessibilityIdentifier("discovery-quick-filters")
+    }
+
+    private func quickFilterButton(
+        title: String,
+        systemImage: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 38)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(isSelected ? Color.accentColor : Color(.secondarySystemBackground))
+                )
+                .overlay {
+                    if !isSelected {
+                        Capsule(style: .continuous)
+                            .stroke(Color.secondary.opacity(0.25), lineWidth: 1)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

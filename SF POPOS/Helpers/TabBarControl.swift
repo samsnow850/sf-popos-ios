@@ -73,3 +73,15 @@ func showTabBar() {
     
     attemptShowTabBar()
 }
+
+/// Keeps the tab bar visible but inert — used while the Surprise Me roll owns the screen.
+func setTabBarInteractionEnabled(_ isEnabled: Bool) {
+    guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+          let window = windowScene.windows.first else { return }
+
+    if let tabBarController = findTabBarController(in: window.rootViewController) {
+        DispatchQueue.main.async {
+            tabBarController.tabBar.isUserInteractionEnabled = isEnabled
+        }
+    }
+}

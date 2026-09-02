@@ -38,7 +38,7 @@ func detailAmenitySystemImage(for rawAmenity: String) -> String {
 private struct DetailAmenityIconColumn: View {
     let systemImage: String
     let title: String
-    
+
     var body: some View {
         VStack(spacing: 5) {
             Image(systemName: systemImage)
@@ -103,6 +103,7 @@ struct LocationDetailView: View {
     @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
+    @ObservedObject private var placeRatingsManager = PlaceRatingsManager.shared
     @State private var showReportSheet = false
     @State private var showReportSuccessAlert = false
     @State private var showMapChoiceAlert = false
@@ -121,6 +122,25 @@ struct LocationDetailView: View {
     // Computed property for easier access
     private var location: POPOSLocation {
         currentLocation
+    }
+
+    private var livePlaceRating: PlaceRatingSnapshot? {
+        placeRatingsManager.snapshot(for: location.id)
+            ?? placeRatingsManager.snapshot(forName: location.name)
+    }
+
+    private var displayRating: Double? {
+        if let live = livePlaceRating?.rating, live > 0 {
+            return live
+        }
+        return location.rating
+    }
+
+    private var displayReviewCount: Int? {
+        if let live = livePlaceRating?.reviewCount, live > 0 {
+            return live
+        }
+        return location.reviewCount
     }
     
     private var effectiveHours: String {
@@ -438,6 +458,105 @@ struct LocationDetailView: View {
         
         return dayHours
     }
+
+    private var identityStatusPill: some View {
+        Label(statusText, systemImage: "clock.fill")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(isStatusOpen ? Color.green : Color.red)
+            .clipShape(Capsule(style: .continuous))
+    }
+
+    @ViewBuilder
+    private var identityRatingPill: some View {
+        if let rating = displayRating, let reviewCount = displayReviewCount, rating > 0, reviewCount > 0 {
+            Button {
+                showReviewDetails = true
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "star.fill")
+                        .foregroundStyle(.yellow)
+                    Text(String(format: "%.1f", rating))
+                        .fontWeight(.semibold)
+                    Text("(\(reviewCount))")
+                        .foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color(.secondarySystemBackground))
+                .clipShape(Capsule(style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(rating), \(reviewCount)"))
+        }
+    }
+
+    private var identitySection: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(location.localizedName)
+                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .fixedSize(horizontal: false, vertical: true)
+                .background(
+                    GeometryReader { titleGeo in
+                        Color.clear.preference(
+                            key: LocationDetailTitleOffsetKey.self,
+                            value: titleGeo.frame(in: .global).maxY
+                        )
+                    }
+                )
+
+            Label {
+                Text(location.address)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "mappin.and.ellipse")
+                    .foregroundStyle(.tint)
+            }
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    identityStatusPill
+                    identityRatingPill
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    identityStatusPill
+                    identityRatingPill
+                }
+            }
+
+            if let notes = LocationOverrides.override(for: location.name)?.accessNotesOverride {
+                Label(notes, systemImage: "door.left.hand.open")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(.secondarySystemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+
+            VerificationLabel(location: location)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 28)
+        .padding(.bottom, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(Color(.systemBackground))
+                .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+        )
+        .padding(.horizontal, 12)
+        .padding(.top, isPermanentlyClosed ? 16 : -18)
+    }
     
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -561,69 +680,7 @@ struct LocationDetailView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 16) {
-                        // Name with rating
-                        HStack(alignment: .center, spacing: 12) {
-                            Text(location.localizedName)
-                                .font(.system(size: 28, weight: .bold))
-                                .background(
-                                    GeometryReader { titleGeo in
-                                        // Track the bottom of the title in screen coordinates so we can
-                                        // reveal the inline nav-bar title exactly when it scrolls past.
-                                        Color.clear.preference(
-                                            key: LocationDetailTitleOffsetKey.self,
-                                            value: titleGeo.frame(in: .global).maxY
-                                        )
-                                    }
-                                )
-                            
-                            Spacer()
-                            
-                            // Rating display - compact, next to title
-                            if let rating = location.rating, location.reviewCount != nil {
-                                Button(action: {
-                                    showReviewDetails = true
-                                }) {
-                                    HStack(spacing: 4) {
-                                        Text(String(format: "%.1f", rating))
-                                            .font(.system(size: 14, weight: .semibold))
-                                            .foregroundColor(.primary)
-                                        
-                                        Image(systemName: "star.fill")
-                                            .font(.system(size: 12))
-                                            .foregroundColor(.yellow)
-                                    }
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, -8)
-
-                        // Address, status, and access notes grouped tightly under the title
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(location.address)
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-
-                            // Status Indicator (green if open/24/7, red if closed)
-                            HStack(spacing: 6) {
-                                Image(systemName: "clock.fill")
-                                    .font(.subheadline)
-                                    .foregroundColor(isStatusOpen ? .green : .red)
-                                Text(statusText)
-                                    .font(.subheadline)
-                                    .foregroundColor(isStatusOpen ? .green : .red)
-                            }
-
-                            if let notes = LocationOverrides.override(for: location.name)?.accessNotesOverride {
-                                Label(notes, systemImage: "door.left.hand.open")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                            }
-
-                            VerificationLabel(location: location)
-                        }
-                        .padding(.horizontal, 20)
+                        identitySection
 
                         // Favorite and Mark Visited buttons
                         HStack(spacing: 12) {
@@ -913,8 +970,13 @@ struct LocationDetailView: View {
                 }
             }
         .sheet(isPresented: $showReviewDetails) {
-            if let rating = location.rating, let reviewCount = location.reviewCount {
-                ReviewDetailsSheet(rating: rating, reviewCount: reviewCount)
+            if let rating = displayRating, let reviewCount = displayReviewCount {
+                ReviewDetailsSheet(
+                    rating: rating,
+                    reviewCount: reviewCount,
+                    reviews: livePlaceRating?.reviews ?? [],
+                    googleMapsUri: livePlaceRating?.googleMapsUri
+                )
             }
         }
         .sheet(isPresented: $showReportSheet) {
