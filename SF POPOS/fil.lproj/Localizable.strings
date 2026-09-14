@@ -253,6 +253,7 @@
 "auth.success" = "Tagumpay";
 "auth.welcome_back" = "Maligayang Pagbabalik";
 "auth.your_email" = "Iyong Email";
+"button.add_photos" = "Magdagdag ng mga Larawan";
 "button.all_set" = "Lahat ay Handa Na!";
 "button.back" = "Bumalik";
 "button.cancel" = "Kanselahin";
@@ -264,6 +265,7 @@
 "button.enable" = "I-enable";
 "button.get_started" = "Magsimula";
 "button.go_to_settings" = "Pumunta sa Settings";
+"button.more_options" = "Higit pang mga opsyon";
 "button.next" = "Susunod";
 "button.not_now" = "Hindi Ngayon";
 "button.ok" = "OK";
@@ -294,6 +296,7 @@
 "changelog.date.september_27_2025" = "Setyembre 27, 2025";
 "changelog.date.september_5_2025" = "Setyembre 5, 2025";
 "changelog.section.bug_fixes" = "Mga Pag-aayos ng Bug";
+"changelog.section.new_and_improved" = "Bago at Pinahusay";
 "changelog.section.new_features" = "Mga Bagong Feature";
 "changelog.section.removed" = "Tinanggal";
 "changelog.section.technical" = "Mga Teknikal na Pagpapabuti";

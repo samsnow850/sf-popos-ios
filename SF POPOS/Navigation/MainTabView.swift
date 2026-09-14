@@ -90,80 +90,93 @@ struct MainTabView: View {
             }
     }
 
-    var body: some View {
-        Group {
-            if #available(iOS 18.0, *) {
-                AnimatedTabView(selection: tabSelectionBinding) {
-                    Tab(TabValue.home.title, systemImage: TabValue.home.symbolImage, value: .home) {
-                        homeTabContent
-                    }
+    /// `Tab`-based container with animated symbols (iOS 18+), or a classic `TabView` on iOS 17.
+    /// Type-erased outside a view builder so the availability check doesn't need
+    /// `buildLimitedAvailability`, which `ViewBuilder` doesn't implement.
+    private var tabContainer: AnyView {
+        if #available(iOS 18.0, *) {
+            return AnyView(animatedTabView)
+        }
+        return AnyView(legacyTabView)
+    }
 
-                    Tab(TabValue.map.title, systemImage: TabValue.map.symbolImage, value: .map) {
-                        MapView()
-                    }
+    @available(iOS 18.0, *)
+    private var animatedTabView: some View {
+        AnimatedTabView(selection: tabSelectionBinding) {
+            Tab(TabValue.home.title, systemImage: TabValue.home.symbolImage, value: .home) {
+                homeTabContent
+            }
 
-                    Tab(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage, value: .favorites) {
-                        FavoritesView()
-                    }
+            Tab(TabValue.map.title, systemImage: TabValue.map.symbolImage, value: .map) {
+                MapView()
+            }
 
-                    Tab(TabValue.settings.title, systemImage: TabValue.settings.symbolImage, value: .settings) {
-                        SettingsView()
-                    }
+            Tab(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage, value: .favorites) {
+                FavoritesView()
+            }
 
-                    // Search Tab with role: .search for bottom bar integration
-                    if #available(iOS 26.0, *) {
-                        Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search, role: .search) {
-                            SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
-                        }
-                    } else {
-                        Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search) {
-                            SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
-                        }
-                    }
-                } effects: { tab in
-                    switch tab {
-                    case .home: [.bounce.up]
-                    case .map: [.bounce.down]
-                    case .favorites: [.pulse]
-                    case .settings: [.rotate]
-                    case .search: [.wiggle]
-                    case .debug: [.pulse]
-                    }
+            Tab(TabValue.settings.title, systemImage: TabValue.settings.symbolImage, value: .settings) {
+                SettingsView()
+            }
+
+            // Search Tab with role: .search for bottom bar integration
+            if #available(iOS 26.0, *) {
+                Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search, role: .search) {
+                    SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
                 }
             } else {
-                TabView(selection: tabSelectionBinding) {
-                    homeTabContent
-                        .tabItem {
-                            Label(TabValue.home.title, systemImage: TabValue.home.symbolImage)
-                        }
-                        .tag(TabValue.home)
-
-                    MapView()
-                        .tabItem {
-                            Label(TabValue.map.title, systemImage: TabValue.map.symbolImage)
-                        }
-                        .tag(TabValue.map)
-
-                    FavoritesView()
-                        .tabItem {
-                            Label(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage)
-                        }
-                        .tag(TabValue.favorites)
-
-                    SettingsView()
-                        .tabItem {
-                            Label(TabValue.settings.title, systemImage: TabValue.settings.symbolImage)
-                        }
-                        .tag(TabValue.settings)
-
+                Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search) {
                     SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
-                        .tabItem {
-                            Label(TabValue.search.title, systemImage: TabValue.search.symbolImage)
-                        }
-                        .tag(TabValue.search)
                 }
             }
+        } effects: { tab in
+            switch tab {
+            case .home: [.bounce.up]
+            case .map: [.bounce.down]
+            case .favorites: [.pulse]
+            case .settings: [.rotate]
+            case .search: [.wiggle]
+            case .debug: [.pulse]
+            }
         }
+    }
+
+    private var legacyTabView: some View {
+        TabView(selection: tabSelectionBinding) {
+            homeTabContent
+                .tabItem {
+                    Label(TabValue.home.title, systemImage: TabValue.home.symbolImage)
+                }
+                .tag(TabValue.home)
+
+            MapView()
+                .tabItem {
+                    Label(TabValue.map.title, systemImage: TabValue.map.symbolImage)
+                }
+                .tag(TabValue.map)
+
+            FavoritesView()
+                .tabItem {
+                    Label(TabValue.favorites.title, systemImage: TabValue.favorites.symbolImage)
+                }
+                .tag(TabValue.favorites)
+
+            SettingsView()
+                .tabItem {
+                    Label(TabValue.settings.title, systemImage: TabValue.settings.symbolImage)
+                }
+                .tag(TabValue.settings)
+
+            SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
+                .tabItem {
+                    Label(TabValue.search.title, systemImage: TabValue.search.symbolImage)
+                }
+                .tag(TabValue.search)
+        }
+    }
+
+    var body: some View {
+        tabContainer
         .preferredColorScheme(themeManager.colorScheme)
         .id(languageRefreshID) // Force refresh when language changes
         .onAppear {

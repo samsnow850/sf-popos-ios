@@ -11,6 +11,23 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.4
+            Section {
+                ChangelogVersionView(
+                    version: "v2.4",
+                    date: "September 14, 2026",
+                    newAndImproved: [
+                        "Added support for iOS 27",
+                        "Added support for iOS 17"
+                    ],
+                    bugFixes: [
+                        "Fixed a bug where some icons accidentally had accent color support"
+                    ]
+                )
+            } header: {
+                Text("v2.4")
+            }
+
             // v2.3
             Section {
                 ChangelogVersionView(
@@ -664,6 +681,7 @@ struct WhatsNewView: View {
 struct ChangelogVersionView: View {
     let version: String
     let date: String
+    var newAndImproved: [String] = []
     var newFeatures: [String] = []
     var uiImprovements: [String] = []
     var technicalImprovements: [String] = []
@@ -724,6 +742,17 @@ struct ChangelogVersionView: View {
                 }
             }
             
+            // New and Improved
+            if !newAndImproved.isEmpty {
+                ChangelogSection(
+                    title: "changelog.section.new_and_improved".localized,
+                    items: newAndImproved.enumerated().map { index, item in
+                        localizeChangelogItem(item, version: version, category: "new_and_improved", index: index + 1)
+                    },
+                    icon: "star"
+                )
+            }
+
             // New Features
             if !newFeatures.isEmpty {
                 ChangelogSection(

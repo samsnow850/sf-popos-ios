@@ -17,7 +17,9 @@ public struct POPOSImageCatalogCache: Sendable {
     }
 
     private let fileURL: URL
-    private let fileManager: FileManager
+    /// `FileManager` isn't marked `Sendable`, but its file operations are thread-safe and this
+    /// value is only read after init, so sharing it across concurrency domains is safe.
+    nonisolated(unsafe) private let fileManager: FileManager
 
     public init(fileURL: URL, fileManager: FileManager = .default) {
         self.fileURL = fileURL

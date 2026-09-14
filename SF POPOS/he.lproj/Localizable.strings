@@ -253,6 +253,7 @@
 "auth.success" = "Success";
 "auth.welcome_back" = "Welcome back";
 "auth.your_email" = "Your Email";
+"button.add_photos" = "הוסף תמונות";
 "button.all_set" = "You're All Set!";
 "button.back" = "חזרה";
 "button.cancel" = "Cancel";
@@ -264,6 +265,7 @@
 "button.enable" = "Enable";
 "button.get_started" = "Get Started";
 "button.go_to_settings" = "Go to Settings";
+"button.more_options" = "אפשרויות נוספות";
 "button.next" = "Next";
 "button.not_now" = "Not Now";
 "button.ok" = "OK";
@@ -294,6 +296,7 @@
 "changelog.date.september_27_2025" = "September 27, 2025";
 "changelog.date.september_5_2025" = "September 5, 2025";
 "changelog.section.bug_fixes" = "Bug Fixes";
+"changelog.section.new_and_improved" = "New and Improved";
 "changelog.section.new_features" = "New Features";
 "changelog.section.removed" = "Removed";
 "changelog.section.technical" = "Technical Improvements";

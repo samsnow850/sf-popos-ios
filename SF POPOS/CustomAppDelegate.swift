@@ -120,18 +120,18 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
     }
     
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        // Once the device is registered for push notifications, Apple will send the token here
-        // This is where you would forward the token to your push server
-        // For testing, we'll print it so you can use it in Apple's Push Notification Console
-        
+        // Once the device is registered for push notifications, Apple will send the token here.
+        // This is where you would forward the token to your push server.
+        //
+        // The token is a stable per-device identifier, so it is never logged in release builds.
+        // Debug builds log only a short prefix, which is enough to tell two devices apart while
+        // testing without writing a usable token into diagnostics.
+        #if DEBUG
         let stringifiedToken = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
-        print("========================================")
-        print("DEVICE TOKEN FOR PUSH NOTIFICATIONS:")
-        print(stringifiedToken)
-        print("========================================")
-        print("Copy this token and use it in Apple's Push Notification Console")
-        print("at developer.apple.com to send test notifications")
-        print("========================================")
+        let redactedToken = "\(stringifiedToken.prefix(8))… (\(deviceToken.count) bytes, redacted)"
+        print("Registered for push notifications. Device token: \(redactedToken)")
+        print("To send a test push, read the full token from the Xcode debugger rather than the log.")
+        #endif
     }
     
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {

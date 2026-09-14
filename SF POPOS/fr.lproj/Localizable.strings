@@ -66,6 +66,8 @@
 "button.next" = "Next";
 "button.get_started" = "Get Started";
 "button.continue" = "Continue";
+"button.add_photos" = "Ajouter des photos";
+"button.more_options" = "Plus d'options";
 "button.all_set" = "You're All Set!";
 "button.go_to_settings" = "Go to Settings";
 "button.privacy_policy" = "Privacy Policy";
@@ -648,6 +650,7 @@
 "detail.closed.crocker_galleria" = "This POPOS is closed/no longer public";
 
 // Changelog Section Titles
+"changelog.section.new_and_improved" = "Nouveautés et améliorations";
 "changelog.section.new_features" = "Nouvelles Fonctionnalités";
 "changelog.section.ui_improvements" = "Améliorations UI/UX";
 "changelog.section.technical" = "Améliorations Techniques";

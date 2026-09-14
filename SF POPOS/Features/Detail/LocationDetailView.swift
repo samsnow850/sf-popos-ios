@@ -107,6 +107,8 @@ struct LocationDetailView: View {
     @State private var showReportSheet = false
     @State private var showReportSuccessAlert = false
     @State private var showMapChoiceAlert = false
+    @State private var safariURL: URL?
+    private let addPhotosFormURL = URL(string: "https://forms.gle/q4fuyZD3Mg5zAwxX7")
     @Environment(\.dismiss) var dismiss
     
     // Check if device is iPad
@@ -172,7 +174,9 @@ struct LocationDetailView: View {
     
     init(location: POPOSLocation) {
         let bundled = LocationDataManager.shared.allLocations.first(where: { $0.name == location.name }) ?? location
-        self._currentLocation = State(initialValue: LocationOverrides.resolved(bundled))
+        let resolved = LocationOverrides.resolved(bundled)
+        self._currentLocation = State(initialValue: resolved)
+        self._imageRequests = State(initialValue: POPOSImageRequest.detailCarousel(for: resolved))
     }
     
     // Check if hours are 24/7
@@ -942,12 +946,33 @@ struct LocationDetailView: View {
                         .accessibilityHidden(!showsNavBarTitle)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: { showReportSheet = true }) {
-                        Image(systemName: "flag")
-                            .foregroundStyle(.primary)
+                    if imageRequests.isEmpty {
+                        Menu {
+                            Button {
+                                safariURL = addPhotosFormURL
+                            } label: {
+                                Label("button.add_photos".localized, systemImage: "photo.badge.plus")
+                            }
+
+                            Button {
+                                showReportSheet = true
+                            } label: {
+                                Label("report.title".localized, systemImage: "flag")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .foregroundStyle(.primary)
+                        }
+                        .tint(.primary)
+                        .accessibilityLabel("button.more_options".localized)
+                    } else {
+                        Button(action: { showReportSheet = true }) {
+                            Image(systemName: "flag")
+                                .foregroundStyle(.primary)
+                        }
+                        .tint(.primary)
+                        .accessibilityLabel("report.button.accessibility".localized)
                     }
-                    .tint(.primary)
-                    .accessibilityLabel("report.button.accessibility".localized)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(action: { shareLocation() }) {
@@ -1005,6 +1030,7 @@ struct LocationDetailView: View {
         } message: {
             Text("map.choose.message".localized)
         }
+        .inAppSafariSheet(url: $safariURL)
         .onAppear {
             refreshImageRequests()
         }

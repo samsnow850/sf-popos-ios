@@ -253,6 +253,7 @@
 "auth.success" = "성공";
 "auth.welcome_back" = "다시 오신 것을 환영합니다";
 "auth.your_email" = "이메일 주소";
+"button.add_photos" = "사진 추가";
 "button.all_set" = "모든 준비가 완료되었습니다!";
 "button.back" = "뒤로";
 "button.cancel" = "취소";
@@ -264,6 +265,7 @@
 "button.enable" = "할 수 있게 하다";
 "button.get_started" = "시작하기";
 "button.go_to_settings" = "설정으로 이동";
+"button.more_options" = "추가 옵션";
 "button.next" = "다음";
 "button.not_now" = "지금은 아님";
 "button.ok" = "좋아요";
@@ -294,6 +296,7 @@
 "changelog.date.september_27_2025" = "2025년 9월 27일";
 "changelog.date.september_5_2025" = "2025년 9월 5일";
 "changelog.section.bug_fixes" = "버그 수정";
+"changelog.section.new_and_improved" = "새로운 기능 및 개선";
 "changelog.section.new_features" = "새로운 기능";
 "changelog.section.removed" = "제거됨";
 "changelog.section.technical" = "기술 개선";

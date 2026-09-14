@@ -115,38 +115,45 @@ struct LocationReportSubmission: Identifiable {
         self.observedOpen = observedOpen
     }
 
-    func toFirestoreData() -> [String: Any] {
+    /// Trim limits applied before writing, so an oversized value is shortened here instead of
+    /// being rejected by the backend after the user has already tapped Submit. `firestore.rules`
+    /// allows more headroom than this (5000 characters of free text) so that builds already on
+    /// the App Store, which do not trim at all, keep working.
+    enum Limits {
+        static let notesCharacters = 2000
+        static let snapshotCharacters = 500
+        static let nameCharacters = 200
+    }
+
+    /// Payload for a new report. A new report is always `pending`, and the resolution fields
+    /// (`resolvedAt`, `resolvedBy`, `adminNotes`) are deliberately omitted: `firestore.rules`
+    /// rejects a create that carries them or that claims any other status, so only an admin can
+    /// set them later via `updateReportStatus`.
+    func toFirestoreCreateData() -> [String: Any] {
+        // `submittedAt` is the server's clock, not the device's: `firestore.rules` requires it to
+        // equal `request.time` so a client cannot backdate or postdate a report.
         var data: [String: Any] = [
             "id": id,
-            "locationName": locationName,
-            "locationAddressSnapshot": locationAddressSnapshot,
-            "locationHoursSnapshot": locationHoursSnapshot,
-            "issues": issues,
+            "locationName": String(locationName.prefix(Limits.nameCharacters)),
+            "locationAddressSnapshot": String(locationAddressSnapshot.prefix(Limits.snapshotCharacters)),
+            "locationHoursSnapshot": String(locationHoursSnapshot.prefix(Limits.snapshotCharacters)),
+            "issues": issues.filter { LocationReportIssueKey.allKeys.contains($0.key) },
             "deviceInfo": deviceInfo.toFirestoreData(),
-            "status": status.rawValue,
-            "submittedAt": Timestamp(date: submittedAt),
+            "status": LocationReportStatus.pending.rawValue,
+            "submittedAt": FieldValue.serverTimestamp(),
             "reportType": reportType.rawValue
         ]
         if let locationId, !locationId.isEmpty {
             data["locationId"] = locationId
         }
         if let notes, !notes.isEmpty {
-            data["notes"] = notes
+            data["notes"] = String(notes.prefix(Limits.notesCharacters))
         }
         if let reporterUserId, !reporterUserId.isEmpty {
             data["reporterUserId"] = reporterUserId
         }
         if let reporterEmail, !reporterEmail.isEmpty {
             data["reporterEmail"] = reporterEmail
-        }
-        if let resolvedAt {
-            data["resolvedAt"] = Timestamp(date: resolvedAt)
-        }
-        if let resolvedBy, !resolvedBy.isEmpty {
-            data["resolvedBy"] = resolvedBy
-        }
-        if let adminNotes, !adminNotes.isEmpty {
-            data["adminNotes"] = adminNotes
         }
         if let observedOpen { data["observedOpen"] = observedOpen }
         return data
@@ -208,14 +215,18 @@ class LocationReportManager: ObservableObject {
 
     private init() {}
 
+    /// Submits a report. Reporting is open to signed-out users, so this does not require an
+    /// account; `firestore.rules` constrains what a report may contain instead.
     func submitReport(_ report: LocationReportSubmission, completion: @escaping (Result<Void, Error>) -> Void) {
-        db.collection("locationReports").document(report.id).setData(report.toFirestoreData()) { error in
-            if let error = error {
-                completion(.failure(error))
-            } else {
-                completion(.success(()))
+        db.collection("locationReports")
+            .document(report.id)
+            .setData(report.toFirestoreCreateData()) { error in
+                if let error = error {
+                    completion(.failure(error))
+                } else {
+                    completion(.success(()))
+                }
             }
-        }
     }
 
     func submitConfirmation(for location: POPOSLocation, completion: @escaping (Result<Void, Error>) -> Void) {

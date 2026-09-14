@@ -46,7 +46,9 @@ public struct OfflineImageFileStore: Sendable {
     private static let manifestFilename = "manifest.json"
 
     public let rootDirectory: URL
-    private let fileManager: FileManager
+    /// `FileManager` isn't marked `Sendable`, but its file operations are thread-safe and this
+    /// value is only read after init, so sharing it across concurrency domains is safe.
+    nonisolated(unsafe) private let fileManager: FileManager
 
     public init(rootDirectory: URL, fileManager: FileManager = .default) {
         self.rootDirectory = rootDirectory

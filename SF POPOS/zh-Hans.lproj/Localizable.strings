@@ -253,6 +253,7 @@
 "auth.success" = "成功";
 "auth.welcome_back" = "欢迎回来";
 "auth.your_email" = "您的电子邮箱";
+"button.add_photos" = "添加照片";
 "button.all_set" = "全部设置完成！";
 "button.back" = "返回";
 "button.cancel" = "取消";
@@ -264,6 +265,7 @@
 "button.enable" = "启用";
 "button.get_started" = "开始";
 "button.go_to_settings" = "前往设置";
+"button.more_options" = "更多选项";
 "button.next" = "下一步";
 "button.not_now" = "稍后";
 "button.ok" = "确定";
@@ -294,6 +296,7 @@
 "changelog.date.september_27_2025" = "2025年9月27日";
 "changelog.date.september_5_2025" = "2025年9月5日";
 "changelog.section.bug_fixes" = "错误修复";
+"changelog.section.new_and_improved" = "新功能与改进";
 "changelog.section.new_features" = "新功能";
 "changelog.section.removed" = "已移除";
 "changelog.section.technical" = "技术改进";

@@ -253,6 +253,7 @@
 "auth.success" = "Erfolg";
 "auth.welcome_back" = "Willkommen zurück";
 "auth.your_email" = "Deine E-Mail-Adresse";
+"button.add_photos" = "Fotos hinzufügen";
 "button.all_set" = "Alles bereit!";
 "button.back" = "Zurück";
 "button.cancel" = "Abbrechen";
@@ -264,6 +265,7 @@
 "button.enable" = "Aktivieren";
 "button.get_started" = "Loslegen";
 "button.go_to_settings" = "Zu den Einstellungen";
+"button.more_options" = "Weitere Optionen";
 "button.next" = "Weiter";
 "button.not_now" = "Nicht jetzt";
 "button.ok" = "OK";
@@ -294,6 +296,7 @@
 "changelog.date.september_27_2025" = "27. September 2025";
 "changelog.date.september_5_2025" = "5. September 2025";
 "changelog.section.bug_fixes" = "Fehlerbehebungen";
+"changelog.section.new_and_improved" = "Neu und verbessert";
 "changelog.section.new_features" = "Neue Funktionen";
 "changelog.section.removed" = "Entfernt";
 "changelog.section.technical" = "Technische Verbesserungen";

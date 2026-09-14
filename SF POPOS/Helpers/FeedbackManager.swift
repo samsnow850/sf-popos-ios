@@ -48,14 +48,25 @@ struct FeedbackSubmission: Codable {
         self.submittedAt = submittedAt
     }
     
+    /// Trim limits applied before writing, so an oversized value is shortened here instead of
+    /// being rejected by the backend after the user has already tapped Submit. `firestore.rules`
+    /// allows more headroom than this (5000 characters of free text) so that builds already on
+    /// the App Store, which do not trim at all, keep working.
+    enum Limits {
+        static let freeTextCharacters = 2000
+        static let emailCharacters = 320
+    }
+
     func toFirestoreData() -> [String: Any] {
+        // `submittedAt` is the server's clock, not the device's: `firestore.rules` requires it to
+        // equal `request.time` so a client cannot backdate or postdate a submission.
         var data: [String: Any] = [
             "id": id,
             "deletionReasons": deletionReasons,
             "featuresUsed": featuresUsed,
             "satisfactionRating": satisfactionRating,
             "canContact": canContact,
-            "submittedAt": Timestamp(date: submittedAt)
+            "submittedAt": FieldValue.serverTimestamp()
         ]
         
         if let userId = userId {
@@ -67,15 +78,15 @@ struct FeedbackSubmission: Codable {
         }
         
         if let whatCouldBeBetter = whatCouldBeBetter, !whatCouldBeBetter.isEmpty {
-            data["whatCouldBeBetter"] = whatCouldBeBetter
+            data["whatCouldBeBetter"] = String(whatCouldBeBetter.prefix(Limits.freeTextCharacters))
         }
         
         if let featureToComeBack = featureToComeBack, !featureToComeBack.isEmpty {
-            data["featureToComeBack"] = featureToComeBack
+            data["featureToComeBack"] = String(featureToComeBack.prefix(Limits.freeTextCharacters))
         }
         
         if let contactEmail = contactEmail, !contactEmail.isEmpty {
-            data["contactEmail"] = contactEmail
+            data["contactEmail"] = String(contactEmail.prefix(Limits.emailCharacters))
         }
         
         return data
@@ -89,9 +100,11 @@ class FeedbackManager: ObservableObject {
     
     private init() {}
     
+    /// Submits feedback. The form is open to signed-out users, so this does not require an
+    /// account; `firestore.rules` constrains what a submission may contain instead.
     func submitFeedback(_ feedback: FeedbackSubmission, completion: @escaping (Result<Void, Error>) -> Void) {
         let feedbackData = feedback.toFirestoreData()
-        
+
         db.collection("feedback").document(feedback.id).setData(feedbackData) { error in
             if let error = error {
                 completion(.failure(error))

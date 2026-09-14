@@ -352,7 +352,7 @@ struct ContentView: View {
                         showFilterSheet = true
                     }) {
                         Image(systemName: "slider.horizontal.3")
-                            .foregroundStyle(.primary)
+                            .foregroundColor(.primary)
                     }
                 }
             }

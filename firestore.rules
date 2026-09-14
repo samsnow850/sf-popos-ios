@@ -5,11 +5,22 @@ service cloud.firestore {
     // Feedback admin + cross-user profile read for portal.
     // Prefer setting custom claim { "admin": true } on your user via Admin SDK if token.email is ever missing.
     function isAdmin() {
+      // `.get(...)` defaults rather than dotted access: a claim absent from a token raises an
+      // evaluation error, and an error is not `false` - it poisons any comparison it lands in.
       return request.auth != null && (
-        ('admin' in request.auth.token && request.auth.token.admin == true) ||
-        (request.auth.token.email != null
-          && request.auth.token.email.lower() == 'samuelerzhansnow@gmail.com')
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('email', '').lower() == 'samuelerzhansnow@gmail.com'
       );
+    }
+
+    // A submission timestamp must be a real timestamp near now: exactly request.time for the
+    // FieldValue.serverTimestamp() the app writes, or a device clock close enough to be genuine.
+    // The backward window also absorbs writes queued while offline.
+    function isAcceptableSubmittedAt(data) {
+      return 'submittedAt' in data
+             && data.submittedAt is timestamp
+             && data.submittedAt >= request.time - duration.value(14, 'd')
+             && data.submittedAt <= request.time + duration.value(1, 'h');
     }
 
     // Users collection - users can only read/write their own document
@@ -19,12 +30,12 @@ service cloud.firestore {
       
       // Allow create if the user is authenticated and creating their own document
       allow create: if request.auth != null 
-                    && request.auth.token.email != null
+                    && request.auth.token.get('email', '') != ''
                     && request.auth.uid == userId
                     && request.resource.data.uid == userId
                     && 'email' in request.resource.data
                     && request.resource.data.email is string
-                    && request.resource.data.email.lower() == request.auth.token.email.lower();
+                    && request.resource.data.email.lower() == request.auth.token.get('email', '').lower();
       
       // Allow update if the user is authenticated and updating their own document
       // Protected fields (uid, email, createdAt, role) must remain unchanged
@@ -88,22 +99,163 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Feedback collection - anyone can submit; only admins can list/read/delete (admin portal)
+    // Feedback collection - anyone, signed in or not, may submit ONE well-formed document;
+    // only admins can list/read/update/delete (admin portal).
+    //
+    // The form is reachable from the Home Screen quick action without an account, so creates are
+    // deliberately open. What a submission may contain is not: every field is allowlisted, bounded,
+    // and restricted to the values the form can actually produce, the timestamp is the server's,
+    // and identity fields are bound to the caller's own token. Volume is NOT constrained here -
+    // see SECURITY.md, "Still open".
     match /feedback/{feedbackId} {
+      // Every field the client is allowed to write. Anything else fails the create.
+      function feedbackFields() {
+        return ['id', 'userId', 'email', 'deletionReasons', 'featuresUsed', 'whatCouldBeBetter',
+                'featureToComeBack', 'satisfactionRating', 'canContact', 'contactEmail',
+                'submittedAt'];
+      }
+
+      function feedbackRequiredFields() {
+        return ['id', 'deletionReasons', 'featuresUsed', 'satisfactionRating', 'canContact',
+                'submittedAt'];
+      }
+
+      // The fixed option sets rendered by FeedbackFormView. Keeping them here stops a direct
+      // Firebase client from storing arbitrary strings in the admin portal's list columns.
+      function feedbackDeletionReasons() {
+        return ['feedback.deletion_reason.not_used_enough',
+                'feedback.deletion_reason.confusing',
+                'feedback.deletion_reason.could_not_find_popos',
+                'feedback.deletion_reason.bugs',
+                'feedback.deletion_reason.missing_features',
+                'feedback.deletion_reason.just_trying',
+                'feedback.deletion_reason.other'];
+      }
+
+      function feedbackFeatures() {
+        return ['feedback.feature.map_view',
+                'feedback.feature.list_view',
+                'feedback.feature.filters',
+                'feedback.feature.favorites',
+                'feedback.feature.open_now',
+                'feedback.feature.none'];
+      }
+
+      function feedbackCreateValid() {
+        let data = request.resource.data;
+        // The current app writes FieldValue.serverTimestamp(), which lands exactly on
+        // request.time. Builds already on the App Store write the device clock instead, so an
+        // exact match would reject every submission from them until they update - hence the
+        // window. It still blocks the abuse this guards against: forging a far-future timestamp
+        // to pin spam to the top of the admin's submittedAt-ordered list, or a far-past one to
+        // bury it. Tighten to `== request.time` once the serverTimestamp build is widely adopted.
+        return isAcceptableSubmittedAt(data)
+               && data.keys().hasOnly(feedbackFields())
+               && data.keys().hasAll(feedbackRequiredFields())
+               // The document ID is the payload ID, so one submission cannot masquerade as another.
+               && data.id is string && data.id == feedbackId
+               && data.deletionReasons is list
+               && data.deletionReasons.size() >= 1
+               && data.deletionReasons.hasOnly(feedbackDeletionReasons())
+               && data.featuresUsed is list
+               && data.featuresUsed.hasOnly(feedbackFeatures())
+               && data.satisfactionRating is int
+               && data.satisfactionRating >= 1 && data.satisfactionRating <= 5
+               && data.canContact is bool
+               && (!('whatCouldBeBetter' in data)
+                   || (data.whatCouldBeBetter is string && data.whatCouldBeBetter.size() <= 5000))
+               && (!('featureToComeBack' in data)
+                   || (data.featureToComeBack is string && data.featureToComeBack.size() <= 5000))
+               && (!('contactEmail' in data)
+                   || (data.contactEmail is string && data.contactEmail.size() <= 320))
+               // Identity fields are bound to the caller's own token, never free-form text. A
+               // signed-out submitter cannot set them at all, so one submission can never be
+               // attributed to somebody else's account.
+               && (!('userId' in data)
+                   || (request.auth != null && data.userId == request.auth.uid))
+               && (!('email' in data)
+                   || (data.email is string
+                       && request.auth != null
+                       && data.email.lower() == request.auth.token.get('email', '').lower()));
+      }
+
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if feedbackCreateValid();
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
-    // Location issue reports - anyone can submit; only admins can read/update/delete
+    // Location issue reports - anyone, signed in or not, may submit ONE well-formed report; only
+    // admins can read/update/delete. Reporting is reachable from any location detail without an
+    // account, so creates are open, but the payload is fully constrained and triage fields are
+    // admin-only: a report cannot be created pre-resolved or pre-annotated.
     match /locationReports/{reportId} {
+      function reportFields() {
+        return ['id', 'locationName', 'locationId', 'locationAddressSnapshot',
+                'locationHoursSnapshot', 'issues', 'notes', 'reporterUserId', 'reporterEmail',
+                'deviceInfo', 'status', 'submittedAt', 'reportType', 'observedOpen'];
+      }
+
+      function reportRequiredFields() {
+        return ['id', 'locationName', 'locationAddressSnapshot', 'locationHoursSnapshot',
+                'issues', 'deviceInfo', 'status', 'submittedAt', 'reportType'];
+      }
+
+      // Mirrors LocationReportIssueKey.allKeys.
+      function reportIssueKeys() {
+        return ['closedDuringVisit', 'placeNoLongerExists', 'imagesInaccurate',
+                'imagesInappropriate', 'imagesNotRelated', 'hoursIncorrect', 'addressIncorrect',
+                'amenitiesIncorrect'];
+      }
+
+      function reportDeviceInfoValid(device) {
+        return device is map
+               && device.keys().hasOnly(['platform', 'osVersion', 'appVersion', 'deviceModel'])
+               && (!('platform' in device) || (device.platform is string && device.platform.size() <= 40))
+               && (!('osVersion' in device) || (device.osVersion is string && device.osVersion.size() <= 40))
+               && (!('appVersion' in device) || (device.appVersion is string && device.appVersion.size() <= 40))
+               && (!('deviceModel' in device) || (device.deviceModel is string && device.deviceModel.size() <= 80));
+      }
+
+      function reportCreateValid() {
+        let data = request.resource.data;
+        // See the note on the feedback rule: a window rather than an exact match, so that builds
+        // already on the App Store (which write the device clock) keep working.
+        return isAcceptableSubmittedAt(data)
+               && data.keys().hasOnly(reportFields())
+               && data.keys().hasAll(reportRequiredFields())
+               && data.id is string && data.id == reportId
+               // A new report is always untriaged; resolvedAt/resolvedBy/adminNotes are excluded
+               // from reportFields() entirely, so only an admin update can ever add them.
+               && data.status == 'pending'
+               && data.reportType in ['issue', 'confirmation']
+               && data.locationName is string
+               && data.locationName.size() >= 1 && data.locationName.size() <= 200
+               && data.locationAddressSnapshot is string
+               && data.locationAddressSnapshot.size() <= 500
+               && data.locationHoursSnapshot is string
+               && data.locationHoursSnapshot.size() <= 500
+               && data.issues is map
+               && data.issues.keys().hasOnly(reportIssueKeys())
+               && reportDeviceInfoValid(data.deviceInfo)
+               && (!('locationId' in data)
+                   || (data.locationId is string
+                       && data.locationId.size() > 0 && data.locationId.size() <= 64))
+               && (!('notes' in data) || (data.notes is string && data.notes.size() <= 5000))
+               && (!('observedOpen' in data) || data.observedOpen is bool)
+               // Identity fields are bound to the caller's own token, never free-form text. A
+               // signed-out reporter cannot set them at all, so one report can never be
+               // attributed to somebody else's account.
+               && (!('reporterUserId' in data)
+                   || (request.auth != null && data.reporterUserId == request.auth.uid))
+               && (!('reporterEmail' in data)
+                   || (data.reporterEmail is string
+                       && request.auth != null
+                       && data.reporterEmail.lower() == request.auth.token.get('email', '').lower()));
+      }
+
       allow read: if isAdmin();
-      allow create: if (!('locationId' in request.resource.data)
-                        || (request.resource.data.locationId is string
-                            && request.resource.data.locationId.size() > 0))
-                    && (!('reportType' in request.resource.data)
-                        || request.resource.data.reportType in ['issue', 'confirmation']);
+      allow create: if reportCreateValid();
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }

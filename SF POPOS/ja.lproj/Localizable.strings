@@ -253,6 +253,7 @@
 "auth.success" = "成功";
 "auth.welcome_back" = "おかえりなさい";
 "auth.your_email" = "メールアドレス";
+"button.add_photos" = "写真を追加";
 "button.all_set" = "準備完了！";
 "button.back" = "戻る";
 "button.cancel" = "キャンセル";
@@ -264,6 +265,7 @@
 "button.enable" = "有効にする";
 "button.get_started" = "始める";
 "button.go_to_settings" = "設定へ";
+"button.more_options" = "その他のオプション";
 "button.next" = "次へ";
 "button.not_now" = "今はしない";
 "button.ok" = "OK";
@@ -294,6 +296,7 @@
 "changelog.date.september_27_2025" = "2025年9月27日";
 "changelog.date.september_5_2025" = "2025年9月5日";
 "changelog.section.bug_fixes" = "バグ修正";
+"changelog.section.new_and_improved" = "新機能と改善";
 "changelog.section.new_features" = "新機能";
 "changelog.section.removed" = "削除";
 "changelog.section.technical" = "技術的改善";

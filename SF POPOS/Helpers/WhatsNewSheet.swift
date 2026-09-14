@@ -30,10 +30,9 @@ enum WhatsNewPresentation {
     }
 
     static let highlights: [String] = [
-        "Live Google ratings and reviews on supported locations",
-        "Filter the list to places with or without photos",
-        "Redesigned filters with a clearer full-screen layout",
-        "Minor bug fixes and improvements"
+        "Added support for iOS 27",
+        "Added support for iOS 17",
+        "Fixed a bug where some icons accidentally had accent color support"
     ]
 }
 

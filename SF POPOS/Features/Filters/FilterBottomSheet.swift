@@ -175,7 +175,7 @@ struct FilterBottomSheet: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundColor(.primary)
                     }
                     .accessibilityLabel(Text("button.done".localized))
                 }
@@ -286,7 +286,7 @@ struct MapFilterBottomSheet: View {
                     } label: {
                         Image(systemName: "xmark")
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundColor(.primary)
                     }
                     .accessibilityLabel(Text("button.done".localized))
                 }
