@@ -30,7 +30,7 @@ struct FAQView: View {
             ("update_frequency", "faq.question.update_frequency".localized, "faq.answer.update_frequency".localized, nil, nil, ""),
             ("add_favorites", "faq.question.add_favorites".localized, "faq.answer.add_favorites".localized, nil, nil, ""),
             ("share", "faq.question.share".localized, "faq.answer.share".localized, nil, nil, ""),
-            ("report_incorrect", "faq.question.report_incorrect".localized, "faq.answer.report_incorrect".localized, "faq.answer.report_incorrect.link".localized, "https://forms.gle/XUqSAsoTzUbN46pQ6", "faq.answer.report_incorrect.suffix".localized),
+            ("report_incorrect", "faq.question.report_incorrect".localized, "faq.answer.report_incorrect".localized, nil, nil, ""),
             ("map_vs_list", "faq.question.map_vs_list".localized, "faq.answer.map_vs_list".localized, nil, nil, ""),
             ("free", "faq.question.free".localized, "faq.answer.free".localized, nil, nil, ""),
             ("internet_required", "faq.question.internet_required".localized, "faq.answer.internet_required".localized, nil, nil, ""),
