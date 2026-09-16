@@ -55,7 +55,7 @@ Download the offline guide and location photos before you go. SF POPOS is availa
 Report an issue from a location page when hours, access details, or other information need attention.
 
 **Simple, fast, and free**  
-No ads. No in-app purchases. Just the city, waiting to be explored.
+No ads. Optional tips are available if you want to support development.
 
 ## What people say
 
@@ -88,7 +88,7 @@ No ads. No in-app purchases. Just the city, waiting to be explored.
 ## FAQ
 
 **Is this app free to use?**  
-Yes. SF POPOS is 100% free, with no ads and no in-app purchases.
+Yes. SF POPOS is free and has no ads. Optional tips are available if you want to support development.
 
 **Do I need an internet connection?**  
 No. The guide can work offline, and you can download location photos in advance. The map, live ratings and reviews, and newly updated content require a connection.
