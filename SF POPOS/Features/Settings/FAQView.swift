@@ -24,8 +24,6 @@ struct FAQView: View {
         [
             ("app_size", "faq.question.app_size".localized, "faq.answer.app_size".localized, nil, nil, ""),
             ("more_popos", "faq.question.more_popos".localized, "faq.answer.more_popos".localized, nil, nil, ""),
-            ("send_feedback", "faq.question.send_feedback".localized, "faq.answer.send_feedback".localized, "faq.answer.send_feedback.link".localized, "https://forms.gle/fUgtzfSYU6FgvaXA7", ""),
-            ("bug", "faq.question.bug".localized, "faq.answer.bug".localized, "faq.answer.bug.link".localized, "https://forms.gle/HyfWz5Q8TRmjZhov8", "faq.answer.bug.suffix".localized),
             ("location_permission", "faq.question.location_permission".localized, "faq.answer.location_permission".localized, nil, nil, ""),
             ("offline", "faq.question.offline".localized, "faq.answer.offline".localized, nil, nil, ""),
             ("map_visibility", "faq.question.map_visibility".localized, "faq.answer.map_visibility".localized, nil, nil, ""),
@@ -37,7 +35,6 @@ struct FAQView: View {
             ("free", "faq.question.free".localized, "faq.answer.free".localized, nil, nil, ""),
             ("internet_required", "faq.question.internet_required".localized, "faq.answer.internet_required".localized, nil, nil, ""),
             ("contact_developer", "faq.question.contact_developer".localized, "faq.answer.contact_developer".localized, "faq.answer.contact_developer.link".localized, "https://snowstudios.app/contact", "faq.answer.contact_developer.suffix".localized),
-            ("suggest_features", "faq.question.suggest_features".localized, "faq.answer.suggest_features".localized, "faq.answer.suggest_features.link".localized, "https://forms.gle/jMyv6ZqpVirTncB5A", "faq.answer.suggest_features.suffix".localized),
             ("different", "faq.question.different".localized, "faq.answer.different".localized, nil, nil, ""),
             ("slow", "faq.question.slow".localized, "faq.answer.slow".localized, nil, nil, ""),
             ("notifications", "faq.question.notifications".localized, "faq.answer.notifications".localized, nil, nil, ""),
