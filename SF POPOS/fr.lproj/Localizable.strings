@@ -1137,7 +1137,7 @@
 "faq.answer.contact_developer" = "Vous pouvez nous joindre à tout moment. Il vous suffit de ";
 "faq.answer.contact_developer.suffix" = " à support@snowstudios.app.";
 "faq.answer.different" = "SF POPOS se consacre uniquement aux espaces publics ouverts de propriété privée de San Francisco : places, terrasses sur les toits, jardins et atriums intérieurs devant lesquels on passe facilement sans les voir. Chaque lieu comprend les horaires, les équipements, l'accessibilité et des photos.";
-"faq.answer.free" = "Oui ! SF POPOS est entièrement gratuite, sans publicité ni achats intégrés.";
+"faq.answer.free" = "Oui. SF POPOS est gratuite et sans publicité. Des pourboires facultatifs sont disponibles si vous souhaitez soutenir le développement.";
 "faq.answer.internet_required" = "Vous pouvez consulter les lieux, horaires et détails sans connexion. Les photos nécessitent Internet sauf si vous avez téléchargé le guide hors ligne, et la carte et les notes nécessitent toujours une connexion.";
 "faq.answer.language" = "Oui. Allez dans Réglages > Langue et choisissez parmi 16 langues, ou laissez l'app suivre la langue de votre appareil.";
 "faq.answer.location_permission" = "Votre position sert à afficher la distance de chaque espace, à trier les lieux par distance et à vous situer sur la carte. Vous pouvez tout parcourir sans partager votre position.";

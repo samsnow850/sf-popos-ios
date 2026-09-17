@@ -472,7 +472,7 @@
 "faq.answer.contact_developer" = "Możesz skontaktować się z nami w każdej chwili — po prostu ";
 "faq.answer.contact_developer.suffix" = " na support@snowstudios.app.";
 "faq.answer.different" = "SF POPOS skupia się wyłącznie na prywatnych przestrzeniach publicznych San Francisco: placach, tarasach na dachach, ogrodach i wewnętrznych atriach, które łatwo przeoczyć. Każde miejsce ma godziny otwarcia, udogodnienia, informacje o dostępności i zdjęcia.";
-"faq.answer.free" = "Tak! SF POPOS jest całkowicie darmowa, bez reklam i zakupów w aplikacji.";
+"faq.answer.free" = "Tak. SF POPOS jest darmowa i nie ma reklam. Jeśli chcesz wesprzeć rozwój aplikacji, możesz zostawić opcjonalny napiwek.";
 "faq.answer.internet_required" = "Miejsca, godziny i szczegóły możesz przeglądać bez połączenia. Zdjęcia wymagają internetu, chyba że pobrano przewodnik offline, a mapa i oceny zawsze wymagają połączenia.";
 "faq.answer.language" = "Tak. Przejdź do Ustawienia > Język i wybierz jeden z 16 języków lub pozwól aplikacji używać języka urządzenia.";
 "faq.answer.location_permission" = "Lokalizacja służy do pokazywania odległości do każdego miejsca, sortowania miejsc według odległości i pokazywania Twojej pozycji na mapie. Możesz przeglądać wszystko bez udostępniania lokalizacji.";

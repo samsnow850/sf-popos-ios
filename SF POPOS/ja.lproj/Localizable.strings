@@ -472,7 +472,7 @@
 "faq.answer.contact_developer" = "いつでもお気軽に";
 "faq.answer.contact_developer.suffix" = "（support@snowstudios.app）でご連絡ください。";
 "faq.answer.different" = "SF POPOSは、サンフランシスコの民間所有の公共オープンスペース（広場、屋上テラス、庭園、屋内アトリウムなど、つい見過ごしてしまう場所）だけに特化しています。各スポットには営業時間、設備、バリアフリー情報、写真が掲載されています。";
-"faq.answer.free" = "はい！SF POPOSは完全無料で、広告もアプリ内課金もありません。";
+"faq.answer.free" = "はい。SF POPOSは無料で、広告もありません。開発を応援したい方向けに、任意のチップをご用意しています。";
 "faq.answer.internet_required" = "スポット、営業時間、詳細はオフラインでも閲覧できます。写真はオフラインガイドをダウンロードしていない場合はインターネットが必要で、地図と評価は常に接続が必要です。";
 "faq.answer.language" = "はい。設定 > 言語から16の言語を選べます。デバイスの言語に合わせることもできます。";
 "faq.answer.location_permission" = "位置情報は、各スペースまでの距離の表示、距離順の並べ替え、地図上での現在地の表示に使われます。位置情報を共有しなくても、すべてのスポットを閲覧できます。";

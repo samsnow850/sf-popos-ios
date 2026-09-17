@@ -472,7 +472,7 @@
 "faq.answer.contact_developer" = "你可以隨時";
 "faq.answer.contact_developer.suffix" = "與我們聯絡：support@snowstudios.app。";
 "faq.answer.different" = "SF POPOS 專注於舊金山的私有公共開放空間，也就是那些很容易錯過的廣場、屋頂露台、花園和室內中庭。每個地點都有開放時間、設施、無障礙資訊和照片。";
-"faq.answer.free" = "是的！SF POPOS 完全免費，沒有廣告，也沒有 App 內購買。";
+"faq.answer.free" = "是的。SF POPOS 免費且沒有廣告。如果你想支持開發，可以選擇打賞。";
 "faq.answer.internet_required" = "沒有網路也能瀏覽地點、開放時間和詳細資料。除非你已下載離線指南，否則照片需要網路；地圖和評分則一律需要連線。";
 "faq.answer.language" = "可以。前往 設定 > 語言，從 16 種語言中選擇，或讓 App 跟隨裝置語言。";
 "faq.answer.location_permission" = "你的位置會用來顯示每個空間的距離、依距離排序地點，以及在地圖上顯示你的位置。即使不分享位置，也能瀏覽所有內容。";
