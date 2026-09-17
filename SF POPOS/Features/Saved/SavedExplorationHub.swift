@@ -5,9 +5,6 @@ import POPOSShared
 struct SavedExplorationHub: View {
     private enum Destination: String, CaseIterable { case overview = "Overview", want = "Want to Visit", visited = "Visited", collections = "Collections" }
     @State private var destination: Destination = .overview
-    @State private var showCreate = false
-    @State private var collectionName = ""
-    @State private var error: String?
     @ObservedObject private var favorites = FavoritesManager.shared
     @ObservedObject private var visited = VisitedManager.shared
     @ObservedObject private var collections = SavedCollectionManager.shared
@@ -20,13 +17,6 @@ struct SavedExplorationHub: View {
                 content
             }
             .navigationTitle("Saved")
-            .toolbar { if destination == .collections { Button { showCreate = true } label: { Image(systemName: "plus") } } }
-            .alert("New collection", isPresented: $showCreate) {
-                TextField("Name", text: $collectionName)
-                Button("Create") { do { _ = try collections.create(name: collectionName); collectionName = "" } catch { self.error = error.localizedDescription } }
-                Button("Cancel", role: .cancel) { collectionName = "" }
-            }
-            .alert("Couldn’t update collections", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK", role: .cancel) { error = nil } } message: { Text(error ?? "") }
             .onAppear { collections.startSync() }
         }
     }
@@ -36,7 +26,7 @@ struct SavedExplorationHub: View {
         case .overview: overview
         case .want: locationList(favorites.getVisibleFavoriteLocations(), emptyTitle: "No places to visit yet")
         case .visited: locationList(visited.getVisitedLocations().filter { !LocationOverrides.isHidden($0) }, emptyTitle: "No visited places yet")
-        case .collections: collectionList
+        case .collections: SavedCollectionsView()
         }
     }
 
@@ -62,12 +52,102 @@ struct SavedExplorationHub: View {
     private func locationList(_ values: [POPOSLocation], emptyTitle: String) -> some View {
         Group { if values.isEmpty { ContentUnavailableView(emptyTitle, systemImage: "mappin.slash") } else { List(values) { value in NavigationLink(value.localizedName) { LocationDetailView(location: value) } } } }
     }
+}
 
-    private var collectionList: some View {
+/// Manages custom collections: create, rename, delete, and open. Reached from the Favorites tab.
+struct SavedCollectionsView: View {
+    @ObservedObject private var manager = SavedCollectionManager.shared
+    @State private var showCreate = false
+    @State private var newName = ""
+    @State private var renaming: SavedPlaceCollection?
+    @State private var editedName = ""
+    @State private var pendingDelete: SavedPlaceCollection?
+    @State private var error: String?
+
+    var body: some View {
         Group {
-            if collections.collections.isEmpty { ContentUnavailableView("No custom collections", systemImage: "square.stack.3d.up", description: Text("Create lists such as Lunch, Rooftops, or Take friends.")) }
-            else { List { ForEach(collections.collections) { value in NavigationLink { SavedCollectionDetail(collection: value) } label: { VStack(alignment: .leading) { Text(value.name); Text("\(value.locationIDs.count) places").font(.caption).foregroundStyle(.secondary) } } }.onDelete { offsets in offsets.map { collections.collections[$0].id }.forEach(collections.delete) } } }
+            if manager.collections.isEmpty {
+                ContentUnavailableView {
+                    Label("collections.empty.title".localized, systemImage: "square.stack.3d.up")
+                } description: {
+                    Text("collections.empty.message".localized)
+                } actions: {
+                    Button("collections.new".localized) { startCreate() }
+                        .buttonStyle(.bordered)
+                }
+            } else {
+                List {
+                    ForEach(manager.collections) { value in
+                        NavigationLink {
+                            SavedCollectionDetail(collection: value)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(value.name)
+                                Text(value.locationIDs.count == 1 ? "collections.place_count.one".localized : "collections.place_count.other".localized(with: value.locationIDs.count))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button { pendingDelete = value } label: { Label("collections.delete".localized, systemImage: "trash") }
+                                .tint(.red)
+                            Button { startRename(value) } label: { Label("collections.rename".localized, systemImage: "pencil") }
+                                .tint(.gray)
+                        }
+                        .contextMenu {
+                            Button { startRename(value) } label: { Label("collections.rename".localized, systemImage: "pencil") }
+                            Button(role: .destructive) { pendingDelete = value } label: { Label { Text("collections.delete".localized) } icon: { Image.redTrash } }
+                        }
+                    }
+                }
+            }
         }
+        .navigationTitle("collections.title".localized)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { startCreate() } label: {
+                    Image(systemName: "plus")
+                        .foregroundColor(.primary)
+                }
+                .accessibilityLabel("collections.new".localized)
+            }
+        }
+        .neutralAlerts { host in
+            host
+                .alert("collections.new".localized, isPresented: $showCreate) {
+                    TextField("collections.name_placeholder".localized, text: $newName)
+                    Button("collections.create".localized) { do { _ = try manager.create(name: newName) } catch { self.error = error.localizedDescription } }
+                    Button("button.cancel".localized, role: .cancel) {}
+                }
+                .alert("collections.rename_title".localized, isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                    TextField("collections.name_placeholder".localized, text: $editedName)
+                    Button("collections.save".localized) {
+                        guard let value = renaming else { return }
+                        do { try manager.rename(id: value.id, name: editedName) } catch { self.error = error.localizedDescription }
+                    }
+                    Button("button.cancel".localized, role: .cancel) {}
+                }
+                .confirmationDialog("collections.delete_confirm_title".localized(with: pendingDelete?.name ?? ""), isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible, presenting: pendingDelete) { value in
+                    Button("collections.delete_collection".localized, role: .destructive) { manager.delete(id: value.id) }
+                    Button("button.cancel".localized, role: .cancel) {}
+                } message: { _ in
+                    Text("collections.delete_message".localized)
+                }
+                .alert("collections.update_error".localized, isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                    Button("button.ok".localized, role: .cancel) {}
+                } message: { Text(error ?? "") }
+        }
+        .onAppear { manager.startSync() }
+    }
+
+    private func startCreate() {
+        newName = ""
+        showCreate = true
+    }
+
+    private func startRename(_ value: SavedPlaceCollection) {
+        editedName = value.name
+        renaming = value
     }
 }
 
@@ -81,18 +161,82 @@ private struct SavedCollectionDetail: View {
     @State private var error: String?
     private var current: SavedPlaceCollection { manager.collections.first(where: { $0.id == collection.id }) ?? collection }
     private var locations: [POPOSLocation] { LocationOverrides.publicCatalog().filter { current.locationIDs.contains($0.id) } }
+    private var coordinates: [(location: POPOSLocation, coordinate: CLLocationCoordinate2D)] {
+        locations.compactMap { value in
+            guard let lat = value.latitude, let lon = value.longitude else { return nil }
+            return (value, CLLocationCoordinate2D(latitude: lat, longitude: lon))
+        }
+    }
+
+    /// Region that fits every place in the collection, with some padding.
+    private var cameraPosition: MapCameraPosition {
+        let points = coordinates.map(\.coordinate)
+        guard let first = points.first else { return .automatic }
+        guard points.count > 1 else {
+            return .region(MKCoordinateRegion(center: first, span: MKCoordinateSpan(latitudeDelta: 0.005, longitudeDelta: 0.005)))
+        }
+        let rect = points.dropFirst().reduce(MKMapRect(origin: MKMapPoint(first), size: MKMapSize(width: 0, height: 0))) { rect, point in
+            rect.union(MKMapRect(origin: MKMapPoint(point), size: MKMapSize(width: 0, height: 0)))
+        }
+        var region = MKCoordinateRegion(rect)
+        region.span.latitudeDelta = max(region.span.latitudeDelta * 1.4, 0.005)
+        region.span.longitudeDelta = max(region.span.longitudeDelta * 1.4, 0.005)
+        return .region(region)
+    }
+
     var body: some View {
-        List {
-            if !locations.isEmpty {
-                Map { ForEach(locations) { value in if let lat = value.latitude, let lon = value.longitude { Marker(value.localizedName, coordinate: .init(latitude: lat, longitude: lon)) } } }.frame(height: 240).listRowInsets(EdgeInsets())
+        VStack(spacing: 0) {
+            // Kept outside the List: a Map inside a list row often renders blank.
+            if !coordinates.isEmpty {
+                Map(initialPosition: cameraPosition) {
+                    ForEach(coordinates, id: \.location.id) { item in
+                        Marker(item.location.localizedName, coordinate: item.coordinate)
+                    }
+                }
+                .frame(height: 240)
+                // Map content draws into the safe area by default; clip it so the nav bar doesn't cover it.
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .id(coordinates.map(\.location.id))
             }
-            ForEach(locations) { value in NavigationLink(value.localizedName) { LocationDetailView(location: value) } }
+            collectionList
         }
         .navigationTitle(current.name)
-        .toolbar { Menu { Button("Rename") { editedName = current.name; showRename = true }; Button("Delete collection", role: .destructive) { showDelete = true } } label: { Image(systemName: "ellipsis.circle") } }
-        .alert("Rename collection", isPresented: $showRename) { TextField("Name", text: $editedName); Button("Save") { do { try manager.rename(id: current.id, name: editedName) } catch { self.error = error.localizedDescription } }; Button("Cancel", role: .cancel) {} }
-        .confirmationDialog("Delete \(current.name)?", isPresented: $showDelete, titleVisibility: .visible) { Button("Delete collection", role: .destructive) { manager.delete(id: current.id); dismiss() }; Button("Cancel", role: .cancel) {} } message: { Text("The collection will be deleted. Favorites, visits, and places are not affected.") }
-        .alert("Couldn’t update collection", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK", role: .cancel) {} } message: { Text(error ?? "") }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            Menu {
+                Button { editedName = current.name; showRename = true } label: { Label("collections.rename".localized, systemImage: "pencil") }
+                Button(role: .destructive) { showDelete = true } label: { Label { Text("collections.delete_collection".localized) } icon: { Image.redTrash } }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .foregroundColor(.primary)
+            }
+            .tint(.primary)
+            .accessibilityLabel("collections.options".localized)
+        }
+        .neutralAlerts { host in
+            host
+                .alert("collections.rename_title".localized, isPresented: $showRename) { TextField("collections.name_placeholder".localized, text: $editedName); Button("collections.save".localized) { do { try manager.rename(id: current.id, name: editedName) } catch { self.error = error.localizedDescription } }; Button("button.cancel".localized, role: .cancel) {} }
+                .confirmationDialog("collections.delete_confirm_title".localized(with: current.name), isPresented: $showDelete, titleVisibility: .visible) { Button("collections.delete_collection".localized, role: .destructive) { manager.delete(id: current.id); dismiss() }; Button("button.cancel".localized, role: .cancel) {} } message: { Text("collections.delete_message".localized) }
+                .alert("collections.update_error".localized, isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("button.ok".localized, role: .cancel) {} } message: { Text(error ?? "") }
+        }
+    }
+
+    private var collectionList: some View {
+        List {
+            if locations.isEmpty {
+                Text("collections.detail_empty".localized)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(locations) { value in
+                NavigationLink(value.localizedName) { LocationDetailView(location: value) }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button { manager.toggle(locationID: value.id, in: current.id) } label: { Label("collections.remove".localized, systemImage: "minus.circle") }
+                            .tint(.red)
+                    }
+            }
+        }
     }
 }
 
@@ -107,9 +251,9 @@ struct AddToCollectionMenu: View {
 
     private var title: String {
         switch containing.count {
-        case 0: return "Add to collection"
+        case 0: return "collections.add_to".localized
         case 1: return containing[0].name
-        default: return "In \(containing.count) collections"
+        default: return "collections.in_count".localized(with: containing.count)
         }
     }
 
@@ -121,33 +265,37 @@ struct AddToCollectionMenu: View {
                 }
             }
             if !manager.collections.isEmpty { Divider() }
-            Button { newName = ""; showCreate = true } label: { Label("New collection…", systemImage: "folder.badge.plus") }
+            Button { newName = ""; showCreate = true } label: { Label("collections.new_ellipsis".localized, systemImage: "folder.badge.plus") }
         } label: {
             Label(title, systemImage: containing.isEmpty ? "square.stack.3d.up" : "square.stack.3d.up.fill")
-                .font(.subheadline)
-                .fontWeight(.medium)
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
-                .foregroundColor(containing.isEmpty ? .accentColor : .white)
+                .foregroundColor(.accentColor)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(containing.isEmpty ? Color(.systemGray6) : Color.accentColor)
-                .cornerRadius(10)
+                .padding(.vertical, 13)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(containing.isEmpty ? Color(.systemBackground) : Color.accentColor.opacity(0.12))
+                )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(containing.isEmpty ? Color(.systemGray4) : Color.clear, lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(containing.isEmpty ? Color(.systemGray4) : Color.accentColor.opacity(0.45), lineWidth: 1)
                 )
         }
         .accessibilityIdentifier("add-to-collection-button")
-        .alert("New collection", isPresented: $showCreate) {
-            TextField("Name", text: $newName)
-            Button("Create") { create() }
-            Button("Cancel", role: .cancel) { newName = "" }
-        } message: {
-            Text("\(location.localizedName) will be added to this collection.")
+        .neutralAlerts { host in
+            host
+                .alert("collections.new".localized, isPresented: $showCreate) {
+                    TextField("collections.name_placeholder".localized, text: $newName)
+                    Button("collections.create".localized) { create() }
+                    Button("button.cancel".localized, role: .cancel) { newName = "" }
+                } message: {
+                    Text("collections.new_alert_message".localized(with: location.localizedName))
+                }
+                .alert("collections.create_error".localized, isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                    Button("button.ok".localized, role: .cancel) { error = nil }
+                } message: { Text(error ?? "") }
         }
-        .alert("Couldn’t create collection", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-            Button("OK", role: .cancel) { error = nil }
-        } message: { Text(error ?? "") }
         .onAppear { manager.startSync() }
     }
 
@@ -159,5 +307,13 @@ struct AddToCollectionMenu: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+private extension Image {
+    /// Menus render SF Symbols monochrome and ignore SwiftUI colors, so bake the red into the image.
+    static var redTrash: Image {
+        let symbol = UIImage(systemName: "trash")?.withTintColor(.systemRed, renderingMode: .alwaysOriginal)
+        return symbol.map { Image(uiImage: $0) } ?? Image(systemName: "trash")
     }
 }

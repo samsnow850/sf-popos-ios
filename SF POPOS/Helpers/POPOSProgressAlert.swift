@@ -24,10 +24,13 @@ extension View {
         progress: Binding<Double>,
         @ViewBuilder actions: @escaping () -> Actions
     ) -> some View {
-        alert(config.title, isPresented: isPresented) {
-            actions()
-        } message: {
-            Text("\(config.message)\n")
+        neutralAlerts { host in
+            host
+                .alert(config.title, isPresented: isPresented) {
+                    actions()
+                } message: {
+                    Text("\(config.message)\n")
+                }
         }
         .background {
             if isPresented.wrappedValue {

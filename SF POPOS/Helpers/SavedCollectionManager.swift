@@ -106,5 +106,5 @@ final class SavedCollectionManager: ObservableObject {
 }
 
 enum CollectionError: LocalizedError { case invalidName, duplicateName
-    var errorDescription: String? { switch self { case .invalidName: "Collection names must be 1–40 characters."; case .duplicateName: "A collection with that name already exists." } }
+    var errorDescription: String? { switch self { case .invalidName: "collections.error.invalid_name".localized; case .duplicateName: "collections.error.duplicate_name".localized } }
 }

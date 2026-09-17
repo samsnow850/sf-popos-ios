@@ -67,7 +67,7 @@ struct AuthSocialBrandedButtons: View {
         VStack(spacing: 16) {
             if showGoogle {
                 providerButton(
-                    title: isSignUpWording ? "auth.sign_up_with_google".localized : "onboarding.continue_google".localized,
+                    title: isSignUpWording ? "auth.sign_up_with_google".localized : "auth.sign_in_with_google".localized,
                     provider: .google,
                     action: onGoogle
                 )

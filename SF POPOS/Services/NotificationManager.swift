@@ -13,6 +13,11 @@ import UserNotifications
 // Notification Center Delegate to handle foreground notifications
 class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        // Watch handoffs are confirmed with an in-app alert while in the foreground
+        if notification.request.content.categoryIdentifier == WidgetURLHandler.watchHandoffCategory {
+            completionHandler([])
+            return
+        }
         // Show notification even when app is in foreground
         if #available(iOS 14.0, *) {
             completionHandler([.banner, .sound, .badge])
@@ -24,6 +29,11 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         // Handle when user interacts with a notification
         print("User interacted with notification: \(response.notification.request.content.title)")
+        if let name = response.notification.request.content.userInfo[WidgetURLHandler.watchHandoffNameKey] as? String {
+            DispatchQueue.main.async {
+                WidgetURLHandler.shared.receiveWatchHandoff(locationName: name, notify: false)
+            }
+        }
         // Clear the badge when user interacts with notification
         NotificationManager.shared.clearBadge()
         completionHandler()

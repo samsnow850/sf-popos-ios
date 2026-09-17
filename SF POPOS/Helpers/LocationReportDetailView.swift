@@ -136,8 +136,11 @@ struct LocationReportDetailView: View {
                 publishHoursAfterEditorSave = false
             }
         }
-        .alert(actionMessage ?? "", isPresented: $showActionAlert) {
-            Button("button.ok".localized, role: .cancel) { }
+        .neutralAlerts { host in
+            host
+                .alert(actionMessage ?? "", isPresented: $showActionAlert) {
+                    Button("button.ok".localized, role: .cancel) { }
+                }
         }
         .sheet(item: $pendingPublishConfirmation) { confirmation in
             AdminPublishConfirmSheet(

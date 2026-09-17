@@ -34,7 +34,7 @@ struct FilterBottomSheet: View {
                                 Spacer()
                                 if sortOption == option {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }
@@ -65,7 +65,7 @@ struct FilterBottomSheet: View {
                                 Spacer()
                                 if areaFilter == area {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }
@@ -94,7 +94,7 @@ struct FilterBottomSheet: View {
                                 Spacer()
                                 if isSelected {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(Color.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }
@@ -113,7 +113,7 @@ struct FilterBottomSheet: View {
                                 Spacer()
                                 if visitedFilter == filter {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }
@@ -130,15 +130,12 @@ struct FilterBottomSheet: View {
                             photoFilter = filter
                         }) {
                             HStack {
-                                Image(systemName: "photo")
-                                    .foregroundStyle(photoFilter == filter ? Color.blue : Color.primary)
-                                    .frame(width: 24)
                                 Text(filter.localizedTitle)
                                     .foregroundColor(.primary)
                                 Spacer()
                                 if photoFilter == filter {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }
@@ -210,7 +207,7 @@ struct MapFilterBottomSheet: View {
                                 Spacer()
                                 if neighborhoodFilter == area {
                                     Image(systemName: "checkmark")
-                                        .foregroundColor(.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }
@@ -238,7 +235,7 @@ struct MapFilterBottomSheet: View {
                                 Spacer()
                                 if isSelected {
                                     Image(systemName: "checkmark")
-                                        .foregroundStyle(Color.blue)
+                                        .foregroundStyle(.primary)
                                 }
                             }
                         }

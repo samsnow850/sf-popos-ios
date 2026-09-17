@@ -20,6 +20,7 @@ struct SettingsView: View {
     @AppStorage("accentColorPreference") private var accentColorPreferenceString: String = AccentColorOption.blue.rawValue
     @AppStorage("tabBarHapticsEnabled") private var tabBarHapticsEnabled: Bool = true
     @State private var selectedURL: URL?
+    @State private var supportEmailTopic: SupportEmailTopic?
     @State private var showFactoryResetAlert = false
     @State private var showResetCompleteAlert = false
     @State private var actualNotificationStatus = false
@@ -309,9 +310,7 @@ struct SettingsView: View {
                         title: "settings.contact_us".localized,
                         systemImage: "questionmark.circle.fill"
                     ) {
-                        if let url = URL(string: "https://snowstudios.app/contact") {
-                            openURL(url, selectedURL: $selectedURL)
-                        }
+                        supportEmailTopic = .general
                     }
 
                     settingsExternalLinkButton(
@@ -400,22 +399,26 @@ struct SettingsView: View {
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AppLanguageChanged"))) { _ in
                 refreshID = UUID()
             }
-            .alert("alert.factory_reset.title".localized, isPresented: $showFactoryResetAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("button.restart".localized, role: .destructive) {
-                    Task { @MainActor in
-                        performFactoryReset()
+            .neutralAlerts { host in
+                host
+                    .alert("alert.factory_reset.title".localized, isPresented: $showFactoryResetAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("button.restart".localized, role: .destructive) {
+                            Task { @MainActor in
+                                performFactoryReset()
+                            }
+                        }
+                    } message: {
+                        Text("alert.factory_reset.message".localized)
                     }
-                }
-            } message: {
-                Text("alert.factory_reset.message".localized)
-            }
-            .alert("alert.reset_complete.title".localized, isPresented: $showResetCompleteAlert) {
-                Button("button.done".localized, role: .cancel) { }
-            } message: {
-                Text("alert.reset_complete.message".localized)
+                    .alert("alert.reset_complete.title".localized, isPresented: $showResetCompleteAlert) {
+                        Button("button.done".localized, role: .cancel) { }
+                    } message: {
+                        Text("alert.reset_complete.message".localized)
+                    }
             }
             .inAppSafariSheet(url: $selectedURL)
+            .supportEmailComposer(topic: $supportEmailTopic)
             .fullScreenCover(isPresented: $showAuthSheet) {
                 AuthFlowSheet(entry: .signIn)
             }
@@ -427,15 +430,18 @@ struct SettingsView: View {
                     }
                 }
             }
-            .alert("Notifications Enabled", isPresented: $notificationManager.showEnabledAlert) {
-                Button("button.done".localized, role: .cancel) { }
-            } message: {
-                Text("alert.notifications.enabled".localized)
-            }
-            .alert("alert.notifications.disabled.title".localized, isPresented: $notificationManager.showDisabledAlert) {
-                Button("button.done".localized, role: .cancel) { }
-            } message: {
-                Text("alert.notifications.disabled".localized)
+            .neutralAlerts { host in
+                host
+                    .alert("Notifications Enabled", isPresented: $notificationManager.showEnabledAlert) {
+                        Button("button.done".localized, role: .cancel) { }
+                    } message: {
+                        Text("alert.notifications.enabled".localized)
+                    }
+                    .alert("alert.notifications.disabled.title".localized, isPresented: $notificationManager.showDisabledAlert) {
+                        Button("button.done".localized, role: .cancel) { }
+                    } message: {
+                        Text("alert.notifications.disabled".localized)
+                    }
             }
             .fullScreenCover(isPresented: $showNotificationOverlay) {
                 let config = NotificationOnBoardingConfig(

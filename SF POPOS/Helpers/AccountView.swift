@@ -237,74 +237,80 @@ struct AccountView: View {
             .onChange(of: authManager.userProfile?.profilePictureURL) { _, _ in
                 loadProfileImage()
             }
-            .alert("account.log_out".localized, isPresented: $showLogoutAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("account.log_out".localized, role: .destructive) {
-                    authManager.signOut()
-                    dismiss()
-                }
-            } message: {
-                Text("account.log_out.message".localized)
-            }
-            .alert("account.reset_password.prompt_title".localized, isPresented: $showResetPasswordAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("account.reset_password.send_email".localized) {
-                    sendPasswordResetEmail()
-                }
-            } message: {
-                if let email = authManager.user?.email {
-                    Text(String(format: "account.reset_password.message".localized, email))
-                }
+            .neutralAlerts { host in
+                host
+                    .alert("account.log_out".localized, isPresented: $showLogoutAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("account.log_out".localized, role: .destructive) {
+                            authManager.signOut()
+                            dismiss()
+                        }
+                    } message: {
+                        Text("account.log_out.message".localized)
+                    }
+                    .alert("account.reset_password.prompt_title".localized, isPresented: $showResetPasswordAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("account.reset_password.send_email".localized) {
+                            sendPasswordResetEmail()
+                        }
+                    } message: {
+                        if let email = authManager.user?.email {
+                            Text(String(format: "account.reset_password.message".localized, email))
+                        }
+                    }
             }
             .onChange(of: authManager.isAuthenticated) { oldValue, newValue in
                 if oldValue == true && newValue == false {
                     dismiss()
                 }
             }
-            .alert("account.success".localized, isPresented: $showSuccessAlert) {
-                Button("button.ok".localized, role: .cancel) { }
-            } message: {
-                Text(successMessage)
-            }
-            .alert("account.error".localized, isPresented: $showErrorAlert) {
-                Button("button.ok".localized, role: .cancel) { }
-            } message: {
-                Text(errorMessage)
-            }
-            .alert("account.email_password.disconnect_title".localized, isPresented: $showDisconnectEmailPasswordAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("account.connected_accounts.disconnect".localized, role: .destructive) {
-                    disconnectProvider(
-                        EmailAuthProviderID,
-                        label: "account.email_password.title".localized
-                    )
-                }
-            } message: {
-                Text("account.email_password.disconnect_message".localized)
-            }
-            .alert("Disconnect Google?", isPresented: $showDisconnectGoogleAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("Disconnect", role: .destructive) {
-                    disconnectProvider(GoogleAuthProviderID, label: "Google")
-                }
-            } message: {
-                Text("Are you sure you want to disconnect Google? You can reconnect it anytime.")
-            }
-            .alert("Disconnect Apple?", isPresented: $showDisconnectAppleAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("Disconnect", role: .destructive) {
-                    disconnectProvider("apple.com", label: "Apple")
-                }
-            } message: {
-                Text("Are you sure you want to disconnect Apple? You can reconnect it anytime.")
-            }
-            .alert("account.profile_picture.remove".localized, isPresented: $showDeletePhotoAlert) {
-                Button("button.cancel".localized, role: .cancel) { }
-                Button("account.profile_picture.remove_button".localized, role: .destructive) {
-                    deleteProfilePicture()
-                }
-            } message: {
-                Text("account.profile_picture.remove.message".localized)
+            .neutralAlerts { host in
+                host
+                    .alert("account.success".localized, isPresented: $showSuccessAlert) {
+                        Button("button.ok".localized, role: .cancel) { }
+                    } message: {
+                        Text(successMessage)
+                    }
+                    .alert("account.error".localized, isPresented: $showErrorAlert) {
+                        Button("button.ok".localized, role: .cancel) { }
+                    } message: {
+                        Text(errorMessage)
+                    }
+                    .alert("account.email_password.disconnect_title".localized, isPresented: $showDisconnectEmailPasswordAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("account.connected_accounts.disconnect".localized, role: .destructive) {
+                            disconnectProvider(
+                                EmailAuthProviderID,
+                                label: "account.email_password.title".localized
+                            )
+                        }
+                    } message: {
+                        Text("account.email_password.disconnect_message".localized)
+                    }
+                    .alert("Disconnect Google?", isPresented: $showDisconnectGoogleAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("Disconnect", role: .destructive) {
+                            disconnectProvider(GoogleAuthProviderID, label: "Google")
+                        }
+                    } message: {
+                        Text("Are you sure you want to disconnect Google? You can reconnect it anytime.")
+                    }
+                    .alert("Disconnect Apple?", isPresented: $showDisconnectAppleAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("Disconnect", role: .destructive) {
+                            disconnectProvider("apple.com", label: "Apple")
+                        }
+                    } message: {
+                        Text("Are you sure you want to disconnect Apple? You can reconnect it anytime.")
+                    }
+                    .alert("account.profile_picture.remove".localized, isPresented: $showDeletePhotoAlert) {
+                        Button("button.cancel".localized, role: .cancel) { }
+                        Button("account.profile_picture.remove_button".localized, role: .destructive) {
+                            deleteProfilePicture()
+                        }
+                    } message: {
+                        Text("account.profile_picture.remove.message".localized)
+                    }
             }
             .fullScreenCover(isPresented: $showCameraPicker) {
                 CameraImagePicker(isPresented: $showCameraPicker) { image in
@@ -313,40 +319,43 @@ struct AccountView: View {
                 }
                 .ignoresSafeArea()
             }
-            .confirmationDialog(
-                "account.delete_account.verify_title".localized,
-                isPresented: $showDeleteReauthMethodPicker,
-                titleVisibility: .visible
-            ) {
-                ForEach(deleteReauthProviderChoices, id: \.self) { providerID in
-                    Button(AuthManager.displayTitle(forFirebaseProviderID: providerID)) {
-                        runDeleteAccountReauth(providerID: providerID)
+            .neutralAlerts { host in
+                host
+                    .confirmationDialog(
+                        "account.delete_account.verify_title".localized,
+                        isPresented: $showDeleteReauthMethodPicker,
+                        titleVisibility: .visible
+                    ) {
+                        ForEach(deleteReauthProviderChoices, id: \.self) { providerID in
+                            Button(AuthManager.displayTitle(forFirebaseProviderID: providerID)) {
+                                runDeleteAccountReauth(providerID: providerID)
+                            }
+                        }
+                        Button("button.cancel".localized, role: .cancel) {}
+                    } message: {
+                        Text("account.delete_account.verify_message".localized)
                     }
-                }
-                Button("button.cancel".localized, role: .cancel) {}
-            } message: {
-                Text("account.delete_account.verify_message".localized)
-            }
-            .alert("account.delete_account.verify_title".localized, isPresented: $showDeleteEmailPasswordPrompt) {
-                SecureField("account.delete_account.enter_password".localized, text: $deleteEmailPassword)
-                Button("button.cancel".localized, role: .cancel) {
-                    deleteEmailPassword = ""
-                }
-                Button("account.delete_account.confirm".localized, role: .destructive) {
-                    confirmEmailPasswordDelete()
-                }
-            } message: {
-                Text("account.delete_account.enter_password".localized)
-            }
-            .alert("account.error".localized, isPresented: Binding(
-                get: { deleteAccountError != nil },
-                set: { if !$0 { deleteAccountError = nil } }
-            )) {
-                Button("button.ok".localized, role: .cancel) {
-                    deleteAccountError = nil
-                }
-            } message: {
-                Text(deleteAccountError ?? "")
+                    .alert("account.delete_account.verify_title".localized, isPresented: $showDeleteEmailPasswordPrompt) {
+                        SecureField("account.delete_account.enter_password".localized, text: $deleteEmailPassword)
+                        Button("button.cancel".localized, role: .cancel) {
+                            deleteEmailPassword = ""
+                        }
+                        Button("account.delete_account.confirm".localized, role: .destructive) {
+                            confirmEmailPasswordDelete()
+                        }
+                    } message: {
+                        Text("account.delete_account.enter_password".localized)
+                    }
+                    .alert("account.error".localized, isPresented: Binding(
+                        get: { deleteAccountError != nil },
+                        set: { if !$0 { deleteAccountError = nil } }
+                    )) {
+                        Button("button.ok".localized, role: .cancel) {
+                            deleteAccountError = nil
+                        }
+                    } message: {
+                        Text(deleteAccountError ?? "")
+                    }
             }
         }
     }

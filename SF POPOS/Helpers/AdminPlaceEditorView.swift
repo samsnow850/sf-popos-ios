@@ -84,40 +84,43 @@ struct AdminPlaceEditorView: View {
             guard let item else { return }
             Task { await replaceSelectedPhoto(from: item) }
         }
-        .confirmationDialog(
-            "admin.place.delete_photo".localized,
-            isPresented: Binding(
-                get: { photoPendingDelete != nil },
-                set: { if !$0 { photoPendingDelete = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("admin.place.delete_photo".localized, role: .destructive) {
-                if let path = photoPendingDelete {
-                    Task { await deletePhoto(path) }
+        .neutralAlerts { host in
+            host
+                .confirmationDialog(
+                    "admin.place.delete_photo".localized,
+                    isPresented: Binding(
+                        get: { photoPendingDelete != nil },
+                        set: { if !$0 { photoPendingDelete = nil } }
+                    ),
+                    titleVisibility: .visible
+                ) {
+                    Button("admin.place.delete_photo".localized, role: .destructive) {
+                        if let path = photoPendingDelete {
+                            Task { await deletePhoto(path) }
+                        }
+                        photoPendingDelete = nil
+                    }
+                    Button("button.cancel".localized, role: .cancel) {
+                        photoPendingDelete = nil
+                    }
+                } message: {
+                    Text("admin.place.delete_photo_confirm".localized)
                 }
-                photoPendingDelete = nil
-            }
-            Button("button.cancel".localized, role: .cancel) {
-                photoPendingDelete = nil
-            }
-        } message: {
-            Text("admin.place.delete_photo_confirm".localized)
-        }
-        .confirmationDialog(
-            "admin.place.reset_confirm_title".localized,
-            isPresented: $showResetConfirm,
-            titleVisibility: .visible
-        ) {
-            Button("admin.place.reset".localized, role: .destructive) {
-                resetOverrides()
-            }
-            Button("button.cancel".localized, role: .cancel) { }
-        } message: {
-            Text("admin.place.reset_confirm_message".localized)
-        }
-        .alert(actionMessage ?? "", isPresented: $showActionAlert) {
-            Button("button.ok".localized, role: .cancel) { }
+                .confirmationDialog(
+                    "admin.place.reset_confirm_title".localized,
+                    isPresented: $showResetConfirm,
+                    titleVisibility: .visible
+                ) {
+                    Button("admin.place.reset".localized, role: .destructive) {
+                        resetOverrides()
+                    }
+                    Button("button.cancel".localized, role: .cancel) { }
+                } message: {
+                    Text("admin.place.reset_confirm_message".localized)
+                }
+                .alert(actionMessage ?? "", isPresented: $showActionAlert) {
+                    Button("button.ok".localized, role: .cancel) { }
+                }
         }
         .poposProgressAlert(
             config: POPOSProgressAlertConfiguration(

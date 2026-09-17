@@ -178,13 +178,16 @@ struct FeedbackDetailView: View {
                                         }
                                     }
                                     .buttonStyle(.plain)
-                                    .alert("feedback.list.open_email_confirm".localized, isPresented: $showOpenEmailAlert) {
-                                        Button("feedback.list.open_email".localized) {
-                                            openInMail(email: emailToOpen ?? "")
-                                        }
-                                        Button("Cancel", role: .cancel) {
-                                            emailToOpen = nil
-                                        }
+                                    .neutralAlerts { host in
+                                        host
+                                            .alert("feedback.list.open_email_confirm".localized, isPresented: $showOpenEmailAlert) {
+                                                Button("feedback.list.open_email".localized) {
+                                                    openInMail(email: emailToOpen ?? "")
+                                                }
+                                                Button("Cancel", role: .cancel) {
+                                                    emailToOpen = nil
+                                                }
+                                            }
                                     }
                                 } else {
                                     Text("feedback.detail.no_contact_email".localized)

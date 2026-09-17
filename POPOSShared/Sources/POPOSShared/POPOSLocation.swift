@@ -105,21 +105,25 @@ public struct POPOSLocation: Identifiable, Hashable, Sendable {
 
 // Extension for localized description
 public extension POPOSLocation {
-    // Localized description - live admin text wins, then translation, then bundled copy.
+    // Localized description - translation first in non-English languages (admin overrides are
+    // written in English only), then live admin text, then bundled copy.
     var localizedDescription: String {
-        if let override = LocationOverrides.override(for: name)?.descriptionOverride {
-            return override
-        }
         // Create a key from the location name (sanitize for use as key)
         let key = "popos.\(name.replacingOccurrences(of: " ", with: "_").lowercased()).description"
         // Use LanguageManager to get the correct bundle for localization
         let bundle = LanguageManager.shared.bundle
         let localized = NSLocalizedString(key, bundle: bundle, comment: "")
         // If the localized string is the same as the key, it means no translation was found
-        if localized == key {
-            return description
+        let translation = localized == key ? nil : localized
+        let isEnglish = LanguageManager.shared.effectiveLanguage.hasPrefix("en")
+
+        if !isEnglish, let translation {
+            return translation
         }
-        return localized
+        if let override = LocationOverrides.override(for: name)?.descriptionOverride {
+            return override
+        }
+        return translation ?? description
     }
     
     // Localized name - live admin display name wins, then translation, then bundled name.

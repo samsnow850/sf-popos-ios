@@ -30,9 +30,13 @@ enum WhatsNewPresentation {
     }
 
     static let highlights: [String] = [
-        "Added support for iOS 27",
-        "Added support for iOS 17",
-        "Fixed a bug where some icons accidentally had accent color support"
+        "Send a place from your Apple Watch to your iPhone",
+        "Filter by photos on Apple Watch",
+        "Create, rename, and delete collections from the Favorites tab",
+        "Email support directly from the FAQ and Settings",
+        "Redesigned the place details page with a cleaner layout and updated fonts",
+        "Fixed the map not loading in collections",
+        "Minor bug fixes"
     ]
 }
 

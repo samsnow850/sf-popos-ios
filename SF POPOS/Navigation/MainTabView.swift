@@ -230,6 +230,23 @@ struct MainTabView: View {
         .sheet(isPresented: $showFeedbackForm) {
             FeedbackFormView()
         }
+        .neutralAlerts { host in
+            host
+                .alert(
+                    "Open location from Apple Watch?",
+                    isPresented: Binding(
+                        // Wait for competing sheets so the alert isn't swallowed; the buttons clear the handoff.
+                        get: { urlHandler.pendingWatchLocation != nil && !showWhatsNew && updateAppInfo == nil },
+                        set: { _ in }
+                    ),
+                    presenting: urlHandler.pendingWatchLocation
+                ) { _ in
+                    Button("Open") { urlHandler.resolveWatchHandoff(open: true) }
+                    Button("Not Now", role: .cancel) { urlHandler.resolveWatchHandoff(open: false) }
+                } message: { location in
+                    Text("\(location.name) was sent from your Apple Watch.")
+                }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("SwitchToHomeTab"))) { _ in
             withAnimation {
                 selectedTab = .home

@@ -57,27 +57,36 @@ struct NativeButtonStyle: ButtonStyle {
     
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.subheadline)
-            .fontWeight(.medium)
-            .foregroundColor(isActive ? .white : activeColor)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .foregroundColor(activeColor)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
+            .padding(.vertical, 13)
             .background(
-                Group {
-                    if isActive {
-                        activeColor
-                    } else {
-                        Color(.systemGray6)
-                    }
-                }
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isActive ? activeColor.opacity(0.12) : Color(.systemBackground))
             )
-            .cornerRadius(10)
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(isActive ? Color.clear : Color(.systemGray4), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(isActive ? activeColor.opacity(0.45) : Color(.systemGray4), lineWidth: 1)
             )
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .opacity(configuration.isPressed ? 0.8 : 1.0)
             .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+    }
+}
+
+// MARK: - Neutral alert tint
+
+extension View {
+    /// Attaches alerts and confirmation dialogs to a hidden host tinted `.primary`, so their
+    /// buttons render in neutral black (white in dark mode) instead of the app accent color.
+    /// Destructive buttons keep their red styling.
+    func neutralAlerts<Presentations: View>(@ViewBuilder _ presentations: (Color) -> Presentations) -> some View {
+        background {
+            presentations(Color.clear)
+                .tint(.primary)
+        }
     }
 }

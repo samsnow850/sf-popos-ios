@@ -157,10 +157,13 @@ struct RecommendedPermissionsModal: View {
         .onChange(of: notificationPermissionGranted) { _, _ in
             checkAllEnabled()
         }
-        .alert("alert.notifications.disabled.title".localized, isPresented: $notificationManager.showDisabledAlert) {
-            Button("button.done".localized, role: .cancel) { }
-        } message: {
-            Text("alert.notifications.disabled_title".localized)
+        .neutralAlerts { host in
+            host
+                .alert("alert.notifications.disabled.title".localized, isPresented: $notificationManager.showDisabledAlert) {
+                    Button("button.done".localized, role: .cancel) { }
+                } message: {
+                    Text("alert.notifications.disabled_title".localized)
+                }
         }
     }
     

@@ -79,6 +79,31 @@ extension WatchConnectivityManager: WCSessionDelegate {
         }
         FavoritesManager.shared.applyFavoritesFromSync(ids: ids, names: names)
     }
+    
+    // MARK: Location handoff from Watch
+    
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        let handled = handleLocationHandoff(message)
+        replyHandler(["received": handled])
+    }
+    
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        _ = handleLocationHandoff(message)
+    }
+    
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        _ = handleLocationHandoff(userInfo)
+    }
+    
+    /// Watch location IDs are generated locally, so the handoff is matched by name.
+    private func handleLocationHandoff(_ payload: [String: Any]) -> Bool {
+        guard let name = payload[WatchConnectivityKeys.handoffLocationName] as? String else { return false }
+        let handoffID = payload[WatchConnectivityKeys.handoffID] as? String
+        DispatchQueue.main.async {
+            WidgetURLHandler.shared.receiveWatchHandoff(locationName: name, handoffID: handoffID)
+        }
+        return true
+    }
 }
 #endif
 
@@ -87,5 +112,7 @@ extension WatchConnectivityManager: WCSessionDelegate {
 private enum WatchConnectivityKeys {
     static let favoriteLocationIDs = "favoriteLocationIDs"
     static let favoriteLocationNames = "favoriteLocationNames"
+    static let handoffLocationName = "handoffLocationName"
+    static let handoffID = "handoffID"
 }
 #endif

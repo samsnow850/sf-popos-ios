@@ -94,6 +94,15 @@ struct FavoritesView: View {
             .navigationTitle("favorites.title".localized)
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    NavigationLink {
+                        SavedCollectionsView()
+                    } label: {
+                        Image(systemName: "square.stack.3d.up")
+                            .foregroundColor(.primary)
+                    }
+                    .accessibilityLabel(Text("collections.title".localized))
+                }
                 if hasFavoritesOrVisits {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {

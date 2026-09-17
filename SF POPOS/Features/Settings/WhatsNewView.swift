@@ -11,6 +11,42 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.5
+            Section {
+                ChangelogVersionView(
+                    version: "v2.5",
+                    date: "September 17, 2026",
+                    newFeatures: [
+                        "Send a place from your Apple Watch to your iPhone",
+                        "Filter by photos on Apple Watch",
+                        "Create, rename, and delete collections from the Favorites tab",
+                        "Email support directly from the FAQ and Settings",
+                        "Updated FAQ with new questions and answers"
+                    ],
+                    uiImprovements: [
+                        "Redesigned the place details page with a cleaner layout and updated fonts",
+                        "Amenities now show as simple tags that are easier to scan",
+                        "Favorite, Visited and Collections buttons have a fresh new look",
+                        "Improved collection maps and layouts",
+                        "Cleaner buttons in alerts and menus",
+                        "Simplified photo filters and black checkmarks in Filters",
+                        "Removed duplicate amenity tags",
+                        "Sign-in buttons now use consistent wording"
+                    ],
+                    bugFixes: [
+                        "Fixed the map not loading in collections",
+                        "Fixed place descriptions showing in English for some locations in other languages",
+                        "Fixed Collections not being translated",
+                        "Fixed some amenity tags not being translated",
+                        "Fixed the Apple sign-in button not being translated in some languages",
+                        "Fixed duplicate and outdated Apple Watch prompts",
+                        "Minor bug fixes"
+                    ]
+                )
+            } header: {
+                Text("v2.5")
+            }
+
             // v2.4
             Section {
                 ChangelogVersionView(

@@ -9,7 +9,7 @@
 import SwiftUI
 import UIKit
 
-/// SF Symbol for a single amenity token on the location detail screen (icon above localized label).
+/// Localized display title for a single amenity token on the location detail screen.
 func localizedDetailAmenityTitle(_ amenity: String) -> String {
     let key = "amenity.\(amenity.lowercased().replacingOccurrences(of: " ", with: "_"))"
     let bundle = LanguageManager.shared.bundle
@@ -17,42 +17,84 @@ func localizedDetailAmenityTitle(_ amenity: String) -> String {
     return localized == key ? amenity : localized
 }
 
-func detailAmenitySystemImage(for rawAmenity: String) -> String {
-    let t = rawAmenity.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    if t.contains("wi-fi") || t.contains("wifi") { return "wifi" }
-    if t.contains("greenhouse") { return "house.fill" }
-    if t == "indoor" || (t.contains("indoor") && !t.contains("outdoor")) { return "house.fill" }
-    if t.contains("dog"), t.contains("park") { return "pawprint.fill" }
-    if t.contains("seat") || t.contains("bench") { return "chair.fill" }
-    if t.contains("art") { return "paintpalette.fill" }
-    if t.contains("walkway") { return "figure.walk" }
-    if t.contains("terrace") || t.contains("plaza") || t.contains("garden") || t.contains("atrium") { return "tree.fill" }
-    if t == "park" || t.hasSuffix(" park") { return "tree.fill" }
-    if t.contains("kid") || t.contains("child") || t.contains("good for") { return "figure.and.child.holdinghands" }
-    if t.contains("light") { return "lightbulb.fill" }
-    if t.contains("water") { return "drop.fill" }
-    if t.contains("trash") { return "trash.fill" }
-    return "leaf.fill"
-}
-
-private struct DetailAmenityIconColumn: View {
-    let systemImage: String
+/// Small uppercase, tracked section label ("ABOUT THIS SPACE") used between detail sections.
+private struct DetailSectionHeader: View {
     let title: String
 
     var body: some View {
-        VStack(spacing: 5) {
-            Image(systemName: systemImage)
-                .font(.system(size: 34, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(height: 40)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minWidth: 68, idealWidth: 82, maxWidth: 100)
+        Text(title)
+            .font(.footnote.weight(.semibold))
+            .tracking(0.6)
+            .textCase(.uppercase)
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Compact gray tag for an amenity.
+private struct DetailAmenityChip: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.primary.opacity(0.85))
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color(.secondarySystemBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
+}
+
+/// Left-aligned layout that wraps subviews onto new rows when they run out of width.
+private struct DetailWrappingLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(proposal: proposal, subviews: subviews)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: proposal.width ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(proposal: ProposedViewSize(width: bounds.width, height: nil), subviews: subviews) {
+            var x = bounds.minX
+            for index in row.indices {
+                var size = subviews[index].sizeThatFits(.unspecified)
+                size.width = min(size.width, bounds.width)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
         }
-        .accessibilityElement(children: .combine)
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(proposal: ProposedViewSize, subviews: Subviews) -> [Row] {
+        let maxWidth = proposal.width ?? .infinity
+        var rows: [Row] = []
+        var current = Row()
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let proposedWidth = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            if !current.indices.isEmpty && proposedWidth > maxWidth {
+                rows.append(current)
+                current = Row()
+            }
+            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.height = max(current.height, size.height)
+            current.indices.append(index)
+        }
+        if !current.indices.isEmpty { rows.append(current) }
+        return rows
     }
 }
 
@@ -463,16 +505,35 @@ struct LocationDetailView: View {
         return dayHours
     }
 
+    private var showsFoodServiceChip: Bool {
+        guard let foodService = location.foodService else { return false }
+        return !foodService.isEmpty && foodService.lowercased() != "no"
+    }
+
+    private var showsRestroomsChip: Bool {
+        guard let restrooms = location.restrooms else { return false }
+        return !restrooms.isEmpty && restrooms.lowercased() != "no"
+    }
+
+    /// "Food" and "Restrooms" amenity tags repeat the Food Service / Restrooms chips, so drop them when those show.
+    private func isCoveredByServiceChip(_ amenity: String) -> Bool {
+        switch amenity.lowercased() {
+        case "food": return showsFoodServiceChip
+        case "restrooms": return showsRestroomsChip
+        default: return false
+        }
+    }
+
     private var identityStatusPill: some View {
-        Label(statusText, systemImage: "clock.fill")
-            .font(.subheadline.weight(.semibold))
+        Label(statusText, systemImage: "clock")
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
             .background(isStatusOpen ? Color.green : Color.red)
-            .clipShape(Capsule(style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     @ViewBuilder
@@ -489,11 +550,11 @@ struct LocationDetailView: View {
                     Text("(\(reviewCount))")
                         .foregroundStyle(.secondary)
                 }
-                .font(.subheadline)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .font(.footnote)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
                 .background(Color(.secondarySystemBackground))
-                .clipShape(Capsule(style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(rating), \(reviewCount)"))
@@ -501,9 +562,10 @@ struct LocationDetailView: View {
     }
 
     private var identitySection: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 0) {
             Text(location.localizedName)
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(.largeTitle, weight: .bold))
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .background(
                     GeometryReader { titleGeo in
@@ -516,42 +578,79 @@ struct LocationDetailView: View {
 
             Label {
                 Text(location.address)
-                    .font(.body)
-                    .foregroundStyle(.primary)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.primary.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
-                Image(systemName: "mappin.and.ellipse")
+                Image(systemName: "mappin")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.tint)
             }
+            .padding(.top, 10)
 
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
                     identityStatusPill
+                    VerificationLabel(location: location)
                     identityRatingPill
                 }
 
-                VStack(alignment: .leading, spacing: 10) {
-                    identityStatusPill
-                    identityRatingPill
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        identityStatusPill
+                        identityRatingPill
+                    }
+                    VerificationLabel(location: location)
                 }
             }
+            .padding(.top, 14)
 
             if let notes = LocationOverrides.override(for: location.name)?.accessNotesOverride {
                 Label(notes, systemImage: "door.left.hand.open")
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .padding(.top, 14)
             }
 
-            VerificationLabel(location: location)
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button {
+                        withAnimation {
+                            favoritesManager.toggleFavorite(location)
+                        }
+                    } label: {
+                        Label("action.favorite".localized, systemImage: favoritesManager.isFavorite(location) ? "heart.fill" : "heart")
+                    }
+                    .buttonStyle(NativeButtonStyle(
+                        isActive: favoritesManager.isFavorite(location),
+                        activeColor: .red
+                    ))
+
+                    Button {
+                        withAnimation {
+                            visitedManager.toggleVisited(location)
+                        }
+                    } label: {
+                        Label(visitedManager.isVisited(location) ? "action.visited".localized : "action.mark_visited".localized, systemImage: visitedManager.isVisited(location) ? "checkmark.circle.fill" : "checkmark.circle")
+                    }
+                    .buttonStyle(NativeButtonStyle(
+                        isActive: visitedManager.isVisited(location),
+                        activeColor: .green
+                    ))
+                }
+
+                AddToCollectionMenu(location: location)
+            }
+            .padding(.top, 20)
         }
         .padding(.horizontal, 20)
-        .padding(.top, 28)
-        .padding(.bottom, 22)
+        .padding(.top, 26)
+        .padding(.bottom, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -686,52 +785,22 @@ struct LocationDetailView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         identitySection
 
-                        // Favorite and Mark Visited buttons
-                        HStack(spacing: 12) {
-                            Button(action: {
-                                withAnimation {
-                                    favoritesManager.toggleFavorite(location)
-                                }
-                            }) {
-                                Label("action.favorite".localized, systemImage: favoritesManager.isFavorite(location) ? "heart.fill" : "heart")
-                            }
-                            .buttonStyle(NativeButtonStyle(
-                                isActive: favoritesManager.isFavorite(location),
-                                activeColor: .red
-                            ))
-                            
-                            Button(action: {
-                                withAnimation {
-                                    visitedManager.toggleVisited(location)
-                                }
-                            }) {
-                                Label(visitedManager.isVisited(location) ? "action.visited".localized : "action.mark_visited".localized, systemImage: visitedManager.isVisited(location) ? "checkmark.circle.fill" : "checkmark.circle")
-                            }
-                            .buttonStyle(NativeButtonStyle(
-                                isActive: visitedManager.isVisited(location),
-                                activeColor: .green
-                            ))
-                        }
-                        .padding(.horizontal, 20)
-
-                        AddToCollectionMenu(location: location)
-                            .padding(.horizontal, 20)
-                        
                         Divider()
                             .padding(.horizontal, 20)
                         
                         // About Section
                         let descriptionToShow = !location.localizedDescription.isEmpty ? location.localizedDescription : (location.fullDescription ?? location.description)
                         if !descriptionToShow.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("detail.about_space".localized)
-                                    .font(.headline)
-                                    .padding(.horizontal, 20)
-                                
+                            VStack(alignment: .leading, spacing: 10) {
+                                DetailSectionHeader(title: "detail.about_space".localized)
+
                                 Text(descriptionToShow)
-                                    .font(.body)
-                                    .padding(.horizontal, 20)
+                                    .font(.callout)
+                                    .foregroundStyle(.primary.opacity(0.85))
+                                    .lineSpacing(4)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
+                            .padding(.horizontal, 20)
                             .padding(.vertical, 8)
                             
                             Divider()
@@ -747,41 +816,33 @@ struct LocationDetailView: View {
                         
                         if hasAmenities {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("detail.amenities".localized)
-                                    .font(.headline)
-                                    .padding(.horizontal, 20)
-                                
-                                // Amenities: large icon with label below (no chip backgrounds)
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(alignment: .top, spacing: 12) {
-                                        if let localizedType = location.localizedType, !localizedType.isEmpty {
-                                            DetailAmenityIconColumn(systemImage: "square.grid.2x2", title: localizedType)
-                                        }
-                                        
-                                        if let amenities = location.amenities, !amenities.isEmpty {
-                                            ForEach(amenities.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }, id: \.self) { amenity in
-                                                DetailAmenityIconColumn(
-                                                    systemImage: detailAmenitySystemImage(for: String(amenity)),
-                                                    title: localizedDetailAmenityTitle(String(amenity))
-                                                )
-                                            }
-                                        }
-                                        
-                                        if let foodService = location.foodService, !foodService.isEmpty && foodService.lowercased() != "no" {
-                                            DetailAmenityIconColumn(systemImage: "fork.knife", title: "detail.food_service".localized)
-                                        }
-                                        
-                                        if let restrooms = location.restrooms, !restrooms.isEmpty && restrooms.lowercased() != "no" {
-                                            DetailAmenityIconColumn(systemImage: "toilet.fill", title: "detail.restrooms".localized)
-                                        }
-                                        
-                                        if let accessibility = location.accessibility, !accessibility.isEmpty {
-                                            DetailAmenityIconColumn(systemImage: "figure.roll", title: "detail.accessible".localized)
+                                DetailSectionHeader(title: "detail.amenities".localized)
+
+                                DetailWrappingLayout(spacing: 8) {
+                                    if let localizedType = location.localizedType, !localizedType.isEmpty {
+                                        DetailAmenityChip(title: localizedType)
+                                    }
+
+                                    if let amenities = location.amenities, !amenities.isEmpty {
+                                        ForEach(amenities.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !isCoveredByServiceChip($0) }, id: \.self) { amenity in
+                                            DetailAmenityChip(title: localizedDetailAmenityTitle(String(amenity)))
                                         }
                                     }
-                                    .padding(.horizontal, 20)
+
+                                    if let foodService = location.foodService, !foodService.isEmpty && foodService.lowercased() != "no" {
+                                        DetailAmenityChip(title: "detail.food_service".localized)
+                                    }
+
+                                    if let restrooms = location.restrooms, !restrooms.isEmpty && restrooms.lowercased() != "no" {
+                                        DetailAmenityChip(title: "detail.restrooms".localized)
+                                    }
+
+                                    if let accessibility = location.accessibility, !accessibility.isEmpty {
+                                        DetailAmenityChip(title: "detail.accessible".localized)
+                                    }
                                 }
                             }
+                            .padding(.horizontal, 20)
                             .padding(.vertical, 8)
                             
                             Divider()
@@ -793,15 +854,14 @@ struct LocationDetailView: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 if is24Hours {
                                     // Non-clickable 24/7 hours
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        Text("detail.hours".localized)
-                                            .font(.headline)
-                                            .padding(.horizontal, 20)
-                                        
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        DetailSectionHeader(title: "detail.hours".localized)
+
                                         Text(localizeHours(effectiveHours))
-                                            .font(.body)
-                                            .padding(.horizontal, 20)
+                                            .font(.callout)
+                                            .foregroundStyle(.primary.opacity(0.85))
                                     }
+                                    .padding(.horizontal, 20)
                                     .padding(.vertical, 8)
                                 } else {
                                     // Clickable expandable hours
@@ -812,14 +872,12 @@ struct LocationDetailView: View {
                                             }
                                         }) {
                                             HStack {
-                                                Text("detail.hours".localized)
-                                                    .font(.headline)
-                                                    .foregroundColor(.primary)
+                                                DetailSectionHeader(title: "detail.hours".localized)
                                                 
                                                 Spacer()
                                                 
                                                 Image(systemName: isHoursExpanded ? "chevron.up" : "chevron.down")
-                                                    .font(.caption)
+                                                    .font(.caption.weight(.semibold))
                                                     .foregroundColor(.secondary)
                                             }
                                             .padding(.horizontal, 20)
@@ -841,7 +899,7 @@ struct LocationDetailView: View {
                                                         Text(localizedDay)
                                                             .font(.subheadline)
                                                             .fontWeight(isCurrentDay ? .semibold : .medium)
-                                                            .foregroundColor(isCurrentDay ? .primary : .primary)
+                                                            .foregroundColor(.primary)
                                                             .frame(width: 110, alignment: .leading)
                                                         
                                                         Text(dayHours[englishDay] ?? localizeHours(effectiveHours))
@@ -863,8 +921,8 @@ struct LocationDetailView: View {
                                             .padding(.bottom, 12)
                                         } else {
                                             Text(todayHoursText)
-                                                .font(.body)
-                                                .foregroundColor(.secondary)
+                                                .font(.callout)
+                                                .foregroundStyle(.primary.opacity(0.85))
                                                 .padding(.horizontal, 20)
                                                 .padding(.bottom, 12)
                                         }
@@ -879,8 +937,7 @@ struct LocationDetailView: View {
                         // Map Section
                         if let latitude = location.latitude, let longitude = location.longitude {
                             VStack(alignment: .leading, spacing: 12) {
-                                Text("detail.location".localized)
-                                    .font(.headline)
+                                DetailSectionHeader(title: "detail.location".localized)
                                     .padding(.horizontal, 20)
                                     .padding(.top, 8)
                                 
@@ -890,7 +947,7 @@ struct LocationDetailView: View {
                                     name: location.localizedName
                                 )
                                 .frame(height: 250)
-                                .cornerRadius(12)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .padding(.horizontal, 20)
                             }
                             .padding(.vertical, 8)
@@ -914,15 +971,13 @@ struct LocationDetailView: View {
                 Button(action: {
                     presentDirections()
                 }) {
-                    HStack {
-                        Image(systemName: "location.fill")
-                        Text("button.directions".localized)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
+                    Label("button.directions".localized, systemImage: "location.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
@@ -1014,21 +1069,24 @@ struct LocationDetailView: View {
                 }
             )
         }
-        .alert("report.success.title".localized, isPresented: $showReportSuccessAlert) {
-            Button("button.ok".localized, role: .cancel) { }
-        } message: {
-            Text("report.success.message".localized)
-        }
-        .alert("map.choose.title".localized, isPresented: $showMapChoiceAlert) {
-            Button("settings.map.apple".localized) {
-                POPOSDirectionsHelper.openAppleMaps(for: location)
-            }
-            Button("settings.map.google".localized) {
-                POPOSDirectionsHelper.openGoogleMaps(for: location)
-            }
-            Button("button.cancel".localized, role: .cancel) { }
-        } message: {
-            Text("map.choose.message".localized)
+        .neutralAlerts { host in
+            host
+                .alert("report.success.title".localized, isPresented: $showReportSuccessAlert) {
+                    Button("button.ok".localized, role: .cancel) { }
+                } message: {
+                    Text("report.success.message".localized)
+                }
+                .alert("map.choose.title".localized, isPresented: $showMapChoiceAlert) {
+                    Button("settings.map.apple".localized) {
+                        POPOSDirectionsHelper.openAppleMaps(for: location)
+                    }
+                    Button("settings.map.google".localized) {
+                        POPOSDirectionsHelper.openGoogleMaps(for: location)
+                    }
+                    Button("button.cancel".localized, role: .cancel) { }
+                } message: {
+                    Text("map.choose.message".localized)
+                }
         }
         .inAppSafariSheet(url: $safariURL)
         .onAppear {

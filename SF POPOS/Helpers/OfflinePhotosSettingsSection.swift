@@ -120,16 +120,19 @@ struct OfflinePhotosSettingsSection: View {
                 pack.cancelDownload()
             }
         }
-        .alert(
-            "Download offline guide?",
-            isPresented: $showDownloadConfirmation
-        ) {
-            Button("settings.offline_photos.download".localized) {
-                pack.startDownload()
-            }
-            Button("button.cancel".localized, role: .cancel) {}
-        } message: {
-            Text(downloadConfirmationMessage)
+        .neutralAlerts { host in
+            host
+                .alert(
+                    "Download offline guide?",
+                    isPresented: $showDownloadConfirmation
+                ) {
+                    Button("settings.offline_photos.download".localized) {
+                        pack.startDownload()
+                    }
+                    Button("button.cancel".localized, role: .cancel) {}
+                } message: {
+                    Text(downloadConfirmationMessage)
+                }
         }
     }
 
@@ -434,16 +437,19 @@ struct OfflinePhotosSettingsSection: View {
                 .foregroundStyle(.red)
         }
         .disabled(!pack.hasAnyDownloadedFiles)
-        .alert(
-            "settings.offline_photos.remove_confirm_title".localized,
-            isPresented: $showRemoveConfirmation
-        ) {
-            Button("settings.offline_photos.remove_confirm_button".localized, role: .destructive) {
-                Task { await pack.removeDownload() }
-            }
-            Button("button.cancel".localized, role: .cancel) {}
-        } message: {
-            Text("settings.offline_photos.remove_confirm_message".localized)
+        .neutralAlerts { host in
+            host
+                .alert(
+                    "settings.offline_photos.remove_confirm_title".localized,
+                    isPresented: $showRemoveConfirmation
+                ) {
+                    Button("settings.offline_photos.remove_confirm_button".localized, role: .destructive) {
+                        Task { await pack.removeDownload() }
+                    }
+                    Button("button.cancel".localized, role: .cancel) {}
+                } message: {
+                    Text("settings.offline_photos.remove_confirm_message".localized)
+                }
         }
     }
 

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import CoreLocation
+import WatchKit
 
 // MARK: - Data Models
 
@@ -289,6 +290,20 @@ enum AreaFilter: String, CaseIterable {
         case .soma: return "SOMA"
         case .mission: return "Mission"
         case .embarcadero: return "Embarcadero"
+        }
+    }
+}
+
+enum PhotoFilter: String, CaseIterable {
+    case all = "All"
+    case withPhotos = "With photos"
+    case withoutPhotos = "Without photos"
+    
+    var title: String {
+        switch self {
+        case .all: return "All"
+        case .withPhotos: return "With Photos"
+        case .withoutPhotos: return "Without Photos"
         }
     }
 }
@@ -806,6 +821,26 @@ struct LocationDetailView: View {
     @StateObject private var locationManager = LocationManager()
     @Environment(\.openURL) private var openURL
     @State private var showWeeklyHours = false
+    @State private var isSendingToPhone = false
+    @State private var phoneHandoffResult: PhoneHandoffResult?
+    
+    private var phoneHandoffTitle: String {
+        if isSendingToPhone { return "Sending…" }
+        switch phoneHandoffResult {
+        case .delivered: return "Sent to iPhone"
+        case .queued: return "Will send when iPhone connects"
+        case .unavailable: return "iPhone not connected"
+        case nil: return "Send to iPhone"
+        }
+    }
+    
+    private var phoneHandoffIcon: String {
+        switch phoneHandoffResult {
+        case .delivered, .queued: return "checkmark.circle.fill"
+        case .unavailable: return "exclamationmark.iphone"
+        case nil: return "iphone"
+        }
+    }
     
     private var is24Hours: Bool {
         let hoursLower = location.hours.lowercased()
@@ -1247,6 +1282,23 @@ struct LocationDetailView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 8)
                 }
+                
+                // Send to iPhone Button
+                Button(action: {
+                    sendToPhone()
+                }) {
+                    HStack {
+                        Image(systemName: phoneHandoffIcon)
+                        Text(phoneHandoffTitle)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .multilineTextAlignment(.center)
+                }
+                .buttonStyle(.bordered)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+                .disabled(isSendingToPhone)
             }
         }
         .navigationTitle(location.name)
@@ -1256,6 +1308,15 @@ struct LocationDetailView: View {
         }
         .sheet(isPresented: $showWeeklyHours) {
             WeeklyHoursView(location: location, dayHours: parseHoursByDay())
+        }
+    }
+    
+    private func sendToPhone() {
+        isSendingToPhone = true
+        WatchConnectivityManager.shared.sendLocationToPhone(location) { result in
+            isSendingToPhone = false
+            phoneHandoffResult = result
+            WKInterfaceDevice.current().play(result == .unavailable ? .failure : .success)
         }
     }
     
@@ -1285,6 +1346,7 @@ struct FilterSheet: View {
     @Binding var sortOption: SortOption
     @Binding var areaFilter: AreaFilter
     @Binding var showOpenNowOnly: Bool
+    @Binding var photoFilter: PhotoFilter
     @ObservedObject var locationManager: LocationManager
     @Environment(\.dismiss) private var dismiss
     
@@ -1351,6 +1413,25 @@ struct FilterSheet: View {
                         }
                     }
                 }
+                
+                // Photo Filter Section
+                Section(header: Text("Photos")) {
+                    ForEach(PhotoFilter.allCases, id: \.self) { filter in
+                        Button(action: {
+                            photoFilter = filter
+                        }) {
+                            HStack {
+                                Text(filter.title)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                if photoFilter == filter {
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.blue)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             .listSectionSpacing(.compact)
             .contentMargins(.vertical, 2, for: .scrollContent)
@@ -1381,6 +1462,7 @@ struct AllLocationsView: View {
     @State private var sortOption: SortOption = .distance
     @State private var areaFilter: AreaFilter = .all
     @State private var showOpenNowOnly = false
+    @State private var photoFilter: PhotoFilter = .all
     
     let allLocations = LocationDataManager.shared.allLocations
     
@@ -1398,6 +1480,13 @@ struct AllLocationsView: View {
         if showOpenNowOnly {
             locations = locations.filter { location in
                 isLocationOpenNow(location)
+            }
+        }
+        
+        // Apply photo filter
+        if photoFilter != .all {
+            locations = locations.filter { location in
+                photoFilter == .withPhotos ? location.hasBundledImage : !location.hasBundledImage
             }
         }
         
@@ -1423,7 +1512,7 @@ struct AllLocationsView: View {
     }
     
     var hasActiveFilters: Bool {
-        return areaFilter != .all || showOpenNowOnly
+        return areaFilter != .all || showOpenNowOnly || photoFilter != .all
     }
     
     func getDistanceString(for location: POPOSLocation) -> String? {
@@ -1470,6 +1559,7 @@ struct AllLocationsView: View {
                     sortOption: $sortOption,
                     areaFilter: $areaFilter,
                     showOpenNowOnly: $showOpenNowOnly,
+                    photoFilter: $photoFilter,
                     locationManager: locationManager
                 )
             }

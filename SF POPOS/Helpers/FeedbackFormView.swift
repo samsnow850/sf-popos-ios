@@ -78,17 +78,20 @@ struct FeedbackFormView: View {
                     .disabled(isLoading || !isFormValid)
                 }
             }
-            .alert("feedback.success.title".localized, isPresented: $showSuccessAlert) {
-                Button("button.ok".localized) {
-                    dismiss()
-                }
-            } message: {
-                Text("feedback.success.message".localized)
-            }
-            .alert("feedback.error.title".localized, isPresented: $showErrorAlert) {
-                Button("button.ok".localized) { }
-            } message: {
-                Text(errorMessage)
+            .neutralAlerts { host in
+                host
+                    .alert("feedback.success.title".localized, isPresented: $showSuccessAlert) {
+                        Button("button.ok".localized) {
+                            dismiss()
+                        }
+                    } message: {
+                        Text("feedback.success.message".localized)
+                    }
+                    .alert("feedback.error.title".localized, isPresented: $showErrorAlert) {
+                        Button("button.ok".localized) { }
+                    } message: {
+                        Text(errorMessage)
+                    }
             }
             .overlay {
                 if isLoading {

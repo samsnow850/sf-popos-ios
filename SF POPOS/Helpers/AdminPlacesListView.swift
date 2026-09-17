@@ -66,28 +66,31 @@ struct AdminPlacesListView: View {
             }
         }
         .disabled(actionInProgress)
-        .confirmationDialog(
-            "admin.places.hide_confirm_title".localized,
-            isPresented: Binding(
-                get: { pendingHideLocation != nil },
-                set: { if !$0 { pendingHideLocation = nil } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("admin.places.hide".localized, role: .destructive) {
-                if let location = pendingHideLocation {
-                    setHidden(true, for: location)
+        .neutralAlerts { host in
+            host
+                .confirmationDialog(
+                    "admin.places.hide_confirm_title".localized,
+                    isPresented: Binding(
+                        get: { pendingHideLocation != nil },
+                        set: { if !$0 { pendingHideLocation = nil } }
+                    ),
+                    titleVisibility: .visible
+                ) {
+                    Button("admin.places.hide".localized, role: .destructive) {
+                        if let location = pendingHideLocation {
+                            setHidden(true, for: location)
+                        }
+                        pendingHideLocation = nil
+                    }
+                    Button("button.cancel".localized, role: .cancel) {
+                        pendingHideLocation = nil
+                    }
+                } message: {
+                    Text("admin.places.hide_confirm_message".localized)
                 }
-                pendingHideLocation = nil
-            }
-            Button("button.cancel".localized, role: .cancel) {
-                pendingHideLocation = nil
-            }
-        } message: {
-            Text("admin.places.hide_confirm_message".localized)
-        }
-        .alert(actionMessage ?? "", isPresented: $showActionAlert) {
-            Button("button.ok".localized, role: .cancel) { }
+                .alert(actionMessage ?? "", isPresented: $showActionAlert) {
+                    Button("button.ok".localized, role: .cancel) { }
+                }
         }
     }
 
