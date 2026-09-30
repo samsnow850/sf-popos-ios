@@ -10,43 +10,48 @@ import SwiftUI
 import UIKit
 
 struct CenteredLargeTitleModifier: ViewModifier {
+    let title: String
+
     func body(content: Content) -> some View {
         content
-            .background(NavigationBarAccessor())
+            .background(NavigationBarAccessor(title: title))
     }
 }
 
 struct NavigationBarAccessor: UIViewControllerRepresentable {
+    let title: String
+
     func makeUIViewController(context: Context) -> UIViewController {
         let controller = UIViewController()
         return controller
     }
     
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+        let title = title
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
                let window = windowScene.windows.first {
-                findAndCenterLargeTitle(in: window)
+                findAndCenterLargeTitle(in: window, title: title)
             }
         }
     }
     
-    private func findAndCenterLargeTitle(in view: UIView) {
+    private func findAndCenterLargeTitle(in view: UIView, title: String) {
         if let label = view as? UILabel,
            label.font.pointSize >= 30,
-           (label.text == "SF POPOS" || label.text == "app.title".localized) {
+           label.text == title {
             label.textAlignment = .center
             return
         }
         for subview in view.subviews {
-            findAndCenterLargeTitle(in: subview)
+            findAndCenterLargeTitle(in: subview, title: title)
         }
     }
 }
 
 extension View {
-    func centeredLargeTitle() -> some View {
-        self.modifier(CenteredLargeTitleModifier())
+    func centeredLargeTitle(_ title: String) -> some View {
+        self.modifier(CenteredLargeTitleModifier(title: title))
     }
 }
 

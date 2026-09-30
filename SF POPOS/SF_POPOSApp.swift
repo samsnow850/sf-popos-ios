@@ -20,6 +20,9 @@ struct SF_POPOSApp: App {
     init() {
         // Ensure notification delegate is set up early
         _ = NotificationManager.shared
+        // System alerts and confirmation dialogs take their button color from the tint. Keep them
+        // neutral (black / white in dark mode) instead of the accent blue; destructive buttons stay red.
+        UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
             OnboardingManager.shared.completeOnboarding()
@@ -31,13 +34,13 @@ struct SF_POPOSApp: App {
         WindowGroup {
             AccentColorRoot {
                 if onboardingManager.hasCompletedOnboarding {
-                    PostLoginOnboardingGate()
+                    MainTabView()
                         .environmentObject(urlHandler)
                         .onOpenURL { url in
                             urlHandler.handleURL(url)
                         }
                 } else {
-                    OnboardingView()
+                    OnboardingFlowView()
                 }
             }
         }

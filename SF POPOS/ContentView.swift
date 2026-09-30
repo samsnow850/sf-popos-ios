@@ -14,6 +14,8 @@ import FirebaseFirestore
 
 struct ContentView: View {
     @State private var searchText = ""
+    @State private var homeTitle = HomeGreeting.current()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedLocation: POPOSLocation?
     @State private var showFilterSheet = false
     @State private var sortOption: SortOption = .distance
@@ -325,6 +327,11 @@ struct ContentView: View {
         }
     }
 
+    private func refreshHomeTitle() {
+        let greeting = HomeGreeting.current()
+        if greeting != homeTitle { homeTitle = greeting }
+    }
+
     private var homeStack: some View {
         NavigationStack {
             Group {
@@ -334,9 +341,16 @@ struct ContentView: View {
                     iPhoneLayout
                 }
             }
-            .navigationTitle("app.title".localized)
+            .navigationTitle(homeTitle)
             .navigationBarTitleDisplayMode(.large)
-            .centeredLargeTitle()
+            .centeredLargeTitle(homeTitle)
+            .onAppear(perform: refreshHomeTitle)
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { refreshHomeTitle() }
+            }
+            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
+                refreshHomeTitle()
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Button(action: {

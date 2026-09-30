@@ -98,7 +98,40 @@ service cloud.firestore {
                             && request.resource.data.locationId == locationId;
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
-    
+
+    // In-app contribution outcome notifications (not remote push).
+    // Admin creates; owner may read and mark read; nobody else writes.
+    match /users/{userId}/notifications/{notificationId} {
+      function notificationCreateValid() {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['id', 'type', 'title', 'body', 'contributionId',
+                                    'locationName', 'createdAt', 'read'])
+               && data.keys().hasAll(['id', 'type', 'title', 'body', 'createdAt', 'read'])
+               && data.id is string && data.id == notificationId
+               && data.type in ['contributionApproved', 'contributionDenied', 'contributionPartial']
+               && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+               && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+               && data.read == false
+               && data.createdAt is timestamp
+               && (!('contributionId' in data)
+                   || (data.contributionId is string && data.contributionId.size() <= 64))
+               && (!('locationName' in data)
+                   || (data.locationName is string && data.locationName.size() <= 200));
+      }
+
+      function notificationOwnerMarkRead() {
+        return request.auth != null
+               && request.auth.uid == userId
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+               && request.resource.data.read is bool;
+      }
+
+      allow read: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow create: if isAdmin() && notificationCreateValid();
+      allow update: if notificationOwnerMarkRead() || isAdmin();
+      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+    }
+
     // Feedback collection - anyone, signed in or not, may submit ONE well-formed document;
     // only admins can list/read/update/delete (admin portal).
     //
@@ -256,6 +289,106 @@ service cloud.firestore {
 
       allow read: if isAdmin();
       allow create: if reportCreateValid();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Place contributions (photos / hours / about for locations missing imagery).
+    // Creates require a signed-in account because photo bytes land in Storage under the caller's
+    // uid. Triage fields are admin-only: a contribution cannot be created pre-approved.
+    match /placeContributions/{contributionId} {
+      function contributionFields() {
+        return ['id', 'locationName', 'locationId', 'locationAddressSnapshot',
+                'locationHoursSnapshot', 'suggestedHours', 'suggestedAmenities', 'about',
+                'photoStoragePaths', 'contributorUserId', 'contributorEmail', 'deviceInfo',
+                'status', 'submittedAt'];
+      }
+
+      function contributionRequiredFields() {
+        return ['id', 'locationName', 'locationAddressSnapshot', 'locationHoursSnapshot',
+                'photoStoragePaths', 'contributorUserId', 'deviceInfo', 'status', 'submittedAt'];
+      }
+
+      function contributionAmenityKeys() {
+        return ['seating', 'wifi', 'restrooms', 'food', 'indoor', 'outdoor', 'terrace',
+                'garden', 'art', 'view'];
+      }
+
+      function contributionDeviceInfoValid(device) {
+        return device is map
+               && device.keys().hasOnly(['platform', 'osVersion', 'appVersion', 'deviceModel'])
+               && (!('platform' in device) || (device.platform is string && device.platform.size() <= 40))
+               && (!('osVersion' in device) || (device.osVersion is string && device.osVersion.size() <= 40))
+               && (!('appVersion' in device) || (device.appVersion is string && device.appVersion.size() <= 40))
+               && (!('deviceModel' in device) || (device.deviceModel is string && device.deviceModel.size() <= 80));
+      }
+
+      function contributionPhotoPathsValid(paths) {
+        return paths is list
+               && paths.size() >= 1
+               && paths.size() <= 5
+               && paths[0] is string
+               && paths[0].size() >= 1
+               && paths[0].size() <= 400
+               && paths[0].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')
+               && (paths.size() < 2
+                   || (paths[1] is string
+                       && paths[1].size() >= 1 && paths[1].size() <= 400
+                       && paths[1].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
+               && (paths.size() < 3
+                   || (paths[2] is string
+                       && paths[2].size() >= 1 && paths[2].size() <= 400
+                       && paths[2].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
+               && (paths.size() < 4
+                   || (paths[3] is string
+                       && paths[3].size() >= 1 && paths[3].size() <= 400
+                       && paths[3].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
+               && (paths.size() < 5
+                   || (paths[4] is string
+                       && paths[4].size() >= 1 && paths[4].size() <= 400
+                       && paths[4].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')));
+      }
+
+      function contributionAmenitiesValid(amenities) {
+        return amenities is list
+               && amenities.size() <= 10
+               && amenities.hasOnly(contributionAmenityKeys());
+      }
+
+      function contributionCreateValid() {
+        let data = request.resource.data;
+        return request.auth != null
+               && isAcceptableSubmittedAt(data)
+               && data.keys().hasOnly(contributionFields())
+               && data.keys().hasAll(contributionRequiredFields())
+               && data.id is string && data.id == contributionId
+               && data.status == 'pending'
+               && data.locationName is string
+               && data.locationName.size() >= 1 && data.locationName.size() <= 200
+               && data.locationAddressSnapshot is string
+               && data.locationAddressSnapshot.size() <= 2000
+               && data.locationHoursSnapshot is string
+               && data.locationHoursSnapshot.size() <= 2000
+               && contributionDeviceInfoValid(data.deviceInfo)
+               && contributionPhotoPathsValid(data.photoStoragePaths)
+               && data.contributorUserId == request.auth.uid
+               && (!('locationId' in data)
+                   || (data.locationId is string
+                       && data.locationId.size() > 0 && data.locationId.size() <= 64))
+               && (!('suggestedHours' in data)
+                   || (data.suggestedHours is string && data.suggestedHours.size() <= 2000))
+               && (!('suggestedAmenities' in data)
+                   || contributionAmenitiesValid(data.suggestedAmenities))
+               && (!('about' in data)
+                   || (data.about is string && data.about.size() <= 5000))
+               && (!('contributorEmail' in data)
+                   || (data.contributorEmail is string
+                       && data.contributorEmail.size() <= 320
+                       && data.contributorEmail.lower() == request.auth.token.get('email', '').lower()));
+      }
+
+      allow read: if isAdmin();
+      allow create: if contributionCreateValid();
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }

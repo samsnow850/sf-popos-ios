@@ -59,6 +59,7 @@ struct AdminPlacesListView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("admin.places.title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .hideTabBarWhenVisible()
         .searchable(text: $searchText, prompt: "admin.places.search".localized)
         .overlay {
             if places.isEmpty {

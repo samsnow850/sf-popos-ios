@@ -159,21 +159,44 @@ struct FavoritesView: View {
     }
 
     private var favoritesEmptyNoItemsView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 60))
-                .foregroundColor(.secondary)
-                .padding()
+        VStack(spacing: 28) {
+            // Favorites, Visited and Collections, the three things this tab holds.
+            ZStack {
+                Image(systemName: "heart")
+                    .font(.system(size: 52, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 128, height: 128)
+                    .onboardingGlassSurface(in: Circle())
 
-            Text("favorites.empty.title".localized)
-                .font(.title2)
-                .fontWeight(.semibold)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 52, height: 52)
+                    .onboardingGlassSurface(in: Circle())
+                    .offset(x: -66, y: 46)
 
-            Text("favorites.empty.message".localized)
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 32)
+                Image(systemName: "folder")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 52, height: 52)
+                    .onboardingGlassSurface(in: Circle())
+                    .offset(x: 68, y: -44)
+            }
+            .frame(height: 150)
+            .accessibilityHidden(true)
+
+            VStack(spacing: 10) {
+                Text("favorites.empty.title".localized)
+                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .multilineTextAlignment(.center)
+
+                Text("favorites.empty.message".localized)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(3)
+            }
+            .padding(.horizontal, 32)
 
             Button {
                 NotificationCenter.default.post(
@@ -181,11 +204,17 @@ struct FavoritesView: View {
                     object: nil
                 )
             } label: {
-                Label("about_popos.feature.nearby".localized, systemImage: "safari.fill")
+                Label("about_popos.feature.nearby".localized, systemImage: "location")
+                    .font(.headline)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 4)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .onboardingPrimaryButtonStyle()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.bottom, 40)
     }
 
     private var favoritesEmptyFilterView: some View {

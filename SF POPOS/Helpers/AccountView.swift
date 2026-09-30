@@ -19,6 +19,7 @@ private enum AccountSheet: String, Identifiable {
 
 struct AccountView: View {
     @ObservedObject var authManager = AuthManager.shared
+    @ObservedObject private var notificationManager = InAppNotificationManager.shared
     @Environment(\.dismiss) var dismiss
 
     @State private var isLoading = false
@@ -93,6 +94,24 @@ struct AccountView: View {
                                 valueColor: .orange
                             )
                         }
+                    }
+
+                    Spacer().frame(height: 28)
+                    SFAccountSectionLabel(text: "notifications.list.title".localized)
+                    SFAccountGroupCard {
+                        NavigationLink {
+                            InAppNotificationsListView()
+                        } label: {
+                            SFAccountInfoRow(
+                                icon: "bell.fill",
+                                title: "notifications.inbox".localized,
+                                value: notificationManager.unreadCount > 0
+                                    ? "notifications.unread_count".localized(with: notificationManager.unreadCount)
+                                    : "notifications.none_unread".localized,
+                                trailingSystemName: "chevron.right"
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     Spacer().frame(height: 28)

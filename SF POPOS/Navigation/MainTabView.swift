@@ -40,7 +40,7 @@ struct MainTabView: View {
     @EnvironmentObject var urlHandler: WidgetURLHandler
     @State private var locationToOpen: POPOSLocation?
     @State private var languageRefreshID = UUID()
-    @State private var showFeedbackForm = false
+    @State private var supportEmailTopic: SupportEmailTopic?
     @AppStorage("tabBarHapticsEnabled") private var tabBarHapticsEnabled: Bool = true
     @ObservedObject private var authManager = AuthManager.shared
     @State private var showSessionInvalidationToast = false
@@ -224,12 +224,10 @@ struct MainTabView: View {
                 selectedTab = .favorites
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .shortcutFeedback)) { _ in
-            showFeedbackForm = true
+        .onReceive(NotificationCenter.default.publisher(for: .shortcutContactSupport)) { _ in
+            supportEmailTopic = .general
         }
-        .sheet(isPresented: $showFeedbackForm) {
-            FeedbackFormView()
-        }
+        .supportEmailComposer(topic: $supportEmailTopic)
         .neutralAlerts { host in
             host
                 .alert(

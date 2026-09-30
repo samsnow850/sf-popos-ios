@@ -11,6 +11,31 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.6
+            Section {
+                ChangelogVersionView(
+                    version: "v2.6",
+                    date: "October 2, 2026",
+                    newFeatures: [
+                        "Home greetings that change with the time of day",
+                        "Contact Us quick action when you long-press the app",
+                        "Contact Us now opens in-app email"
+                    ],
+                    uiImprovements: [
+                        "Updated onboarding flow",
+                        "Redesigned About Me and About POPOS pages",
+                        "Updated Favorites empty state",
+                        "Liquid Glass buttons on the map",
+                        "New Settings icons and cleaner alerts"
+                    ],
+                    bugFixes: [
+                        "Minor bug fixes"
+                    ]
+                )
+            } header: {
+                Text("v2.6")
+            }
+
             // v2.5
             Section {
                 ChangelogVersionView(

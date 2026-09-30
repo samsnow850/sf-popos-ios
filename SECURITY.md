@@ -10,9 +10,12 @@ rules in this repo to behave as written.
 | `users/{uid}` and subcollections (favorites, visited, collections) | Owner, plus admin on the profile document | Owner only; `uid`, `email`, `createdAt`, and `role` are immutable after create |
 | `feedback/{id}` | Admin only | Anyone may create one well-formed document; admin only for update/delete |
 | `locationReports/{id}` | Admin only | Anyone may create one well-formed report; admin only for triage and delete |
+| `placeContributions/{id}` | Admin only | Signed-in users may create one well-formed pending contribution; admin only for triage and delete |
 | `popoImages`, `locationOverrides`, `placeLinks`, `placeRatings` | Public (the app browses POPOS before sign-in) | Admin only |
 | Storage `popos/**` | Public | Admin only, images under 12 MB |
+| Storage `contributionUploads/{uid}/{contributionId}/**` | Owner or admin | Owner create (images under 12 MB); owner or admin delete |
 | Storage `profilePictures/{uid}` | Signed-in | Owner only, images under 5 MB |
+| `users/{uid}/notifications/{id}` | Owner or admin | Admin create; owner may mark `read`; owner or admin delete |
 
 Admin is a custom claim (`{ "admin": true }`, set with the Admin SDK), with the owner's email
 address as a fallback. Both are read with `request.auth.token.get(...)` defaults rather than dotted
@@ -25,7 +28,12 @@ Feedback and location reports are open to everyone, signed in or not. Both forms
 without an account — feedback from the Home Screen quick action, reports from any location detail —
 so `create` does not require authentication. Anonymous Firebase sign-in is deliberately not used.
 
-What a submission may *contain* is tightly constrained instead. Both create rules:
+Place contributions (photos / suggested hours / about for locations missing imagery) **do** require
+a signed-in account: photo bytes are written to Storage under `contributionUploads/{uid}/…`, and
+the Firestore create binds `contributorUserId` (and optional `contributorEmail`) to the caller's
+token. Creates are always `status: "pending"`; triage fields are admin-only.
+
+What a submission may *contain* is tightly constrained instead. Create rules:
 
 - allowlist every field (`keys().hasOnly(...)`) and require the mandatory ones,
 - bound every string and restrict the option sets (deletion reasons, features, issue keys,

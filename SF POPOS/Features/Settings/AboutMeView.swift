@@ -13,438 +13,249 @@ struct AboutMeView: View {
     @State private var selectedURL: URL?
     @State private var profileImage: UIImage?
     @State private var appearAnimation = false
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                // Hero Profile Section
-                HeroProfileSection(
-                    image: profileImage,
-                    appear: appearAnimation
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                
-                // About Section
+            VStack(alignment: .leading, spacing: 36) {
+                HeroProfileSection(image: profileImage, appear: appearAnimation)
+
                 AboutMeSection(appear: appearAnimation)
-                    .padding(.horizontal, 16)
-                    .padding(.top, horizontalSizeClass == .compact ? 24 : 40)
-                
-                // Story Section
+
                 StorySection(appear: appearAnimation)
-                    .padding(.horizontal, 16)
-                    .padding(.top, horizontalSizeClass == .compact ? 24 : 40)
-                
-                // Quick Facts Grid
-                QuickFactsGrid(appear: appearAnimation)
-                    .padding(.horizontal, 16)
-                    .padding(.top, horizontalSizeClass == .compact ? 24 : 40)
-                
-                // Connect Section
-                ConnectSection(
-                    appear: appearAnimation,
-                    selectedURL: $selectedURL
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, horizontalSizeClass == .compact ? 24 : 40)
-                .padding(.bottom, horizontalSizeClass == .compact ? 24 : 40)
+
+                ConnectSection(appear: appearAnimation, selectedURL: $selectedURL)
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 40)
+            .frame(maxWidth: 680)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("nav.about_me".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .hideTabBarWhenVisible()
         .inAppSafariSheet(url: $selectedURL)
         .onAppear {
             appearAnimation = true
             loadProfileImage()
         }
     }
-    
+
     private func loadProfileImage() {
-        // Load profile image from assets
         if let image = UIImage(named: "Samuel-Snow") {
             profileImage = image
         }
     }
 }
 
-// MARK: - About Me Components
+// MARK: - Shared pieces
 
-// Hero Profile Section
+/// Small monospaced, letter-spaced section label with a short accent rule.
+private struct AboutMeLabel: View {
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Capsule()
+                .fill(Color.accentColor)
+                .frame(width: 22, height: 3)
+            Text(text.uppercased())
+                .font(.system(.caption, design: .monospaced, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .tracking(1.5)
+        }
+    }
+}
+
+private extension View {
+    /// Fade + rise entrance used by each block.
+    func aboutMeReveal(_ appear: Bool, delay: Double) -> some View {
+        self
+            .opacity(appear ? 1 : 0)
+            .offset(y: appear ? 0 : 16)
+            .animation(.smooth(duration: 0.6).delay(delay), value: appear)
+    }
+}
+
+// MARK: - Hero
+
 struct HeroProfileSection: View {
     let image: UIImage?
     let appear: Bool
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
     private var heroHeight: CGFloat {
-        horizontalSizeClass == .compact ? 280 : 400
+        horizontalSizeClass == .compact ? 440 : 560
     }
-    
-    private var nameFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 32 : 42
-    }
-    
-    private var roleFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 14 : 16
-    }
-    
+
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            // Background Image or Gradient
-            if let image = image {
-                GeometryReader { geometry in
-                    VStack {
-                        Image(uiImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(
-                                width: geometry.size.width,
-                                height: heroHeight + (horizontalSizeClass == .compact ? 100 : 140)
-                            )
-                        Spacer()
-                    }
-                }
-                .frame(height: heroHeight)
-                .clipped()
-                .overlay {
-                    LinearGradient(
-                        colors: [.clear, .black.opacity(0.8)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            } else {
-                Rectangle()
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.075, green: 0.925, blue: 0.427).opacity(0.3),
-                                Color(red: 0.075, green: 0.925, blue: 0.427).opacity(0.6)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(height: heroHeight)
-            }
-            
-            // Overlay Content
-            VStack(alignment: .leading, spacing: 8) {
+            photo
+
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.35),
+                    .init(color: .black.opacity(0.75), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("about_me.role".localized.uppercased())
+                    .font(.system(.caption, design: .monospaced, weight: .semibold))
+                    .tracking(1.5)
+                    .foregroundStyle(.white.opacity(0.85))
+
                 Text("about_me.name".localized)
-                    .font(.system(size: nameFontSize, weight: .black))
-                    .foregroundColor(.white)
-                    .tracking(-0.5)
-                
-                HStack(spacing: 8) {
-                    Image(systemName: "mappin.circle.fill")
-                        .font(.system(size: roleFontSize))
-                    Text("about_me.location".localized)
-                        .font(.system(size: roleFontSize))
-                }
-                .foregroundColor(.white.opacity(0.9))
-                
-                Text("about_me.role".localized)
-                    .font(.system(size: roleFontSize))
-                    .foregroundColor(Color(red: 0.075, green: 0.925, blue: 0.427))
-                    .fontWeight(.semibold)
-                
-                Rectangle()
-                    .fill(Color(red: 0.075, green: 0.925, blue: 0.427))
-                    .frame(width: horizontalSizeClass == .compact ? 40 : 48, height: 4)
-                    .cornerRadius(2)
+                    .font(.system(size: 46, weight: .bold, design: .serif))
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+
+                Label("about_me.location".localized, systemImage: "mappin.and.ellipse")
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .onboardingGlassSurface(in: Capsule())
             }
-            .padding(horizontalSizeClass == .compact ? 16 : 24)
-            .opacity(appear ? 1 : 0)
-            .offset(y: appear ? 0 : 20)
-            .animation(.spring(response: 0.6, dampingFraction: 0.8).delay(0.1), value: appear)
+            .padding(22)
+            .aboutMeReveal(appear, delay: 0.1)
         }
-        .cornerRadius(16)
-        .shadow(color: .black.opacity(0.3), radius: 20, x: 0, y: 10)
+        .frame(height: heroHeight)
+        .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 22, x: 0, y: 12)
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let image {
+            GeometryReader { proxy in
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                    .clipped()
+            }
+        } else {
+            LinearGradient(
+                colors: [Color.accentColor.opacity(0.35), Color.accentColor.opacity(0.7)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
     }
 }
 
-// About Me Section
+// MARK: - About
+
 struct AboutMeSection: View {
     let appear: Bool
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
-    private var titleFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 28 : 36
-    }
-    
-    private var descriptionFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 14 : 16
-    }
-    
+
     var body: some View {
-        VStack(alignment: .leading, spacing: horizontalSizeClass == .compact ? 12 : 16) {
-            // Label
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(Color(red: 0.075, green: 0.925, blue: 0.427))
-                    .frame(width: 8, height: 8)
-                Text("about_me.about_samuel".localized)
-                    .font(.system(size: horizontalSizeClass == .compact ? 10 : 12, weight: .bold))
-                    .foregroundColor(.secondary)
-                    .tracking(2)
-            }
-            .opacity(appear ? 1 : 0)
-            .offset(y: appear ? 0 : 10)
-            .animation(.easeOut(duration: 0.5).delay(0.2), value: appear)
-            
-            // Description
+        VStack(alignment: .leading, spacing: 16) {
+            AboutMeLabel(text: "about_me.about_samuel".localized)
+                .aboutMeReveal(appear, delay: 0.2)
+
+            // Large editorial statement rather than body copy.
             Text("about_me.about_description".localized)
-                .font(.system(size: descriptionFontSize))
-                .foregroundColor(.secondary)
-                .lineSpacing(4)
-                .opacity(appear ? 1 : 0)
-                .offset(y: appear ? 0 : 10)
-                .animation(.easeOut(duration: 0.5).delay(0.3), value: appear)
+                .font(.system(size: 22, weight: .medium, design: .serif))
+                .foregroundStyle(.primary)
+                .lineSpacing(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .aboutMeReveal(appear, delay: 0.3)
         }
     }
 }
 
-// Story Section
+// MARK: - Story
+
 struct StorySection: View {
     let appear: Bool
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
-    private var titleFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 28 : 36
-    }
-    
-    private var storyFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 14 : 16
-    }
-    
+
     var body: some View {
-        VStack(alignment: .leading, spacing: horizontalSizeClass == .compact ? 12 : 16) {
-            // Label
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(Color(red: 0.075, green: 0.925, blue: 0.427))
-                    .frame(width: 8, height: 8)
-                Text("about_me.why_created".localized)
-                    .font(.system(size: horizontalSizeClass == .compact ? 10 : 12, weight: .bold))
-                    .foregroundColor(.secondary)
-                    .tracking(2)
-            }
-            .opacity(appear ? 1 : 0)
-            .offset(y: appear ? 0 : 10)
-            .animation(.easeOut(duration: 0.5).delay(0.4), value: appear)
-            
-            // Title
+        VStack(alignment: .leading, spacing: 16) {
+            AboutMeLabel(text: "about_me.why_created".localized)
+                .aboutMeReveal(appear, delay: 0.4)
+
             Text("about_me.story_title".localized)
-                .font(.system(size: titleFontSize, weight: .black))
-                .foregroundColor(.primary)
-                .tracking(-1)
-                .opacity(appear ? 1 : 0)
-                .offset(y: appear ? 0 : 10)
-                .animation(.easeOut(duration: 0.5).delay(0.5), value: appear)
-            
-            // Story Part 1
+                .font(.system(size: 34, weight: .heavy, design: .serif))
+                .foregroundStyle(.primary)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .aboutMeReveal(appear, delay: 0.5)
+
+            // First paragraph reads as the lede; the second steps back to regular body text.
             Text("about_me.story_part1".localized)
-                .font(.system(size: storyFontSize))
-                .foregroundColor(.secondary)
-                .lineSpacing(4)
-                .padding(.leading, 16)
-                .overlay(alignment: .leading) {
-                    Rectangle()
-                        .fill(Color(red: 0.075, green: 0.925, blue: 0.427).opacity(0.3))
-                        .frame(width: 4)
-                }
-                .opacity(appear ? 1 : 0)
-                .offset(y: appear ? 0 : 10)
-                .animation(.easeOut(duration: 0.5).delay(0.6), value: appear)
-            
-            // Story Part 2
+                .font(.system(size: 18, weight: .regular, design: .rounded))
+                .foregroundStyle(.primary)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+                .aboutMeReveal(appear, delay: 0.6)
+
             Text("about_me.story_part2".localized)
-                .font(.system(size: storyFontSize))
-                .foregroundColor(.secondary)
-                .lineSpacing(4)
-                .padding(.leading, 16)
-                .overlay(alignment: .leading) {
-                    Rectangle()
-                        .fill(Color(red: 0.075, green: 0.925, blue: 0.427).opacity(0.3))
-                        .frame(width: 4)
-                }
-                .opacity(appear ? 1 : 0)
-                .offset(y: appear ? 0 : 10)
-                .animation(.easeOut(duration: 0.5).delay(0.7), value: appear)
+                .font(.system(size: 16, weight: .regular, design: .rounded))
+                .foregroundStyle(.secondary)
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+                .aboutMeReveal(appear, delay: 0.7)
         }
     }
 }
 
-// Quick Facts Grid
-struct QuickFactsGrid: View {
-    let appear: Bool
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: horizontalSizeClass == .compact ? 16 : 24) {
-            Text("about_me.quick_facts".localized)
-                .font(.system(size: horizontalSizeClass == .compact ? 10 : 12, weight: .black))
-                .foregroundColor(.primary)
-                .tracking(2)
-                .opacity(appear ? 1 : 0)
-                .offset(y: appear ? 0 : 10)
-                .animation(.easeOut(duration: 0.5).delay(0.8), value: appear)
-            
-            // Grid Layout
-            VStack(spacing: horizontalSizeClass == .compact ? 12 : 16) {
-                HStack(spacing: horizontalSizeClass == .compact ? 12 : 16) {
-                    QuickFactCard(
-                        icon: "graduationcap.fill",
-                        title: "about_me.fact.student".localized,
-                        subtitle: "about_me.fact.student_subtitle".localized,
-                        delay: 0.9,
-                        appear: appear
-                    )
-                    
-                    QuickFactCard(
-                        icon: "iphone",
-                        title: "about_me.fact.ios_dev".localized,
-                        subtitle: "about_me.fact.ios_dev_subtitle".localized,
-                        delay: 0.95,
-                        appear: appear
-                    )
-                }
-                
-                HStack(spacing: horizontalSizeClass == .compact ? 12 : 16) {
-                    QuickFactCard(
-                        icon: "building.2.fill",
-                        title: "about_me.fact.sf_local".localized,
-                        subtitle: "about_me.fact.sf_local_subtitle".localized,
-                        delay: 1.0,
-                        appear: appear
-                    )
-                    
-                    QuickFactCard(
-                        icon: "laptopcomputer",
-                        title: "about_me.fact.tech".localized,
-                        subtitle: "about_me.fact.tech_subtitle".localized,
-                        delay: 1.05,
-                        appear: appear
-                    )
-                }
-            }
-        }
-    }
-}
+// MARK: - Connect
 
-// Quick Fact Card
-struct QuickFactCard: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-    let delay: Double
-    let appear: Bool
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
-    private var iconSize: CGFloat {
-        horizontalSizeClass == .compact ? 24 : 28
-    }
-    
-    private var titleFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 14 : 16
-    }
-    
-    private var subtitleFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 11 : 12
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: horizontalSizeClass == .compact ? 8 : 10) {
-            Image(systemName: icon)
-                .font(.system(size: iconSize))
-                .foregroundColor(Color(red: 0.075, green: 0.925, blue: 0.427))
-            
-            Text(title)
-                .font(.system(size: titleFontSize, weight: .bold))
-                .foregroundColor(.primary)
-            
-            Text(subtitle)
-                .font(.system(size: subtitleFontSize))
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(horizontalSizeClass == .compact ? 16 : 20)
-        .background {
-            Color(.systemBackground)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.primary.opacity(0.1), lineWidth: 1)
-                }
-        }
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 4)
-        .opacity(appear ? 1 : 0)
-        .scaleEffect(appear ? 1 : 0.9)
-        .animation(.spring(response: 0.5, dampingFraction: 0.75).delay(delay), value: appear)
-    }
-}
-
-// Connect Section
 struct ConnectSection: View {
     let appear: Bool
     @Binding var selectedURL: URL?
-    @Environment(\.horizontalSizeClass) var horizontalSizeClass
-    
-    private var titleFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 20 : 24
-    }
-    
-    private var descriptionFontSize: CGFloat {
-        horizontalSizeClass == .compact ? 13 : 14
-    }
-    
+
+    private let shape = RoundedRectangle(cornerRadius: 32, style: .continuous)
+
     var body: some View {
-        Button(action: {
-            if let url = URL(string: "https://snowstudios.app/") {
-                openURL(url, selectedURL: $selectedURL)
-            }
-        }) {
-            ZStack(alignment: .topTrailing) {
-                VStack(alignment: .leading, spacing: horizontalSizeClass == .compact ? 10 : 12) {
-                    HStack {
-                        Image(systemName: "globe")
-                            .font(.system(size: horizontalSizeClass == .compact ? 28 : 32))
-                            .foregroundColor(.white)
-                        
-                        Spacer()
-                        
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: horizontalSizeClass == .compact ? 20 : 24, weight: .bold))
-                            .foregroundColor(.white.opacity(0.8))
-                    }
-                    
-                    Text("about_me.lets_connect".localized)
-                        .font(.system(size: titleFontSize, weight: .black))
-                        .foregroundColor(.white)
-                    
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "globe")
+                .font(.system(size: 26, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 56, height: 56)
+                .onboardingGlassSurface(in: Circle())
+
+            Text("about_me.lets_connect".localized)
+                .font(.system(size: 30, weight: .heavy, design: .serif))
+                .foregroundStyle(.primary)
+
+            Button {
+                if let url = URL(string: "https://snowstudios.app/") {
+                    openURL(url, selectedURL: $selectedURL)
+                }
+            } label: {
+                HStack(spacing: 8) {
                     Text("about_me.visit_website".localized)
-                        .font(.system(size: descriptionFontSize))
-                        .foregroundColor(.white.opacity(0.9))
-                        .lineSpacing(2)
+                        .font(.headline)
+                    Image(systemName: "arrow.up.right")
+                        .font(.subheadline.weight(.bold))
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(horizontalSizeClass == .compact ? 18 : 24)
-                .background {
-                    ZStack {
-                        Color(red: 0.075, green: 0.925, blue: 0.427)
-                        Image(systemName: "globe")
-                            .font(.system(size: horizontalSizeClass == .compact ? 100 : 120))
-                            .foregroundColor(.white.opacity(0.1))
-                            .offset(x: 30, y: 30)
-                    }
-                }
-                .cornerRadius(12)
-                .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
+                .padding(.vertical, 4)
+                .padding(.horizontal, 6)
+            }
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .onboardingPrimaryButtonStyle()
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(24)
+        .background {
+            ZStack(alignment: .bottomTrailing) {
+                Color.accentColor.opacity(0.1)
+                Image(systemName: "globe")
+                    .font(.system(size: 150, weight: .thin))
+                    .foregroundStyle(Color.accentColor.opacity(0.12))
+                    .offset(x: 36, y: 36)
             }
         }
-        .buttonStyle(.plain)
-        .opacity(appear ? 1 : 0)
-        .offset(y: appear ? 0 : 20)
-        .animation(.spring(response: 0.6, dampingFraction: 0.8).delay(1.1), value: appear)
+        .clipShape(shape)
+        .overlay(shape.stroke(Color.accentColor.opacity(0.15), lineWidth: 1))
+        .aboutMeReveal(appear, delay: 0.8)
     }
 }

@@ -30,12 +30,10 @@ enum WhatsNewPresentation {
     }
 
     static let highlights: [String] = [
-        "Send a place from your Apple Watch to your iPhone",
-        "Filter by photos on Apple Watch",
-        "Create, rename, and delete collections from the Favorites tab",
-        "Email support directly from the FAQ and Settings",
-        "Redesigned the place details page with a cleaner layout and updated fonts",
-        "Fixed the map not loading in collections",
+        "Updated onboarding flow",
+        "Home greetings that change with the time of day",
+        "Redesigned About Me and About POPOS pages",
+        "Contact Us now opens in-app email",
         "Minor bug fixes"
     ]
 }

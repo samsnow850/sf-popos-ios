@@ -285,19 +285,19 @@ struct SettingsView: View {
                 // About the App Section
                 Section {
                     NavigationLink(destination: AboutPOPOSView()) {
-                        Label("settings.about_popos".localized, systemImage: "info.circle")
+                        Label("settings.about_popos".localized, systemImage: "leaf")
                     }
                     
                     NavigationLink(destination: FAQView()) {
-                        Label("settings.faq".localized, systemImage: "questionmark.circle")
+                        Label("settings.faq".localized, systemImage: "questionmark.bubble")
                     }
                     
                     NavigationLink(destination: WhatsNewView()) {
-                        Label("settings.changelog".localized, systemImage: "sparkles")
+                        Label("settings.changelog".localized, systemImage: "clock.arrow.circlepath")
                     }
                     
                     NavigationLink(destination: AboutMeView()) {
-                        Label("settings.about_me".localized, systemImage: "person.circle")
+                        Label("settings.about_me".localized, systemImage: "hand.wave")
                     }
                 } header: {
                     Text("settings.about_app".localized)
@@ -308,14 +308,14 @@ struct SettingsView: View {
                 Section {
                     settingsExternalLinkButton(
                         title: "settings.contact_us".localized,
-                        systemImage: "questionmark.circle.fill"
+                        systemImage: "envelope"
                     ) {
                         supportEmailTopic = .general
                     }
 
                     settingsExternalLinkButton(
                         title: "settings.rate_us".localized,
-                        systemImage: "star.fill"
+                        systemImage: "star"
                     ) {
                         rateApp()
                     }
@@ -327,15 +327,18 @@ struct SettingsView: View {
                 Section {
                     settingsExternalLinkButton(
                         title: "button.privacy_policy".localized,
-                        systemImage: "doc.text"
+                        systemImage: "hand.raised"
                     ) {
                         openURL(LegalWebURLs.privacy, selectedURL: $selectedURL)
                     }
                     settingsExternalLinkButton(
                         title: "settings.terms_of_use".localized,
-                        systemImage: "doc.plaintext"
+                        systemImage: "doc.text"
                     ) {
                         openURL(LegalWebURLs.terms, selectedURL: $selectedURL)
+                    }
+                    NavigationLink(destination: SoftwareLicensesView()) {
+                        Label("settings.software_licenses".localized, systemImage: "shippingbox")
                     }
                 } header: {
                     Text("settings.legal".localized)
@@ -356,16 +359,19 @@ struct SettingsView: View {
                 if authManager.isAdmin {
                     Section {
                         NavigationLink(destination: AdminPlacesListView()) {
-                            Label("settings.admin.places".localized, systemImage: "building.2.fill")
+                            Label("settings.admin.places".localized, systemImage: "building.2")
                         }
                         NavigationLink(destination: LocationReportListView()) {
-                            Label("settings.admin.reports".localized, systemImage: "flag.fill")
+                            Label("settings.admin.reports".localized, systemImage: "flag")
+                        }
+                        NavigationLink(destination: PlaceContributionListView()) {
+                            Label("settings.admin.contributions".localized, systemImage: "photo.badge.plus")
                         }
                         NavigationLink(destination: FeedbackListView()) {
-                            Label("settings.admin.feedback".localized, systemImage: "exclamationmark.bubble.fill")
+                            Label("settings.admin.feedback".localized, systemImage: "exclamationmark.bubble")
                         }
                         NavigationLink(destination: AdminDebugView()) {
-                            Label("settings.admin.debug".localized, systemImage: "ladybug.fill")
+                            Label("settings.admin.debug".localized, systemImage: "ladybug")
                         }
                     } header: {
                         Text("settings.admin.title".localized)
@@ -508,6 +514,7 @@ struct SettingsView: View {
         Button(action: action) {
             HStack {
                 Label(title, systemImage: systemImage)
+                    .foregroundStyle(.primary)
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.right")
                     .font(.footnote.weight(.semibold))

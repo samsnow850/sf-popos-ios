@@ -1,7 +1,7 @@
 // Security rules unit tests for ../firestore.rules.
 //
-// Focus: the two collections an untrusted client can write to (`feedback`, `locationReports`).
-// Run with `npm test`, which boots the Firestore emulator around this file.
+// Focus: the collections an untrusted client can write to (`feedback`, `locationReports`,
+// `placeContributions`). Run with `npm test`, which boots the Firestore emulator around this file.
 
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, it } from "node:test";
@@ -57,6 +57,27 @@ function validReport(id, overrides = {}) {
     status: "pending",
     submittedAt: serverTimestamp(),
     reportType: "issue",
+    ...overrides,
+  };
+}
+
+/** A minimal place contribution that satisfies every rule (signed-in required). */
+function validContribution(id, uid = "user-uid", overrides = {}) {
+  return {
+    id,
+    locationName: "343 Sansome Street",
+    locationAddressSnapshot: "343 Sansome St, San Francisco, CA",
+    locationHoursSnapshot: "10am - 5pm",
+    photoStoragePaths: [`contributionUploads/${uid}/${id}/0.jpg`],
+    contributorUserId: uid,
+    deviceInfo: {
+      platform: "iOS",
+      osVersion: "18.0",
+      appVersion: "2.3",
+      deviceModel: "iPhone",
+    },
+    status: "pending",
+    submittedAt: serverTimestamp(),
     ...overrides,
   };
 }
@@ -454,5 +475,190 @@ describe("locationReports", () => {
     await assertSucceeds(setDoc(doc(guestDb(), "locationReports/r1"), validReport("r1")));
     await assertFails(updateDoc(doc(userDb(), "locationReports/r1"), { status: "resolved" }));
     await assertSucceeds(updateDoc(doc(adminDb(), "locationReports/r1"), { status: "resolved" }));
+  });
+});
+
+describe("placeContributions", () => {
+  it("rejects a signed-out create", async () => {
+    await assertFails(
+      setDoc(doc(guestDb(), "placeContributions/c1"), validContribution("c1")),
+    );
+  });
+
+  it("accepts a well-formed create from a signed-in account", async () => {
+    await assertSucceeds(
+      setDoc(doc(userDb(), "placeContributions/c1"), validContribution("c1")),
+    );
+  });
+
+  it("accepts optional hours, about, email, amenities, and multiple photo paths", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", {
+          locationId: "abc-123",
+          suggestedHours: "Sun: Closed\nMon: 9AM-5PM\nTue: Closed\nWed: Closed\nThu: Closed\nFri: Closed\nSat: Closed",
+          suggestedAmenities: ["seating", "wifi"],
+          about: "Quiet plaza with seating",
+          contributorEmail: "person@example.com",
+          photoStoragePaths: [
+            "contributionUploads/user-uid/c1/0.jpg",
+            "contributionUploads/user-uid/c1/1.jpg",
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("rejects unknown amenity keys", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", {
+          suggestedAmenities: ["hotTub"],
+        }),
+      ),
+    );
+  });
+
+  it("rejects a create that claims another user's uid", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "other-uid"),
+      ),
+    );
+  });
+
+  it("rejects photo paths outside the caller's contribution folder", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", {
+          photoStoragePaths: ["contributionUploads/other-uid/c1/0.jpg"],
+        }),
+      ),
+    );
+  });
+
+  it("rejects an empty photo list", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", { photoStoragePaths: [] }),
+      ),
+    );
+  });
+
+  it("rejects a create with status other than pending", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", { status: "approved" }),
+      ),
+    );
+  });
+
+  it("rejects triage fields on create", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", { adminNotes: "nope" }),
+      ),
+    );
+  });
+
+  it("hides contributions from non-admins and lets an admin list them", async () => {
+    await assertSucceeds(
+      setDoc(doc(userDb(), "placeContributions/c1"), validContribution("c1")),
+    );
+    await assertFails(getDoc(doc(userDb(), "placeContributions/c1")));
+    await assertFails(getDocs(collection(userDb(), "placeContributions")));
+    await assertSucceeds(getDocs(collection(adminDb(), "placeContributions")));
+  });
+
+  it("lets only an admin triage a contribution", async () => {
+    await assertSucceeds(
+      setDoc(doc(userDb(), "placeContributions/c1"), validContribution("c1")),
+    );
+    await assertFails(
+      updateDoc(doc(userDb(), "placeContributions/c1"), { status: "approved" }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), "placeContributions/c1"), { status: "approved" }),
+    );
+  });
+});
+
+describe("user notifications", () => {
+  function validNotification(id, overrides = {}) {
+    return {
+      id,
+      type: "contributionApproved",
+      title: "Photos approved",
+      body: "Your photos for 343 Sansome Street were approved.",
+      contributionId: "c1",
+      locationName: "343 Sansome Street",
+      createdAt: serverTimestamp(),
+      read: false,
+      ...overrides,
+    };
+  }
+
+  it("lets an admin create a notification for a user", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(adminDb(), "users/user-uid/notifications/n1"),
+        validNotification("n1"),
+      ),
+    );
+  });
+
+  it("rejects a non-admin create", async () => {
+    await assertFails(
+      setDoc(
+        doc(userDb(), "users/user-uid/notifications/n1"),
+        validNotification("n1"),
+      ),
+    );
+  });
+
+  it("lets the owner read and mark read", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(adminDb(), "users/user-uid/notifications/n1"),
+        validNotification("n1"),
+      ),
+    );
+    await assertSucceeds(getDoc(doc(userDb(), "users/user-uid/notifications/n1")));
+    await assertSucceeds(
+      updateDoc(doc(userDb(), "users/user-uid/notifications/n1"), { read: true }),
+    );
+  });
+
+  it("rejects another user reading someone else's notifications", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(adminDb(), "users/user-uid/notifications/n1"),
+        validNotification("n1"),
+      ),
+    );
+    await assertFails(
+      getDoc(doc(userDb("other-uid", "other@example.com"), "users/user-uid/notifications/n1")),
+    );
+  });
+
+  it("rejects an owner updating fields other than read", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(adminDb(), "users/user-uid/notifications/n1"),
+        validNotification("n1"),
+      ),
+    );
+    await assertFails(
+      updateDoc(doc(userDb(), "users/user-uid/notifications/n1"), {
+        title: "hacked",
+      }),
+    );
   });
 });

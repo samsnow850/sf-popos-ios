@@ -418,7 +418,7 @@ struct MapView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.trailing, 32)
+                .padding(.trailing, 40)
 
                 Spacer(minLength: 0)
 
@@ -428,11 +428,10 @@ struct MapView: View {
                     Text("button.view_details".localized)
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.blue)
                 .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .onboardingPrimaryButtonStyle()
             }
             .padding(14)
             .frame(width: cardWidth, height: pageSize.height - 16, alignment: .topLeading)
@@ -451,12 +450,15 @@ struct MapView: View {
                     }
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.footnote.weight(.bold))
                 }
-                .buttonStyle(.borderless)
+                .buttonBorderShape(.circle)
+                .controlSize(.regular)
+                .onboardingSecondaryButtonStyle()
+                .tint(.primary)
                 .accessibilityLabel(Text("map.carousel.dismiss".localized))
-                .padding(6)
+                .padding(.top, 14)
+                .padding(.trailing, 14)
             }
             Spacer(minLength: 0)
         }

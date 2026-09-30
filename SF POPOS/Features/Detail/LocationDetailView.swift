@@ -148,9 +148,10 @@ struct LocationDetailView: View {
     @ObservedObject private var placeRatingsManager = PlaceRatingsManager.shared
     @State private var showReportSheet = false
     @State private var showReportSuccessAlert = false
+    @State private var showContributeSheet = false
+    @State private var showContributeSuccessAlert = false
+    @State private var showContributeAuthSheet = false
     @State private var showMapChoiceAlert = false
-    @State private var safariURL: URL?
-    private let addPhotosFormURL = URL(string: "https://forms.gle/q4fuyZD3Mg5zAwxX7")
     @Environment(\.dismiss) var dismiss
     
     // Check if device is iPad
@@ -1004,7 +1005,7 @@ struct LocationDetailView: View {
                     if imageRequests.isEmpty {
                         Menu {
                             Button {
-                                safariURL = addPhotosFormURL
+                                showContributeSheet = true
                             } label: {
                                 Label("button.add_photos".localized, systemImage: "photo.badge.plus")
                             }
@@ -1069,12 +1070,38 @@ struct LocationDetailView: View {
                 }
             )
         }
+        .sheet(isPresented: $showContributeSheet) {
+            LocationContributeSheet(
+                location: location,
+                onDismiss: { showContributeSheet = false },
+                onSubmitted: {
+                    showContributeSheet = false
+                    showContributeSuccessAlert = true
+                },
+                onRequestSignIn: {
+                    showContributeSheet = false
+                    showContributeAuthSheet = true
+                }
+            )
+        }
+        .fullScreenCover(isPresented: $showContributeAuthSheet, onDismiss: {
+            if AuthManager.shared.user != nil {
+                showContributeSheet = true
+            }
+        }) {
+            AuthFlowSheet(entry: .signIn)
+        }
         .neutralAlerts { host in
             host
                 .alert("report.success.title".localized, isPresented: $showReportSuccessAlert) {
                     Button("button.ok".localized, role: .cancel) { }
                 } message: {
                     Text("report.success.message".localized)
+                }
+                .alert("contribute.success.title".localized, isPresented: $showContributeSuccessAlert) {
+                    Button("button.ok".localized, role: .cancel) { }
+                } message: {
+                    Text("contribute.success.message".localized)
                 }
                 .alert("map.choose.title".localized, isPresented: $showMapChoiceAlert) {
                     Button("settings.map.apple".localized) {
@@ -1088,7 +1115,6 @@ struct LocationDetailView: View {
                     Text("map.choose.message".localized)
                 }
         }
-        .inAppSafariSheet(url: $safariURL)
         .onAppear {
             refreshImageRequests()
         }

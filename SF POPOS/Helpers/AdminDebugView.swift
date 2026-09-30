@@ -71,6 +71,12 @@ struct AdminDebugView: View {
             }
         }
         .navigationTitle("settings.admin.debug".localized)
+        .hideTabBarWhenVisible()
+        .onAppear {
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            refreshNotificationStatus()
+            Task { await offlinePhotos.refreshState() }
+        }
         .navigationBarTitleDisplayMode(.inline)
         .listStyle(.insetGrouped)
         .refreshable {
@@ -118,11 +124,6 @@ struct AdminDebugView: View {
                     safariURL: $safariURL
                 )
             }
-        }
-        .onAppear {
-            UIDevice.current.isBatteryMonitoringEnabled = true
-            refreshNotificationStatus()
-            Task { await offlinePhotos.refreshState() }
         }
         .onDisappear {
             stopProgressAlertPreview()

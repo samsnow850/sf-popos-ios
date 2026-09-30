@@ -202,6 +202,7 @@ struct FeedbackDetailView: View {
         }
         .navigationTitle("feedback.detail.title".localized)
         .navigationBarTitleDisplayMode(.large)
+        .hideTabBarWhenVisible()
         .onAppear {
             if let userId = feedback.userId {
                 loadUserProfile(userId: userId)

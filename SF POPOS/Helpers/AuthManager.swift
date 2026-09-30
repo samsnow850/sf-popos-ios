@@ -63,6 +63,11 @@ class AuthManager: ObservableObject {
                 self?.isAuthenticated = user != nil
                 if user != nil {
                     self?.fetchUserProfile()
+                    if let uid = user?.uid {
+                        Task { @MainActor in
+                            InAppNotificationManager.shared.startListening(for: uid)
+                        }
+                    }
                     // Sync favorites and visited when user logs in
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         FavoritesSyncManager.shared.loadFavoritesFromFirestore()
@@ -70,6 +75,9 @@ class AuthManager: ObservableObject {
                     }
                 } else {
                     self?.userProfile = nil
+                    Task { @MainActor in
+                        InAppNotificationManager.shared.stopListening()
+                    }
                 }
                 // Notify of auth state change
                 NotificationCenter.default.post(name: NSNotification.Name("AuthStateChanged"), object: nil)
@@ -81,6 +89,11 @@ class AuthManager: ObservableObject {
         self.isAuthenticated = user != nil
         if user != nil {
             fetchUserProfile()
+            if let uid = user?.uid {
+                Task { @MainActor in
+                    InAppNotificationManager.shared.startListening(for: uid)
+                }
+            }
         }
     }
     

@@ -11,13 +11,13 @@ import UIKit
 enum ShortcutAction: String {
     case map = "com.sfpopos.map"
     case favorites = "com.sfpopos.favorites"
-    case feedback = "com.sfpopos.feedback"
+    case contactSupport = "com.sfpopos.contact_support"
 }
 
 extension Notification.Name {
     static let shortcutMap = Notification.Name("shortcutMap")
     static let shortcutFavorites = Notification.Name("shortcutFavorites")
-    static let shortcutFeedback = Notification.Name("shortcutFeedback")
+    static let shortcutContactSupport = Notification.Name("shortcutContactSupport")
 }
 
 class ShortcutManager: ObservableObject {
@@ -38,8 +38,8 @@ class ShortcutManager: ObservableObject {
             NotificationCenter.default.post(name: .shortcutMap, object: nil)
         case .favorites:
             NotificationCenter.default.post(name: .shortcutFavorites, object: nil)
-        case .feedback:
-            NotificationCenter.default.post(name: .shortcutFeedback, object: nil)
+        case .contactSupport:
+            NotificationCenter.default.post(name: .shortcutContactSupport, object: nil)
         }
         
         return true

@@ -61,6 +61,7 @@ struct AdminPlaceEditorView: View {
         }
         .navigationTitle("admin.place.editor.title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .hideTabBarWhenVisible()
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("admin.place.save".localized) {

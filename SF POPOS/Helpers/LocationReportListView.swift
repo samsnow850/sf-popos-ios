@@ -55,6 +55,7 @@ struct LocationReportListView: View {
         }
         .navigationTitle("report.admin.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .hideTabBarWhenVisible()
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: loadReports) {

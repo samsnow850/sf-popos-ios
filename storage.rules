@@ -47,6 +47,19 @@ service firebase.storage {
       allow delete: if request.auth != null && request.auth.uid == userId;
     }
 
+    // Pending user contribution photos. Owner uploads; owner or admin may read/delete.
+    // Official catalog photos stay under popos/** and are promoted only by an admin.
+    match /contributionUploads/{userId}/{contributionId}/{fileName} {
+      allow read: if request.auth != null
+                  && (request.auth.uid == userId || isAdmin());
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && isImageUpload();
+      allow update: if false;
+      allow delete: if request.auth != null
+                    && (request.auth.uid == userId || isAdmin());
+    }
+
     // Deny all other paths
     match /{allPaths=**} {
       allow read, write: if false;

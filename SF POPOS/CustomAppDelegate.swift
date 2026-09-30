@@ -90,15 +90,15 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
             userInfo: nil
         )
         
-        let feedbackShortcut = UIApplicationShortcutItem(
-            type: ShortcutAction.feedback.rawValue,
-            localizedTitle: "Leave Feedback",
-            localizedSubtitle: "Tell us why you're deleting",
-            icon: UIApplicationShortcutIcon(systemImageName: "exclamationmark.bubble.fill"),
+        let contactShortcut = UIApplicationShortcutItem(
+            type: ShortcutAction.contactSupport.rawValue,
+            localizedTitle: "settings.contact_us".localized,
+            localizedSubtitle: nil,
+            icon: UIApplicationShortcutIcon(systemImageName: "envelope"),
             userInfo: nil
         )
         
-        application.shortcutItems = [mapShortcut, favoritesShortcut, feedbackShortcut]
+        application.shortcutItems = [mapShortcut, favoritesShortcut, contactShortcut]
     }
     
     func applicationDidBecomeActive(_ application: UIApplication) {
