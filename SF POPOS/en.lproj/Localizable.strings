@@ -1492,3 +1492,14 @@
 "support.contact.title" = "Contact Support";
 "support.contact.message" = "Choose an app to send your support email.";
 "support.email.describe" = "Describe your question or feedback here below.";
+
+/* Entrance directions and trustworthy hours summaries */
+"detail.getting_inside" = "Getting inside";
+"status.hours_unknown" = "Hours unknown";
+"status.closes_at" = "Closes at %@";
+"status.closes_tomorrow" = "Closes tomorrow at %@";
+"status.opens_today" = "Opens today at %@";
+"status.opens_tomorrow" = "Opens tomorrow at %@";
+"status.opens_day" = "Opens %@ at %@";
+
+"button.reset_search_filters" = "Reset search and filters";

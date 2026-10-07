@@ -16,6 +16,7 @@ struct SF_POPOSApp: App {
     /// `ObservedObject` so the root view updates when `OnboardingManager.shared` changes (singleton is not owned here).
     @ObservedObject private var onboardingManager = OnboardingManager.shared
     @StateObject private var urlHandler = WidgetURLHandler.shared
+    @Environment(\.scenePhase) private var scenePhase
     
     init() {
         // Ensure notification delegate is set up early
@@ -41,6 +42,11 @@ struct SF_POPOSApp: App {
                         }
                 } else {
                     OnboardingFlowView()
+                }
+            }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active {
+                    SeasonalAppIconManager.syncWithCurrentSeason()
                 }
             }
         }

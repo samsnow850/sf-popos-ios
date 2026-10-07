@@ -14,8 +14,10 @@ struct SearchView: View {
     @Binding var searchText: String
     @Binding var isSearchFocused: Bool
     @State private var selectedLocation: POPOSLocation?
+    @State private var scrollAnchorID: UUID?
     @StateObject private var locationManager = LocationManager()
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @State private var showOpenNowOnly = false
     @State private var selectedAmenityFilters: Set<AmenityListFilterOption> = []
     
@@ -30,6 +32,7 @@ struct SearchView: View {
     }
     
     var filteredLocations: [POPOSLocation] {
+        _ = imageMetadata.catalog.fetchedAt
         var locations = allLocations
         if !searchText.isEmpty {
             locations = locations.filter { location in
@@ -48,26 +51,36 @@ struct SearchView: View {
                 selectedAmenityFilters.allSatisfy { matchesAmenityListFilter(location, $0) }
             }
         }
-        return locations
+        return locations.withPhotosFirst()
     }
 
     private var hasActiveQuickFilters: Bool {
         showOpenNowOnly || !selectedAmenityFilters.isEmpty
     }
 
-    @ViewBuilder
     private var searchEmptyState: some View {
-        if searchText.isEmpty {
-            ContentUnavailableView(
-                "home.empty_state.title".localized,
-                systemImage: "line.3.horizontal.decrease.circle",
-                description: Text("home.empty_state.message".localized)
-            )
-        } else {
-            ContentUnavailableView.search(text: searchText)
+        VStack(spacing: 16) {
+            if searchText.isEmpty {
+                ContentUnavailableView(
+                    "home.empty_state.title".localized,
+                    systemImage: "line.3.horizontal.decrease.circle",
+                    description: Text("home.empty_state.message".localized)
+                )
+            } else {
+                ContentUnavailableView.search(text: searchText)
+            }
+            Button("button.reset_search_filters".localized) {
+                searchText = ""
+                showOpenNowOnly = false
+                selectedAmenityFilters = []
+                scrollAnchorID = nil
+            }
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("search-reset-results")
         }
+        .padding(.bottom, 24)
     }
-    
+
     // iPad layout with 2-column grid
     private var iPadLayout: some View {
         ScrollView {
@@ -100,12 +113,14 @@ struct SearchView: View {
                             .buttonStyle(PlainButtonStyle())
                         }
                     }
+                    .scrollTargetLayout()
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
                 }
             }
         }
         .scrollContentBackground(.hidden)
+        .scrollPosition(id: $scrollAnchorID)
     }
     
     // iPhone layout with List

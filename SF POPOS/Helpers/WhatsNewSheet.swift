@@ -30,11 +30,11 @@ enum WhatsNewPresentation {
     }
 
     static let highlights: [String] = [
-        "Updated onboarding flow",
-        "Home greetings that change with the time of day",
-        "Redesigned About Me and About POPOS pages",
-        "Contact Us now opens in-app email",
-        "Minor bug fixes"
+        "Clearer open/closed status",
+        "Getting inside directions on place details",
+        "Tap photos to view them full screen",
+        "Places with photos show up first",
+        "Fixed account deletion"
     ]
 }
 

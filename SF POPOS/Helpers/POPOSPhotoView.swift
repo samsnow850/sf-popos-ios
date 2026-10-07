@@ -13,6 +13,23 @@
 import SwiftUI
 import POPOSShared
 
+extension Array where Element == POPOSLocation {
+    /// Keep the current order within each group while moving photo placeholders last.
+    @MainActor
+    func withPhotosFirst() -> [POPOSLocation] {
+        var withPhotos: [POPOSLocation] = []
+        var withoutPhotos: [POPOSLocation] = []
+        for location in self {
+            if POPOSImageCatalogStore.showsImages(for: location) {
+                withPhotos.append(location)
+            } else {
+                withoutPhotos.append(location)
+            }
+        }
+        return withPhotos + withoutPhotos
+    }
+}
+
 // MARK: - Request builders
 
 extension POPOSImageRequest {
@@ -95,6 +112,7 @@ struct POPOSPhotoView: View {
     var accessibilityDescription: String?
 
     @State private var image: UIImage?
+    @State private var loadedCacheKey: String?
     @State private var didFail = false
     @State private var retryToken = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -112,7 +130,9 @@ struct POPOSPhotoView: View {
         self.showsPlaceholderSubtitle = showsPlaceholderSubtitle
         self.accessibilityDescription = accessibilityDescription
         // Seeded from the memory cache so a card scrolled back into view does not flash.
-        _image = State(initialValue: POPOSImageMemoryCache.shared.image(forKey: request.cacheKey))
+        let cached = POPOSImageMemoryCache.shared.image(forKey: request.cacheKey)
+        _image = State(initialValue: cached)
+        _loadedCacheKey = State(initialValue: cached == nil ? nil : request.cacheKey)
     }
 
     var body: some View {
@@ -124,7 +144,7 @@ struct POPOSPhotoView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let image {
+        if let image, loadedCacheKey == request.cacheKey {
             Image(uiImage: image)
                 .resizable()
                 .aspectRatio(contentMode: contentMode)
@@ -166,6 +186,7 @@ struct POPOSPhotoView: View {
     private func load() async {
         if let cached = POPOSImageLoader.shared.cachedImage(for: request) {
             image = cached
+            loadedCacheKey = request.cacheKey
             didFail = false
             return
         }
@@ -174,11 +195,14 @@ struct POPOSPhotoView: View {
             return
         }
 
+        image = nil
+        loadedCacheKey = nil
         didFail = false
         do {
             let loaded = try await POPOSImageLoader.shared.image(for: request)
             guard !Task.isCancelled else { return }
             image = loaded
+            loadedCacheKey = request.cacheKey
         } catch is CancellationError {
             // The view went away or the request changed; leave the placeholder in place.
         } catch {

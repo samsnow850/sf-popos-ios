@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import POPOSShared
 
 struct LocationRowView: View {
     let location: POPOSLocation
@@ -22,11 +23,6 @@ struct LocationRowView: View {
     private var isPermanentlyClosed: Bool {
         _ = overrideManager.lastUpdated
         return LocationOverrides.isPermanentlyClosed(location)
-    }
-    
-    private var isCurrentlyOpen: Bool {
-        _ = overrideManager.lastUpdated
-        return isLocationOpenNow(location)
     }
     
     private var displayHours: String {
@@ -89,71 +85,62 @@ struct LocationRowView: View {
             
             // Content below image with lighter background
             VStack(alignment: .leading, spacing: 16) {
-                // Name and Status in same row
+                // Name and optional rating
                 HStack(alignment: .center, spacing: 12) {
                     Text(location.localizedName)
                         .font(.headline)
                         .foregroundColor(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .layoutPriority(1)
                     
                     Spacer()
                     
-                    HStack(spacing: 8) {
-                        // Rating display - compact, next to title
-                        if let rating = location.rating, location.reviewCount != nil {
-                            Button(action: {
-                                showReviewDetails = true
-                            }) {
-                                HStack(spacing: 4) {
-                                    Text(String(format: "%.1f", rating))
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundColor(.primary)
-                                    
-                                    Image(systemName: "star.fill")
-                                        .font(.system(size: 12))
-                                        .foregroundColor(.yellow)
-                                }
+                    // Keep the existing review action beside the name
+                    if let rating = location.rating, location.reviewCount != nil {
+                        Button(action: {
+                            showReviewDetails = true
+                        }) {
+                            HStack(spacing: 4) {
+                                Text(String(format: "%.1f", rating))
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundColor(.primary)
+
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: 12))
+                                    .foregroundColor(.yellow)
                             }
-                            .buttonStyle(PlainButtonStyle())
                         }
-                        
-                        // Open/Closed status button - aligned with name
-                        Text(isPermanentlyClosed ? "status.permanently_closed".localized : (isCurrentlyOpen ? "status.open".localized : "status.closed".localized))
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(isPermanentlyClosed ? Color.red : (isCurrentlyOpen ? Color.green : Color.red))
-                            .cornerRadius(8)
+                        .buttonStyle(PlainButtonStyle())
                     }
                 }
-                
-                // Address, Distance, Hours
+
+                // Status and distance follow the name, wrapping at larger text sizes.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        statusBadge
+                        distanceLabel
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 8) {
+                        statusBadge
+                        distanceLabel
+                    }
+                }
+
+                // Address, hours, and amenities are secondary information.
                 VStack(alignment: .leading, spacing: 12) {
-                    // Address
                     Text(location.address)
                         .font(.subheadline)
-                        .foregroundColor(.primary)
-                    
-                    // Distance with map icon - only show if location is available and authorized
-                    if let userLocation = locationManager.location,
-                       locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
-                       let distance = calculateDistance(from: userLocation, to: location) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "mappin.circle.fill")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            Text(formatDistance(distance))
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-                    
-                    // Hours - clean and simple
-                    Text(displayHours)
-                        .font(.caption)
                         .foregroundColor(.secondary)
-                        .lineLimit(2)
+
+                    // Hours - clean and simple
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: context.date)
+                        Text(isPermanentlyClosed || (status == .unknown && !displayHours.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ? displayHours : status.localizedSummary(at: context.date))
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(2)
+                    }
 
                     if !highlightedAmenities.isEmpty {
                         HStack(spacing: 8) {
@@ -183,4 +170,32 @@ struct LocationRowView: View {
             }
         }
     }
+
+    private var statusBadge: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: context.date)
+            let unknown = !isPermanentlyClosed && status.isOpen == nil
+            Text(isPermanentlyClosed ? "status.permanently_closed".localized : (unknown ? "status.hours_unknown".localized : (status.isOpen == true ? "status.open".localized : "status.closed".localized)))
+                .font(.subheadline.weight(.semibold))
+                .foregroundColor(unknown ? .primary : .white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(unknown ? Color(.secondarySystemBackground) : (isPermanentlyClosed ? Color.red : (status.isOpen == true ? Color.green : Color.red)))
+                .cornerRadius(8)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var distanceLabel: some View {
+        if let userLocation = locationManager.location,
+           locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
+           let distance = calculateDistance(from: userLocation, to: location) {
+            Label(formatDistance(distance), systemImage: "mappin.circle.fill")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
 }

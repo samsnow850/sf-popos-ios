@@ -11,6 +11,29 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.7
+            Section {
+                ChangelogVersionView(
+                    version: "v2.7",
+                    date: "October 6, 2026",
+                    newFeatures: [
+                        "Clearer open/closed status",
+                        "“Getting inside” directions on place details when entrance or access notes are available",
+                        "Tap photos on a place to view them full screen"
+                    ],
+                    uiImprovements: [
+                        "Places with photos show up first in Home, Search, and Favorites",
+                        "Reset search and filters from the Search empty state",
+                        "Cleaner Settings links and license browsing"
+                    ],
+                    bugFixes: [
+                        "Fixed account deletion"
+                    ]
+                )
+            } header: {
+                Text("v2.7")
+            }
+
             // v2.6
             Section {
                 ChangelogVersionView(

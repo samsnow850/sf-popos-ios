@@ -339,6 +339,7 @@ struct SettingsView: View {
                     }
                     NavigationLink(destination: SoftwareLicensesView()) {
                         Label("settings.software_licenses".localized, systemImage: "shippingbox")
+                            .foregroundStyle(.primary)
                     }
                 } header: {
                     Text("settings.legal".localized)
@@ -514,13 +515,15 @@ struct SettingsView: View {
         Button(action: action) {
             HStack {
                 Label(title, systemImage: systemImage)
-                    .foregroundStyle(.primary)
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
+            .foregroundStyle(.primary)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
     
     private func performFactoryReset() {

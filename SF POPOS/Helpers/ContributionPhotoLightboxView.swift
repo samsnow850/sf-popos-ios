@@ -4,10 +4,15 @@
 //
 
 import SwiftUI
+import POPOSShared
 
 struct ContributionPhotoLightboxView: View {
-    let images: [UIImage]
-    let initialIndex: Int
+    private enum Photo {
+        case local(UIImage)
+        case catalog(POPOSImageRequest, String)
+    }
+
+    private let photos: [Photo]
     let onDismiss: () -> Void
 
     @State private var index: Int
@@ -17,26 +22,48 @@ struct ContributionPhotoLightboxView: View {
     @State private var lastOffset: CGSize = .zero
 
     init(images: [UIImage], initialIndex: Int, onDismiss: @escaping () -> Void) {
-        self.images = images
-        self.initialIndex = initialIndex
+        self.photos = images.map(Photo.local)
         self.onDismiss = onDismiss
         _index = State(initialValue: min(max(initialIndex, 0), max(images.count - 1, 0)))
+    }
+
+    init(requests: [POPOSImageRequest], locationName: String, initialIndex: Int, onDismiss: @escaping () -> Void) {
+        self.photos = requests.map { .catalog($0, locationName) }
+        self.onDismiss = onDismiss
+        _index = State(initialValue: min(max(initialIndex, 0), max(requests.count - 1, 0)))
+    }
+
+    @ViewBuilder
+    private var photoContent: some View {
+        switch photos[index] {
+        case .local(let image):
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+        case .catalog(let request, let name):
+            POPOSPhotoView(
+                request: request,
+                contentMode: .fit,
+                accessibilityDescription: "popos.image.accessibility.numbered".localized(with: name, index + 1, photos.count)
+            )
+        }
     }
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            if images.indices.contains(index) {
-                Image(uiImage: images[index])
-                    .resizable()
-                    .scaledToFit()
+            if photos.indices.contains(index) {
+                photoContent
+                    .id(index)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
                     .scaleEffect(scale)
                     .offset(offset)
                     .gesture(
                         MagnificationGesture()
                             .onChanged { value in
-                                scale = max(1, lastScale * value)
+                                scale = min(5, max(1, lastScale * value))
                             }
                             .onEnded { _ in
                                 lastScale = scale
@@ -60,8 +87,15 @@ struct ContributionPhotoLightboxView: View {
                                     )
                                 }
                             }
-                            .onEnded { _ in
-                                lastOffset = offset
+                            .onEnded { value in
+                                if scale > 1 {
+                                    lastOffset = offset
+                                } else if abs(value.translation.width) > 50,
+                                          abs(value.translation.width) > abs(value.translation.height) {
+                                    let next = index + (value.translation.width < 0 ? 1 : -1)
+                                    index = min(max(next, 0), photos.count - 1)
+                                    resetZoom()
+                                }
                             }
                     )
                     .onTapGesture(count: 2) {
@@ -82,8 +116,8 @@ struct ContributionPhotoLightboxView: View {
 
             VStack {
                 HStack {
-                    if images.count > 1 {
-                        Text("\(index + 1)/\(images.count)")
+                    if photos.count > 1 {
+                        Text("\(index + 1)/\(photos.count)")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white)
                     }
@@ -96,12 +130,13 @@ struct ContributionPhotoLightboxView: View {
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(.white, .white.opacity(0.25))
                     }
+                    .accessibilityLabel(Text("button.done".localized))
                 }
                 .padding()
 
                 Spacer()
 
-                if images.count > 1 {
+                if photos.count > 1 {
                     HStack {
                         Button {
                             resetZoom()
@@ -112,6 +147,7 @@ struct ContributionPhotoLightboxView: View {
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(.white, .white.opacity(0.25))
                         }
+                        .accessibilityLabel(Text("button.back".localized))
                         .disabled(index == 0)
                         .opacity(index == 0 ? 0.35 : 1)
 
@@ -119,21 +155,23 @@ struct ContributionPhotoLightboxView: View {
 
                         Button {
                             resetZoom()
-                            index = min(images.count - 1, index + 1)
+                            index = min(photos.count - 1, index + 1)
                         } label: {
                             Image(systemName: "chevron.right.circle.fill")
                                 .font(.largeTitle)
                                 .symbolRenderingMode(.palette)
                                 .foregroundStyle(.white, .white.opacity(0.25))
                         }
-                        .disabled(index >= images.count - 1)
-                        .opacity(index >= images.count - 1 ? 0.35 : 1)
+                        .accessibilityLabel(Text("button.next".localized))
+                        .disabled(index >= photos.count - 1)
+                        .opacity(index >= photos.count - 1 ? 0.35 : 1)
                     }
                     .padding(.horizontal, 24)
                     .padding(.bottom, 28)
                 }
             }
         }
+        .onChange(of: index) { _, _ in resetZoom() }
     }
 
     private func resetZoom() {

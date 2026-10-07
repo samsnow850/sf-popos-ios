@@ -37,8 +37,10 @@ struct FavoritesView: View {
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @StateObject private var locationManager = LocationManager()
     @State private var selectedLocation: POPOSLocation?
+    @State private var scrollAnchorID: UUID?
     @State private var favoritesListFilter: FavoritesListFilter = .all
 
     private var isIPad: Bool {
@@ -68,14 +70,18 @@ struct FavoritesView: View {
     }
 
     var displayedFavoriteLocations: [POPOSLocation] {
+        _ = overrideManager.lastUpdated
+        _ = imageMetadata.catalog.fetchedAt
+        let locations: [POPOSLocation]
         switch favoritesListFilter {
         case .all:
-            return allTabLocations
+            locations = allTabLocations
         case .favoritesOnly:
-            return favoriteLocations
+            locations = favoriteLocations
         case .visitedOnly:
-            return visitedManager.getVisitedLocations()
+            locations = visitedManager.getVisitedLocations()
         }
+        return locations.withPhotosFirst()
     }
 
     var body: some View {
@@ -260,9 +266,11 @@ struct FavoritesView: View {
                     .buttonStyle(.plain)
                 }
             }
+            .scrollTargetLayout()
             .padding(.horizontal, 16)
             .padding(.bottom, 16)
         }
+        .scrollPosition(id: $scrollAnchorID)
     }
 
     @ViewBuilder

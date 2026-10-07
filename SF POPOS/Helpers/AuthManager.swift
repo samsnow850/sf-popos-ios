@@ -1408,19 +1408,22 @@ class AuthManager: ObservableObject {
         isLoading = true
         errorMessage = nil
         
-        // Delete the user account
-        // The Firebase "Delete User Data" extension will automatically handle
-        // deleting user data from Firestore, Realtime Database, and Cloud Storage
-        user.delete { [weak self] error in
+        // The deleteMyAccount Cloud Function removes the user's Firestore/Storage data and then the
+        // Auth user. It only accepts a sign-in from the last few minutes, which the reauthentication
+        // in deleteAccountAfterReauth just provided.
+        Self.callDeleteMyAccountFunction(for: user) { [weak self] error in
             DispatchQueue.main.async {
                 self?.isLoading = false
-                
+
                 if let error = error {
                     self?.errorMessage = self?.localizeAuthError(error) ?? error.localizedDescription
                     completion(.failure(error))
                     return
                 }
-                
+
+                // The Auth user is already gone server-side; clear the local session.
+                try? Auth.auth().signOut()
+
                 // Sign out from Google so the app is in a clean signed-out state
                 GIDSignIn.sharedInstance.signOut()
                 
@@ -1435,6 +1438,65 @@ class AuthManager: ObservableObject {
                 
                 completion(.success(()))
             }
+        }
+    }
+
+    /// Calls the `deleteMyAccount` callable over HTTPS with a freshly minted ID token (the function
+    /// checks that the sign-in is only minutes old). Uses the plain callable protocol rather than the
+    /// FirebaseFunctions SDK so the app does not need another Firebase package.
+    private static func callDeleteMyAccountFunction(for user: User, completion: @escaping (Error?) -> Void) {
+        func fail(_ message: String, code: Int = -1) {
+            completion(NSError(domain: "AuthManager", code: code, userInfo: [NSLocalizedDescriptionKey: message]))
+        }
+
+        guard let projectID = FirebaseApp.app()?.options.projectID,
+              let url = URL(string: "https://us-central1-\(projectID).cloudfunctions.net/deleteMyAccount") else {
+            fail("auth.error.network_error".localized)
+            return
+        }
+
+        user.getIDTokenForcingRefresh(true) { idToken, tokenError in
+            if let tokenError {
+                completion(tokenError)
+                return
+            }
+            guard let idToken else {
+                fail("auth.error.network_error".localized)
+                return
+            }
+
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 120
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(idToken)", forHTTPHeaderField: "Authorization")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: ["data": [String: Any]()])
+
+            URLSession.shared.dataTask(with: request) { data, response, networkError in
+                if let networkError {
+                    completion(networkError)
+                    return
+                }
+                guard let http = response as? HTTPURLResponse else {
+                    fail("auth.error.network_error".localized)
+                    return
+                }
+                guard (200..<300).contains(http.statusCode) else {
+                    // Callable errors arrive as {"error": {"message": ..., "status": ...}}.
+                    let body = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+                    let errorBody = body?["error"] as? [String: Any]
+                    let status = errorBody?["status"] as? String
+                    if status == "UNAUTHENTICATED" || status == "FAILED_PRECONDITION" {
+                        // The sign-in was too old (or not one we accept): ask the user to sign in again.
+                        fail("auth.error.requires_recent_login".localized, code: http.statusCode)
+                        return
+                    }
+                    let message = errorBody?["message"] as? String
+                    fail(message ?? "auth.error.network_error".localized, code: http.statusCode)
+                    return
+                }
+                completion(nil)
+            }.resume()
         }
     }
 }

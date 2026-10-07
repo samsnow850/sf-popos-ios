@@ -8,6 +8,7 @@
 
 import SwiftUI
 import UIKit
+import POPOSShared
 
 /// Localized display title for a single amenity token on the location detail screen.
 func localizedDetailAmenityTitle(_ amenity: String) -> String {
@@ -136,6 +137,7 @@ private func poposCanonicalTopViewController(from vc: UIViewController) -> UIVie
 struct LocationDetailView: View {
     @State private var currentLocation: POPOSLocation
     @State private var currentImageIndex = 0
+    @State private var showPhotoViewer = false
     /// One entry per carousel slide. Rebuilt when cloud metadata or admin overrides change.
     @State private var imageRequests: [POPOSImageRequest] = []
     @State private var isHoursExpanded = false
@@ -224,13 +226,12 @@ struct LocationDetailView: View {
     
     // Check if hours are 24/7
     private var is24Hours: Bool {
-        let hoursLower = effectiveHours.lowercased()
-        return hoursLower.contains("24/7") || hoursLower.contains("open at all times") || hoursLower.contains("open 24/7")
+        POPOSHoursStatus.dayValues(effectiveHours).allSatisfy { $0 == .open24Hours }
     }
-    
+
     // Get current day name
     private var currentDayName: String {
-        let calendar = Calendar.current
+        let calendar = POPOSHoursStatus.sanFranciscoCalendar
         let weekday = calendar.component(.weekday, from: Date())
         // Keep English names for dictionary keys
         let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -251,259 +252,24 @@ struct LocationDetailView: View {
         return dayMap[englishDayName] ?? englishDayName
     }
     
-    // Get status text (e.g., "Closed - Opens Monday at 7:00 AM" or "Open until 7:00 PM")
-    private var statusText: String {
-        if isPermanentlyClosed {
-            return "status.permanently_closed".localized
-        }
-        if is24Hours {
-            return "status.open_24_7".localized
-        }
-        
-        let calendar = Calendar.current
-        let now = Date()
-        let currentDay = calendar.component(.weekday, from: now) // 1 = Sunday, 2 = Monday, etc.
-        let currentHour = calendar.component(.hour, from: now)
-        let currentMinute = calendar.component(.minute, from: now)
-        let currentTime = currentHour * 60 + currentMinute // minutes since midnight
-        
-        let dayHours = parseHoursByDay()
-        // Keep English names for dictionary keys
-        let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-        let dayIndexMap: [String: Int] = [
-            "Sunday": 1, "Monday": 2, "Tuesday": 3, "Wednesday": 4,
-            "Thursday": 5, "Friday": 6, "Saturday": 7
-        ]
-        
-        // Check if currently open
-        let todayHours = dayHours[currentDayName] ?? "status.closed".localized
-        if todayHours != "status.closed".localized {
-            // Parse today's hours to see if we're within the time range
-            if let timeRange = parseTimeRangeFromHours(todayHours) {
-                if currentTime >= timeRange.start && currentTime <= timeRange.end {
-                    // Currently open - show closing time
-                    let closeTime = formatMinutesToTime(timeRange.end)
-                    return String(format: "status.open_until".localized, closeTime)
-                } else if currentTime < timeRange.start {
-                    // Opens later today
-                    let openTime = formatMinutesToTime(timeRange.start)
-                    return String(format: "status.closed_opens_today".localized, openTime)
-                } else {
-                    // Closed for today, find next open day
-                    return findNextOpenDay(currentDay: currentDay, dayHours: dayHours, dayNames: dayNames, dayIndexMap: dayIndexMap)
-                }
-            }
-        }
-        
-        // Currently closed - find next open day
-        return findNextOpenDay(currentDay: currentDay, dayHours: dayHours, dayNames: dayNames, dayIndexMap: dayIndexMap)
-    }
-    
-    // Determine if status should be green (open) or red (closed)
-    private var isStatusOpen: Bool {
-        if isPermanentlyClosed {
-            return false
-        }
-        if is24Hours {
-            return true
-        }
-        
-        let calendar = Calendar.current
-        let now = Date()
-        let currentHour = calendar.component(.hour, from: now)
-        let currentMinute = calendar.component(.minute, from: now)
-        let currentTime = currentHour * 60 + currentMinute
-        
-        let dayHours = parseHoursByDay()
-        let todayHours = dayHours[currentDayName] ?? "status.closed".localized
-        
-        if todayHours != "status.closed".localized {
-            if let timeRange = parseTimeRangeFromHours(todayHours) {
-                return currentTime >= timeRange.start && currentTime <= timeRange.end
-            }
-        }
-        
-        return false
-    }
-    
-    private func findNextOpenDay(currentDay: Int, dayHours: [String: String], dayNames: [String], dayIndexMap: [String: Int]) -> String {
-        // Check remaining days this week (starting from tomorrow)
-        for i in 1..<7 {
-            let nextDayIndex = (currentDay + i - 1) % 7
-            let nextDayName = dayNames[nextDayIndex]
-            if let hours = dayHours[nextDayName], hours != "status.closed".localized {
-                if let timeRange = parseTimeRangeFromHours(hours) {
-                    let openTime = formatMinutesToTime(timeRange.start)
-                    // Localize the day name for display
-                    let localizedDayName = localizeDayName(nextDayName)
-                    return String(format: "status.closed_opens_day".localized, localizedDayName, openTime)
-                } else {
-                    // If we can't parse time, just show the day
-                    let localizedDayName = localizeDayName(nextDayName)
-                    return String(format: "status.closed_opens_day_no_time".localized, localizedDayName)
-                }
-            }
-        }
-        return "status.closed".localized
-    }
-    
-    // Get today's hours for display
     private var todayHoursText: String {
-        let dayHours = parseHoursByDay()
-        let todayHours = dayHours[currentDayName] ?? "status.closed".localized
-        if todayHours == "status.closed".localized {
-            return localizeHours(effectiveHours)
-        }
-        return String(format: "status.today".localized, todayHours)
+        let days = parseHoursByDay()
+        return "status.today".localized(with: days[currentDayName] ?? "status.hours_unknown".localized)
     }
-    
-    private func parseTimeRangeFromHours(_ hoursStr: String) -> (start: Int, end: Int)? {
-        // Parse format like "8AM-6PM" or "8:00AM-6:00PM"
-        let pattern = #"(\d{1,2}):?(\d{2})?\s*(AM|PM)\s*[-–]\s*(\d{1,2}):?(\d{2})?\s*(AM|PM)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
-              let match = regex.firstMatch(in: hoursStr, range: NSRange(hoursStr.startIndex..., in: hoursStr)) else {
-            return nil
-        }
-        
-        let startHourStr = String(hoursStr[Range(match.range(at: 1), in: hoursStr)!])
-        let startMinStr = match.range(at: 2).location != NSNotFound ? String(hoursStr[Range(match.range(at: 2), in: hoursStr)!]) : "0"
-        let startPeriod = String(hoursStr[Range(match.range(at: 3), in: hoursStr)!]).uppercased()
-        
-        let endHourStr = String(hoursStr[Range(match.range(at: 4), in: hoursStr)!])
-        let endMinStr = match.range(at: 5).location != NSNotFound ? String(hoursStr[Range(match.range(at: 5), in: hoursStr)!]) : "0"
-        let endPeriod = String(hoursStr[Range(match.range(at: 6), in: hoursStr)!]).uppercased()
-        
-        guard let startHour = Int(startHourStr),
-              let startMin = Int(startMinStr),
-              let endHour = Int(endHourStr),
-              let endMin = Int(endMinStr) else {
-            return nil
-        }
-        
-        var startMinutes = startHour % 12 * 60 + startMin
-        if startPeriod == "PM" && startHour != 12 {
-            startMinutes += 12 * 60
-        }
-        if startPeriod == "AM" && startHour == 12 {
-            startMinutes = startMin
-        }
-        
-        var endMinutes = endHour % 12 * 60 + endMin
-        if endPeriod == "PM" && endHour != 12 {
-            endMinutes += 12 * 60
-        }
-        if endPeriod == "AM" && endHour == 12 {
-            endMinutes = endMin
-        }
-        
-        return (startMinutes, endMinutes)
-    }
-    
-    private func formatMinutesToTime(_ minutes: Int) -> String {
-        let hours = minutes / 60
-        let mins = minutes % 60
-        let period = hours >= 12 ? "PM" : "AM"
-        let displayHour = hours > 12 ? hours - 12 : (hours == 0 ? 12 : hours)
-        if mins == 0 {
-            return "\(displayHour):00 \(period)"
-        } else {
-            return "\(displayHour):\(String(format: "%02d", mins)) \(period)"
-        }
-    }
-    
-    // Parse hours into day-by-day breakdown
+
     private func parseHoursByDay() -> [String: String] {
-        let hours = effectiveHours
-        var dayHours: [String: String] = [:]
-        
-        // Keep English names for dictionary keys
-        let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-        
-        // If it's 24/7, set all days to 24/7
-        if is24Hours {
-            for day in dayNames {
-                dayHours[day] = "status.open_24_7".localized
+        let values = POPOSHoursStatus.dayValues(effectiveHours)
+        let schedule = POPOSWeeklyHoursSchedule.allClosed
+        return Dictionary(uniqueKeysWithValues: POPOSWeeklyHoursSchedule.dayNames.enumerated().map { index, name in
+            let text: String
+            switch values[index] {
+            case .closed?: text = "status.closed".localized
+            case .open24Hours?: text = "status.open_24_7".localized
+            case .timeRange?: text = localizeHours(schedule.displayString(for: values[index]!))
+            case nil: text = "status.hours_unknown".localized
             }
-            return dayHours
-        }
-        
-        // Initialize all days as "Closed"
-        for day in dayNames {
-            dayHours[day] = "status.closed".localized
-        }
-        
-        // Check for "Daily:" or "Daily" format (e.g., "Daily: 8AM-10PM")
-        let dailyPattern = #"^(Daily:?\s*)(.+)$"#
-        if let regex = try? NSRegularExpression(pattern: dailyPattern, options: .caseInsensitive),
-           let match = regex.firstMatch(in: hours, range: NSRange(hours.startIndex..., in: hours)) {
-            let timeOnly = String(hours[Range(match.range(at: 2), in: hours)!]).trimmingCharacters(in: .whitespaces)
-            // Apply the time to all days, removing "Daily" prefix
-            for day in dayNames {
-                dayHours[day] = timeOnly
-            }
-            return dayHours
-        }
-        
-        let dayMap: [String: Int] = [
-            "sun": 0, "sunday": 0,
-            "mon": 1, "monday": 1, "m": 1,
-            "tue": 2, "tuesday": 2, "t": 2,
-            "wed": 3, "wednesday": 3, "w": 3,
-            "thu": 4, "thursday": 4, "th": 4, "r": 4,
-            "fri": 5, "friday": 5, "f": 5,
-            "sat": 6, "saturday": 6, "s": 6
-        ]
-        
-        var parsedRange: ClosedRange<Int>? = nil
-        var timeString: String = ""
-        
-        // Try pattern: "Mon-Fri: 8AM-6PM" or "Monday-Friday: 8AM-6PM"
-        if let regex = try? NSRegularExpression(pattern: #"([A-Za-z]+)-([A-Za-z]+):\s*([\d:APM\s-]+)"#, options: .caseInsensitive),
-           let match = regex.firstMatch(in: hours, range: NSRange(hours.startIndex..., in: hours)) {
-            let startDay = String(hours[Range(match.range(at: 1), in: hours)!]).lowercased()
-            let endDay = String(hours[Range(match.range(at: 2), in: hours)!]).lowercased()
-            timeString = String(hours[Range(match.range(at: 3), in: hours)!]).trimmingCharacters(in: .whitespaces)
-            
-            if let startIndex = dayMap[startDay], let endIndex = dayMap[endDay] {
-                parsedRange = startIndex...endIndex
-            }
-        }
-        // Try pattern: "8AM - 6PM, M-F" or "8AM-6PM, M-F"
-        else if let regex = try? NSRegularExpression(pattern: #"([\d:APM\s-]+),\s*([A-Za-z]+)-([A-Za-z]+)"#, options: .caseInsensitive),
-                let match = regex.firstMatch(in: hours, range: NSRange(hours.startIndex..., in: hours)) {
-            timeString = String(hours[Range(match.range(at: 1), in: hours)!]).trimmingCharacters(in: .whitespaces)
-            let startDay = String(hours[Range(match.range(at: 2), in: hours)!]).lowercased()
-            let endDay = String(hours[Range(match.range(at: 3), in: hours)!]).lowercased()
-            
-            if let startIndex = dayMap[startDay], let endIndex = dayMap[endDay] {
-                parsedRange = startIndex...endIndex
-            }
-        }
-        // Try pattern: "8AM-6PM M-F" or "10AM-5PM, M-F"
-        else if let regex = try? NSRegularExpression(pattern: #"([\d:APM\s-]+)\s+([A-Za-z]+)-([A-Za-z]+)"#, options: .caseInsensitive),
-                let match = regex.firstMatch(in: hours, range: NSRange(hours.startIndex..., in: hours)) {
-            timeString = String(hours[Range(match.range(at: 1), in: hours)!]).trimmingCharacters(in: .whitespaces)
-            let startDay = String(hours[Range(match.range(at: 2), in: hours)!]).lowercased()
-            let endDay = String(hours[Range(match.range(at: 3), in: hours)!]).lowercased()
-            
-            if let startIndex = dayMap[startDay], let endIndex = dayMap[endDay] {
-                parsedRange = startIndex...endIndex
-            }
-        }
-        
-        // If we successfully parsed a range, set those days to the time, others remain "Closed"
-        if let range = parsedRange, !timeString.isEmpty {
-            for i in range {
-                dayHours[dayNames[i]] = timeString
-            }
-        } else {
-            // If we couldn't parse, show the original hours for all days
-            for day in dayNames {
-                dayHours[day] = hours
-            }
-        }
-        
-        return dayHours
+            return (name, text)
+        })
     }
 
     private var showsFoodServiceChip: Bool {
@@ -526,15 +292,18 @@ struct LocationDetailView: View {
     }
 
     private var identityStatusPill: some View {
-        Label(statusText, systemImage: "clock")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(isStatusOpen ? Color.green : Color.red)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let status = POPOSHoursStatus.evaluate(effectiveHours, at: context.date)
+            let text = isPermanentlyClosed ? "status.permanently_closed".localized : status.localizedSummary(at: context.date)
+            Label(text, systemImage: status.isOpen == nil && !isPermanentlyClosed ? "clock.badge.questionmark" : "clock")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(status.isOpen == nil && !isPermanentlyClosed ? Color.primary : .white)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(isPermanentlyClosed ? Color.red : (status.isOpen == nil ? Color(.secondarySystemBackground) : (status.isOpen == true ? Color.green : Color.red)))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
     }
 
     @ViewBuilder
@@ -606,16 +375,21 @@ struct LocationDetailView: View {
             }
             .padding(.top, 14)
 
-            if let notes = LocationOverrides.override(for: location.name)?.accessNotesOverride {
-                Label(notes, systemImage: "door.left.hand.open")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .padding(.top, 14)
+            if let notes = locationEntranceNotes(location) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("detail.getting_inside".localized, systemImage: "door.left.hand.open")
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(notes)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(.secondarySystemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .padding(.top, 14)
             }
 
             VStack(spacing: 10) {
@@ -689,6 +463,16 @@ struct LocationDetailView: View {
                                     )
                                     .frame(height: imageHeight)
                                     .clipped()
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        currentImageIndex = index
+                                        showPhotoViewer = true
+                                    }
+                                    .accessibilityAddTraits(.isButton)
+                                    .accessibilityAction {
+                                        currentImageIndex = index
+                                        showPhotoViewer = true
+                                    }
                                     .tag(index)
                                 }
                             }
@@ -851,9 +635,22 @@ struct LocationDetailView: View {
                         }
                         
                         // Hours Section (at bottom)
-                        if !effectiveHours.isEmpty {
+                        Group {
                             VStack(alignment: .leading, spacing: 0) {
-                                if is24Hours {
+                                if POPOSHoursStatus.dayValues(effectiveHours).allSatisfy({ $0 == nil }) {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        DetailSectionHeader(title: "detail.hours".localized)
+                                        Text("status.hours_unknown".localized)
+                                            .font(.callout)
+                                            .foregroundStyle(.secondary)
+                                        if !effectiveHours.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                            Text(localizeHours(effectiveHours))
+                                                .font(.callout)
+                                        }
+                                    }
+                                    .padding(.horizontal, 20)
+                                    .padding(.vertical, 8)
+                                } else if is24Hours {
                                     // Non-clickable 24/7 hours
                                     VStack(alignment: .leading, spacing: 10) {
                                         DetailSectionHeader(title: "detail.hours".localized)
@@ -1050,6 +847,14 @@ struct LocationDetailView: View {
                     }
                 }
             }
+        .fullScreenCover(isPresented: $showPhotoViewer) {
+            ContributionPhotoLightboxView(
+                requests: imageRequests,
+                locationName: location.localizedName,
+                initialIndex: currentImageIndex,
+                onDismiss: { showPhotoViewer = false }
+            )
+        }
         .sheet(isPresented: $showReviewDetails) {
             if let rating = displayRating, let reviewCount = displayReviewCount {
                 ReviewDetailsSheet(

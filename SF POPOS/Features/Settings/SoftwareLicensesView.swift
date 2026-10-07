@@ -29,11 +29,21 @@ struct ThirdPartyLicense: Decodable, Identifiable, Hashable {
 
 struct SoftwareLicensesView: View {
     private let licenses = ThirdPartyLicense.all
+    @State private var searchText = ""
+
+    private var filteredLicenses: [ThirdPartyLicense] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return licenses }
+        return licenses.filter {
+            $0.name.localizedCaseInsensitiveContains(query)
+                || $0.license.localizedCaseInsensitiveContains(query)
+        }
+    }
 
     var body: some View {
         List {
             Section {
-                ForEach(licenses) { license in
+                ForEach(filteredLicenses) { license in
                     NavigationLink(destination: SoftwareLicenseDetailView(license: license)) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(license.name)
@@ -51,6 +61,8 @@ struct SoftwareLicensesView: View {
         }
         .navigationTitle("settings.software_licenses".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic))
+        .hideTabBarWhenVisible()
     }
 }
 

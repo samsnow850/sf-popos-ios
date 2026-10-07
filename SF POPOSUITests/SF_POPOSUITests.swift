@@ -43,6 +43,47 @@ final class SF_POPOSUITests: XCTestCase {
     }
 
     @MainActor
+    func testReturningFromDetailsKeepsBrowsePosition() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "2.7"]
+        app.launch()
+        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "location-card-"))
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 12))
+        app.swipeUp()
+        app.swipeUp()
+        let card = try XCTUnwrap(cards.allElementsBoundByIndex.first { $0.isHittable && $0.frame.midY > 150 && $0.frame.midY < app.frame.maxY - 100 })
+        let identifier = card.identifier
+        let originalY = card.frame.minY
+        card.tap()
+        let back = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        let restored = app.buttons[identifier]
+        XCTAssertTrue(restored.waitForExistence(timeout: 5))
+        XCTAssertTrue(restored.isHittable)
+        XCTAssertEqual(restored.frame.minY, originalY, accuracy: 8)
+    }
+
+    @MainActor
+    func testSearchEmptyResultsCanBeReset() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "2.7"]
+        app.launch()
+        let searchTab = app.tabBars.buttons["Search"]
+        XCTAssertTrue(searchTab.waitForExistence(timeout: 12))
+        searchTab.tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("no-such-popos-xyz")
+        let reset = app.buttons["search-reset-results"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        reset.tap()
+        XCTAssertFalse(reset.exists)
+        XCTAssertEqual(search.value as? String, search.placeholderValue)
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {

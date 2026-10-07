@@ -233,84 +233,8 @@ public func isPermanentlyClosed(_ location: POPOSLocation) -> Bool {
 
 // Helper function to check if location is open now
 public func isLocationOpenNow(_ location: POPOSLocation) -> Bool {
-    // Permanently closed locations are never open
-    if isPermanentlyClosed(location) {
-        return false
-    }
-
-    let hours = LocationOverrides.effectiveHours(for: location)
-    let schedule = POPOSWeeklyHoursSchedule.parse(from: hours)
-    if schedule.days.contains(where: {
-        if case .timeRange = $0 { return true }
-        if case .open24Hours = $0 { return true }
-        return false
-    }) {
-        return schedule.isOpen()
-    }
-
-    let hoursLower = hours.lowercased()
-
-    // If open 24/7, always open
-    if hoursLower.contains("24/7") || hoursLower.contains("open 24/7") {
-        return true
-    }
-
-    // Get current date components
-    let calendar = Calendar.current
-    let now = Date()
-    let weekday = calendar.component(.weekday, from: now) // 1 = Sunday, 2 = Monday, etc.
-    let hour = calendar.component(.hour, from: now)
-    let minute = calendar.component(.minute, from: now)
-    let currentTimeMinutes = hour * 60 + minute
-
-    // Parse hours string
-    // Format examples: "Mon-Fri: 7AM-7PM", "Mon-Sat: 7AM-9PM", "Mon-Fri: 8AM-6PM"
-
-    // Check if it's a weekday (Monday = 2, Friday = 6)
-    let isWeekday = weekday >= 2 && weekday <= 6
-
-    // Extract time range
-    if let range = hoursLower.range(of: #"\d{1,2}(AM|PM)-\d{1,2}(AM|PM)"#, options: .regularExpression) {
-        let timeString = String(hoursLower[range])
-        let components = timeString.components(separatedBy: "-")
-
-        if components.count == 2 {
-            let openTime = parseTime(components[0].trimmingCharacters(in: .whitespaces))
-            let closeTime = parseTime(components[1].trimmingCharacters(in: .whitespaces))
-
-            // Check day range
-            var isInDayRange = false
-            if hoursLower.contains("mon-fri") || hoursLower.contains("mon - fri") {
-                isInDayRange = isWeekday
-            } else if hoursLower.contains("mon-sat") || hoursLower.contains("mon - sat") {
-                isInDayRange = weekday >= 2 && weekday <= 7
-            } else if hoursLower.contains("mon") {
-                isInDayRange = weekday == 2
-            } else if hoursLower.contains("tue") {
-                isInDayRange = weekday == 3
-            } else if hoursLower.contains("wed") {
-                isInDayRange = weekday == 4
-            } else if hoursLower.contains("thu") {
-                isInDayRange = weekday == 5
-            } else if hoursLower.contains("fri") {
-                isInDayRange = weekday == 6
-            } else if hoursLower.contains("sat") {
-                isInDayRange = weekday == 7
-            } else if hoursLower.contains("sun") {
-                isInDayRange = weekday == 1
-            } else {
-                // If no day specified, assume weekdays
-                isInDayRange = isWeekday
-            }
-
-            if isInDayRange, let open = openTime, let close = closeTime {
-                return currentTimeMinutes >= open && currentTimeMinutes <= close
-            }
-        }
-    }
-
-    // If we can't parse, default to false (conservative)
-    return false
+    guard !isPermanentlyClosed(location) else { return false }
+    return POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location)).isOpen == true
 }
 
 // Helper function to parse time string (e.g., "7AM", "7:30PM")
@@ -346,8 +270,7 @@ public func parseTime(_ timeString: String) -> Int? {
 
 // Helper function to check if location is open 24/7
 public func isOpen24Hours(_ location: POPOSLocation) -> Bool {
-    let hours = LocationOverrides.effectiveHours(for: location).lowercased()
-    return hours.contains("24/7") || hours.contains("open 24/7") || hours.contains("open all the time")
+    POPOSHoursStatus.dayValues(LocationOverrides.effectiveHours(for: location)).allSatisfy { $0 == .open24Hours }
 }
 
 // Helper functions for map filters

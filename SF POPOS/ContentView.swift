@@ -17,6 +17,7 @@ struct ContentView: View {
     @State private var homeTitle = HomeGreeting.current()
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedLocation: POPOSLocation?
+    @State private var scrollAnchorID: UUID?
     @State private var showFilterSheet = false
     @State private var sortOption: SortOption = .distance
     @State private var areaFilter: AreaFilter = .all
@@ -121,7 +122,7 @@ struct ContentView: View {
             }
         }
         
-        return locations
+        return locations.withPhotosFirst()
     }
     
     // Check if any filters are active
@@ -197,6 +198,7 @@ struct ContentView: View {
                                 .buttonStyle(PlainButtonStyle())
                             }
                         }
+                        .scrollTargetLayout()
                         .padding(.horizontal, 16)
                         .padding(.bottom, 16)
                     }
@@ -204,6 +206,7 @@ struct ContentView: View {
                 .id("top")
             }
             .scrollContentBackground(.hidden)
+            .scrollPosition(id: $scrollAnchorID)
             .refreshable {
                 await refreshLocations()
             }
@@ -252,6 +255,7 @@ struct ContentView: View {
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
                             .buttonStyle(PlainButtonStyle())
+                            .accessibilityIdentifier("location-card-\(location.id.uuidString)")
                         }
                     }
                 }
@@ -295,6 +299,7 @@ struct ContentView: View {
             
             Button(action: {
                 clearAllFilters()
+                scrollAnchorID = nil
             }) {
                 Text("button.clear_all_filters".localized)
                     .font(.headline)
@@ -304,6 +309,7 @@ struct ContentView: View {
                     .background(Color.blue)
                     .cornerRadius(12)
             }
+            .accessibilityIdentifier("home-reset-results")
             .padding(.horizontal, 40)
             .padding(.top, 10)
         }
