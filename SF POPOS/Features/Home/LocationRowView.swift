@@ -18,18 +18,20 @@ struct LocationRowView: View {
     /// Observed so cards fill in as soon as cloud image metadata arrives.
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @State private var showReviewDetails = false
-    
+    @State private var statusDate = Date()
+    @Environment(\.scenePhase) private var scenePhase
+
     // Check if this location is permanently closed
     private var isPermanentlyClosed: Bool {
         _ = overrideManager.lastUpdated
         return LocationOverrides.isPermanentlyClosed(location)
     }
-    
+
     private var displayHours: String {
         _ = overrideManager.lastUpdated
         return localizeHours(LocationOverrides.effectiveHours(for: location))
     }
-    
+
     /// Photo shown on the card. Empty when this POPOS has no photos or an admin hid them.
     private var imageRequest: POPOSImageRequest {
         POPOSImageRequest.card(for: location)
@@ -45,12 +47,6 @@ struct LocationRowView: View {
     }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            cardContent(at: context.date)
-        }
-    }
-
-    private func cardContent(at date: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // Image
             ZStack {
@@ -67,7 +63,7 @@ struct LocationRowView: View {
                     .clipped()
                     .cornerRadius(12, corners: [.topLeft, .topRight])
                 }
-                
+
                 // Heart button overlay in top right
                 VStack {
                     HStack {
@@ -88,60 +84,64 @@ struct LocationRowView: View {
                     Spacer()
                 }
             }
-            
+
             // Content below image with lighter background
             VStack(alignment: .leading, spacing: 16) {
-                // Name and optional rating
+                // Name and Status in same row
                 HStack(alignment: .center, spacing: 12) {
                     Text(location.localizedName)
                         .font(.headline)
                         .foregroundColor(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .layoutPriority(1)
-                    
+
                     Spacer()
-                    
-                    // Keep the existing review action beside the name
-                    if let rating = location.rating, location.reviewCount != nil {
-                        Button(action: {
-                            showReviewDetails = true
-                        }) {
-                            HStack(spacing: 4) {
-                                Text(String(format: "%.1f", rating))
-                                    .font(.system(size: 14, weight: .semibold))
-                                    .foregroundColor(.primary)
 
-                                Image(systemName: "star.fill")
-                                    .font(.system(size: 12))
-                                    .foregroundColor(.yellow)
+                    HStack(spacing: 8) {
+                        // Rating display - compact, next to title
+                        if let rating = location.rating, location.reviewCount != nil {
+                            Button(action: {
+                                showReviewDetails = true
+                            }) {
+                                HStack(spacing: 4) {
+                                    Text(String(format: "%.1f", rating))
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundColor(.primary)
+
+                                    Image(systemName: "star.fill")
+                                        .font(.system(size: 12))
+                                        .foregroundColor(.yellow)
+                                }
                             }
+                            .buttonStyle(PlainButtonStyle())
                         }
-                        .buttonStyle(PlainButtonStyle())
+
+                        // Open/Closed status button - aligned with name
+                        statusBadge(at: statusDate)
                     }
                 }
 
-                // Status and distance follow the name, wrapping at larger text sizes.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        statusBadge(at: date)
-                        distanceLabel
-                    }
-                    .fixedSize(horizontal: true, vertical: true)
-                    VStack(alignment: .leading, spacing: 8) {
-                        statusBadge(at: date)
-                        distanceLabel
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-
-                // Address, hours, and amenities are secondary information.
+                // Address, Distance, Hours
                 VStack(alignment: .leading, spacing: 12) {
+                    // Address
                     Text(location.address)
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.primary)
+
+                    // Distance with map icon - only show if location is available and authorized
+                    if let userLocation = locationManager.location,
+                       locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
+                       let distance = calculateDistance(from: userLocation, to: location) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "mappin.circle.fill")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Text(formatDistance(distance))
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                        }
+                    }
 
                     // Hours - clean and simple
-                    hoursSummary(at: date)
+                    hoursSummary(at: statusDate)
 
                     if !highlightedAmenities.isEmpty {
                         HStack(spacing: 8) {
@@ -159,13 +159,21 @@ struct LocationRowView: View {
                     }
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
             .padding(16)
             .background(Color(.systemGray6).opacity(0.5)) // Lighter background to distinguish cards
         }
         .background(Color(.systemBackground))
         .cornerRadius(12)
         .shadow(color: Color.black.opacity(0.1), radius: 8, x: 0, y: 2)
+        .onAppear { statusDate = Date() }
+        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { date in
+            statusDate = date
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                statusDate = Date()
+            }
+        }
         .sheet(isPresented: $showReviewDetails) {
             if let rating = location.rating, let reviewCount = location.reviewCount {
                 ReviewDetailsSheet(rating: rating, reviewCount: reviewCount)
@@ -192,18 +200,6 @@ struct LocationRowView: View {
             .background(unknown ? Color(.secondarySystemBackground) : (isPermanentlyClosed ? Color.red : (status.isOpen == true ? Color.green : Color.red)))
             .cornerRadius(8)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    @ViewBuilder
-    private var distanceLabel: some View {
-        if let userLocation = locationManager.location,
-           locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
-           let distance = calculateDistance(from: userLocation, to: location) {
-            Label(formatDistance(distance), systemImage: "mappin.circle.fill")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
 }
