@@ -45,6 +45,12 @@ struct LocationRowView: View {
     }
 
     var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            cardContent(at: context.date)
+        }
+    }
+
+    private func cardContent(at date: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // Image
             ZStack {
@@ -117,15 +123,16 @@ struct LocationRowView: View {
                 // Status and distance follow the name, wrapping at larger text sizes.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 12) {
-                        statusBadge
+                        statusBadge(at: date)
                         distanceLabel
                     }
-                    .fixedSize(horizontal: true, vertical: false)
+                    .fixedSize(horizontal: true, vertical: true)
                     VStack(alignment: .leading, spacing: 8) {
-                        statusBadge
+                        statusBadge(at: date)
                         distanceLabel
                     }
                 }
+                .fixedSize(horizontal: false, vertical: true)
 
                 // Address, hours, and amenities are secondary information.
                 VStack(alignment: .leading, spacing: 12) {
@@ -134,13 +141,7 @@ struct LocationRowView: View {
                         .foregroundColor(.secondary)
 
                     // Hours - clean and simple
-                    TimelineView(.periodic(from: .now, by: 60)) { context in
-                        let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: context.date)
-                        Text(isPermanentlyClosed || (status == .unknown && !displayHours.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ? displayHours : status.localizedSummary(at: context.date))
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(2)
-                    }
+                    hoursSummary(at: date)
 
                     if !highlightedAmenities.isEmpty {
                         HStack(spacing: 8) {
@@ -158,6 +159,7 @@ struct LocationRowView: View {
                     }
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .padding(16)
             .background(Color(.systemGray6).opacity(0.5)) // Lighter background to distinguish cards
         }
@@ -171,19 +173,25 @@ struct LocationRowView: View {
         }
     }
 
-    private var statusBadge: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: context.date)
-            let unknown = !isPermanentlyClosed && status.isOpen == nil
-            Text(isPermanentlyClosed ? "status.permanently_closed".localized : (unknown ? "status.hours_unknown".localized : (status.isOpen == true ? "status.open".localized : "status.closed".localized)))
-                .font(.subheadline.weight(.semibold))
-                .foregroundColor(unknown ? .primary : .white)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-                .background(unknown ? Color(.secondarySystemBackground) : (isPermanentlyClosed ? Color.red : (status.isOpen == true ? Color.green : Color.red)))
-                .cornerRadius(8)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+    private func hoursSummary(at date: Date) -> some View {
+        let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date)
+        return Text(isPermanentlyClosed || (status == .unknown && !displayHours.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ? displayHours : status.localizedSummary(at: date))
+            .font(.caption)
+            .foregroundColor(.secondary)
+            .lineLimit(2)
+    }
+
+    private func statusBadge(at date: Date) -> some View {
+        let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date)
+        let unknown = !isPermanentlyClosed && status.isOpen == nil
+        return Text(isPermanentlyClosed ? "status.permanently_closed".localized : (unknown ? "status.hours_unknown".localized : (status.isOpen == true ? "status.open".localized : "status.closed".localized)))
+            .font(.subheadline.weight(.semibold))
+            .foregroundColor(unknown ? .primary : .white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(unknown ? Color(.secondarySystemBackground) : (isPermanentlyClosed ? Color.red : (status.isOpen == true ? Color.green : Color.red)))
+            .cornerRadius(8)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
