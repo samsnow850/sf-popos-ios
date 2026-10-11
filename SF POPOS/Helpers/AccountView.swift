@@ -82,7 +82,9 @@ struct AccountView: View {
                         SFAccountInfoRow(
                             icon: "person.fill",
                             title: "account.name".localized,
-                            value: authManager.userProfile?.name ?? "account.name.not_set".localized
+                            value: authManager.userProfile?.name ?? "account.name.not_set".localized,
+                            copyTitle: "account.copy_name".localized,
+                            onCopy: (authManager.userProfile?.name).map { name in { copyToClipboard(name) } }
                         )
                         if authManager.isAdmin {
                             SFAccountInsetDivider()
@@ -122,8 +124,8 @@ struct AccountView: View {
                                 icon: "envelope.fill",
                                 title: "account.email".localized,
                                 value: emailAddress,
-                                trailingSystemName: "doc.on.doc",
-                                onTap: { copyToClipboard(emailAddress) }
+                                copyTitle: "account.copy_email".localized,
+                                onCopy: { copyToClipboard(emailAddress) }
                             )
                         }
                         if let uid = authManager.user?.uid {
@@ -132,9 +134,9 @@ struct AccountView: View {
                                 icon: "person.text.rectangle",
                                 title: "account.user_id".localized,
                                 value: uid,
-                                trailingSystemName: "doc.on.doc",
                                 monospaced: true,
-                                onTap: { copyToClipboard(uid) }
+                                copyTitle: "account.copy_user_id".localized,
+                                onCopy: { copyToClipboard(uid) }
                             )
                         }
                         if let createdAt = authManager.userProfile?.createdAt {
@@ -142,10 +144,18 @@ struct AccountView: View {
                             SFAccountInfoRow(
                                 icon: "calendar",
                                 title: "account.created".localized,
-                                value: createdAt.formatted(date: .abbreviated, time: .omitted)
+                                value: createdAt.formatted(date: .abbreviated, time: .omitted),
+                                copyTitle: "account.copy_date".localized,
+                                onCopy: { copyToClipboard(createdAt.formatted(date: .abbreviated, time: .shortened)) }
                             )
                         }
                     }
+
+                    Text("account.copy_hint".localized)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 8)
 
                     Spacer().frame(height: 28)
                     SFAccountSectionLabel(text: "Connected Accounts")
@@ -439,7 +449,7 @@ struct AccountView: View {
                 } label: {
                     Image(systemName: "pencil")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(.systemBackground))
                         .frame(width: 30, height: 30)
                         .background(Circle().fill(Color.accentColor))
                         .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2))
@@ -614,7 +624,7 @@ struct AccountView: View {
 
     private var deleteAccountButton: some View {
         AnimatedDeleteButton(
-            cornerRadius: AnimatedButtonCornerRadius(source: 12, destination: 22),
+            cornerRadius: AnimatedButtonCornerRadius(source: 12, destination: 45),
             destructiveHoldSeconds: 3,
             customAction: CustomAction(
                 title: "account.delete_account".localized,
@@ -789,6 +799,7 @@ struct AccountView: View {
 
     private func copyToClipboard(_ value: String) {
         UIPasteboard.general.string = value
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
         providerActionMessage = "Copied to clipboard"
     }
 
@@ -932,42 +943,53 @@ private struct SFAccountInfoRow: View {
     var valueColor: Color = .primary
     var trailingSystemName: String?
     var monospaced = false
-    var onTap: (() -> Void)?
+    var copyTitle = "account.copy_value".localized
+    var onCopy: (() -> Void)?
 
+    @ViewBuilder
     var body: some View {
-        Button {
-            onTap?()
-        } label: {
-            HStack(spacing: 16) {
-                Image(systemName: icon)
-                    .font(.system(size: 20))
-                    .foregroundStyle(iconTint)
-                    .frame(width: 24, height: 24)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(value)
-                        .font(monospaced ? .system(.body, design: .monospaced).weight(.medium) : .body.weight(.medium))
-                        .foregroundStyle(valueColor)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.75)
+        if let onCopy {
+            rowContent
+                .contextMenu {
+                    Button(action: onCopy) {
+                        Label(copyTitle, systemImage: "doc.on.doc")
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let trailingSystemName, onTap != nil {
-                    Image(systemName: trailingSystemName)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
-            .contentShape(Rectangle())
+                .accessibilityAction(named: Text(copyTitle), onCopy)
+        } else {
+            rowContent
         }
-        .buttonStyle(.plain)
+    }
+
+    private var rowContent: some View {
+        HStack(spacing: 16) {
+            Image(systemName: icon)
+                .font(.system(size: 20))
+                .foregroundStyle(iconTint)
+                .frame(width: 24, height: 24)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(value)
+                    .font(monospaced ? .system(.body, design: .monospaced).weight(.medium) : .body.weight(.medium))
+                    .foregroundStyle(valueColor)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let trailingSystemName {
+                Image(systemName: trailingSystemName)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.accentColor)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 16)
+        .contentShape(Rectangle())
     }
 }
 

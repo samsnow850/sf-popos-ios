@@ -24,7 +24,7 @@ enum AuthMode: String, CaseIterable, Hashable {
 // MARK: - Palette
 
 enum WelcomeAuthPalette {
-    static let accent = Color(red: 106 / 255, green: 142 / 255, blue: 221 / 255)
+    static let accent = Color.primary
     static let error = Color(red: 229 / 255, green: 115 / 255, blue: 115 / 255)
     static let subtleError = Color(red: 185 / 255, green: 113 / 255, blue: 113 / 255)
 
@@ -77,11 +77,11 @@ struct WelcomeAuthContinueButton: View {
             Group {
                 if isLoading {
                     ProgressView()
-                        .tint(.white)
+                        .tint(Color(.systemBackground))
                 } else {
                     Text(title)
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(.systemBackground))
                 }
             }
             .frame(maxWidth: .infinity)

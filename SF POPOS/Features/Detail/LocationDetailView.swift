@@ -99,7 +99,7 @@ private struct DetailWrappingLayout: Layout {
     }
 }
 
-/// Tracks the bottom of the in-content title in screen coordinates so the inline nav-bar
+/// Tracks the bottom of the in-content title in the scroll viewport so the inline nav-bar
 /// title can fade in exactly when it scrolls past — matches the standard iOS Settings /
 /// Photos detail-screen behavior.
 private struct LocationDetailTitleOffsetKey: PreferenceKey {
@@ -143,9 +143,11 @@ struct LocationDetailView: View {
     @State private var isHoursExpanded = false
     @State private var showReviewDetails = false
     @State private var showsNavBarTitle = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @ObservedObject private var authManager = AuthManager.shared
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @ObservedObject private var placeRatingsManager = PlaceRatingsManager.shared
     @State private var showReportSheet = false
@@ -341,7 +343,7 @@ struct LocationDetailView: View {
                     GeometryReader { titleGeo in
                         Color.clear.preference(
                             key: LocationDetailTitleOffsetKey.self,
-                            value: titleGeo.frame(in: .global).maxY
+                            value: titleGeo.frame(in: .named("locationDetailViewport")).maxY
                         )
                     }
                 )
@@ -570,6 +572,23 @@ struct LocationDetailView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         identitySection
 
+                        if LocationOverrides.override(for: location.name)?.photosUnderReview == true {
+                            Label {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("photos.review.title".localized).font(.subheadline.weight(.semibold))
+                                    Text("photos.review.notice".localized).font(.subheadline)
+                                }
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle")
+                                    .foregroundStyle(Color.primary)
+                            }
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                            .padding(.horizontal, 20)
+                            .accessibilityElement(children: .combine)
+                        }
+
                         Divider()
                             .padding(.horizontal, 20)
                         
@@ -709,7 +728,7 @@ struct LocationDetailView: View {
                                                     .padding(.horizontal, 16)
                                                     .padding(.vertical, 10)
                                                     .background(
-                                                        isCurrentDay ? Color.blue.opacity(0.1) : Color.clear
+                                                        isCurrentDay ? Color.primary.opacity(0.1) : Color.clear
                                                     )
                                                     .cornerRadius(10)
                                                 }
@@ -773,8 +792,8 @@ struct LocationDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(Color.blue)
-                        .foregroundColor(.white)
+                        .background(Color.primary)
+                        .foregroundColor(Color(.systemBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .padding(.horizontal, 20)
@@ -788,6 +807,8 @@ struct LocationDetailView: View {
             .ignoresSafeArea(edges: .bottom)
             
         }
+        .coordinateSpace(name: "locationDetailViewport")
+        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -795,12 +816,19 @@ struct LocationDetailView: View {
                         .font(.headline)
                         .lineLimit(1)
                         .opacity(showsNavBarTitle ? 1 : 0)
-                        .animation(.easeInOut(duration: 0.18), value: showsNavBarTitle)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showsNavBarTitle)
                         .accessibilityHidden(!showsNavBarTitle)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    if imageRequests.isEmpty {
+                    if imageRequests.isEmpty || authManager.isAdmin {
                         Menu {
+                            if authManager.isAdmin {
+                                NavigationLink {
+                                    AdminPlaceEditorView(locationName: location.name)
+                                } label: {
+                                    Label("photos.review.manage".localized, systemImage: "pencil")
+                                }
+                            }
                             Button {
                                 showContributeSheet = true
                             } label: {
@@ -837,15 +865,9 @@ struct LocationDetailView: View {
                 }
             }
             .onPreferenceChange(LocationDetailTitleOffsetKey.self) { titleMaxY in
-                // Inline nav bar bottom is roughly status bar + 44pt. Once the title's bottom
-                // crosses above it, swap in the centered nav-bar title; below it, hide it.
-                let threshold: CGFloat = 100
-                let shouldShow = titleMaxY < threshold
-                if shouldShow != showsNavBarTitle {
-                    withAnimation(.easeInOut(duration: 0.18)) {
-                        showsNavBarTitle = shouldShow
-                    }
-                }
+                // The viewport starts below the navigation bar, including in modal presentations.
+                // Reveal the compact name once the full title has scrolled behind the header.
+                showsNavBarTitle = titleMaxY <= 0
             }
         .fullScreenCover(isPresented: $showPhotoViewer) {
             ContributionPhotoLightboxView(

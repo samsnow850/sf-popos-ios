@@ -280,7 +280,7 @@ struct FeedbackRowView: View {
                 } label: {
                     Text(email)
                         .font(.subheadline)
-                        .foregroundColor(.blue)
+                        .foregroundColor(.primary)
                         .multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)

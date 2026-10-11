@@ -29,7 +29,7 @@ struct LocationContributeSheet: View {
     @State private var showHoursEditor = false
     @FocusState private var aboutFocused: Bool
 
-    private let accent = Color(red: 0.18, green: 0.48, blue: 0.31)
+    private let accent = Color.primary
     private let maxPhotos = PlaceContributionSubmission.Limits.maxPhotos
 
     private var isSignedIn: Bool {

@@ -644,7 +644,6 @@
 "nav.help_support" = "Hilfe & Support";
 "nav.roadmap" = "Roadmap";
 "nav.search" = "Suche";
-"nav.share_feedback" = "Feedback teilen";
 "notification.all_enabled" = "✓ Alle Berechtigungen aktiviert! Willkommen bei SF POPOS!";
 "notification.enabled" = "Aktiviert";
 "notification.location.description" = "Finde POPOS in deiner Nähe und erhalte Wegbeschreibungen";
@@ -997,16 +996,6 @@
 "settings.about_app" = "Über die App";
 "settings.about_me" = "Über mich";
 "settings.about_popos" = "Über POPOS";
-"settings.accent_color" = "Akzentfarbe";
-"settings.accent_color.blue" = "Blau";
-"settings.accent_color.black" = "Schwarz";
-"settings.accent_color.green" = "Grün";
-"settings.accent_color.indigo" = "Indigo";
-"settings.accent_color.orange" = "Orange";
-"settings.accent_color.pink" = "Rosa";
-"settings.accent_color.purple" = "Lila";
-"settings.accent_color.red" = "Rot";
-"settings.accent_color.teal" = "Blaugrün";
 "settings.account" = "Konto";
 "settings.admin.debug" = "Debug";
 "settings.admin.debug.admin" = "Admin-Zugriff";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "Gerät";
 "settings.admin.debug.email" = "E-Mail";
 "settings.admin.debug.favorites" = "Favoriten";
-"settings.admin.debug.feedback_form" = "Feedback-Formular";
 "settings.admin.debug.fitted_sheet" = "Passgenaues Bewertungs-Sheet (iOS 18+)";
 "settings.admin.debug.go_favorites" = "Zum Favoriten-Tab wechseln";
 "settings.admin.debug.go_home" = "Zum Home-Tab wechseln";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "Support kontaktieren";
 "support.contact.message" = "Wähle eine App, um deine Support-E-Mail zu senden.";
 "support.email.describe" = "Beschreibe unten deine Frage oder dein Feedback.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

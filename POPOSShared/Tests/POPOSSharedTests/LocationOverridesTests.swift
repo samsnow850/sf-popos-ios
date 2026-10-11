@@ -52,4 +52,17 @@ final class LocationOverridesTests: XCTestCase {
         XCTAssertNil(fields["nameOverride"])
         XCTAssertNil(fields["hoursOverride"])
     }
+    func testPhotoReviewNoticePersistsWithoutHidingPhotos() {
+        let flagged = LocationOverrideData(photosUnderReview: true)
+        XCTAssertFalse(flagged.isEmpty)
+        let restored = LocationOverrideData.fromFirestore(flagged.firestoreFields())
+        XCTAssertTrue(restored.photosUnderReview)
+        XCTAssertFalse(restored.suppressImages)
+        XCTAssertFalse(LocationOverrideData.fromFirestore([:]).photosUnderReview)
+        var cleared = restored
+        cleared.photosUnderReview = false
+        XCTAssertTrue(cleared.isEmpty)
+        XCTAssertNil(cleared.firestoreFields()["photosUnderReview"])
+    }
+
 }

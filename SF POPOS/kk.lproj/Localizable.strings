@@ -644,7 +644,6 @@
 "nav.help_support" = "Help & Support";
 "nav.roadmap" = "Roadmap";
 "nav.search" = "Search";
-"nav.share_feedback" = "Share Feedback";
 "notification.all_enabled" = "✓ All permissions enabled! Welcome to SF POPOS!";
 "notification.enabled" = "Enabled";
 "notification.location.description" = "Find POPOS near you and get directions";
@@ -997,16 +996,6 @@
 "settings.about_app" = "Қолданба туралы";
 "settings.about_me" = "Мен туралы";
 "settings.about_popos" = "POPOS туралы";
-"settings.accent_color" = "Accent Color";
-"settings.accent_color.blue" = "Blue";
-"settings.accent_color.black" = "Қара";
-"settings.accent_color.green" = "Green";
-"settings.accent_color.indigo" = "Indigo";
-"settings.accent_color.orange" = "Orange";
-"settings.accent_color.pink" = "Pink";
-"settings.accent_color.purple" = "Purple";
-"settings.accent_color.red" = "Red";
-"settings.accent_color.teal" = "Teal";
 "settings.account" = "Тіркелгі";
 "settings.admin.debug" = "Баптау (Debug)";
 "settings.admin.debug.admin" = "Администратор рұқсаты";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "Құрылғы";
 "settings.admin.debug.email" = "Электрондық пошта";
 "settings.admin.debug.favorites" = "Тандаулылар";
-"settings.admin.debug.feedback_form" = "Кері байланыс формасы";
 "settings.admin.debug.fitted_sheet" = "Бағалау парағы (iOS 18+)";
 "settings.admin.debug.go_favorites" = "Тандаулылар қойындысына өту";
 "settings.admin.debug.go_home" = "Басты бет қойындысына өту";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "Қолдау қызметімен байланысу";
 "support.contact.message" = "Қолдау қызметіне хат жіберу үшін қолданбаны таңдаңыз.";
 "support.email.describe" = "Сұрағыңызды немесе пікіріңізді төменде сипаттаңыз.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

@@ -91,6 +91,7 @@ struct AboutPOPOSView: View {
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
         }
+        .hideTabBarWhenVisible()
         .navigationTitle("about_popos.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .inAppSafariSheet(url: $selectedURL)

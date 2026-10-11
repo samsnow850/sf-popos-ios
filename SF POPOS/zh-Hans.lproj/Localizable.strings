@@ -644,7 +644,6 @@
 "nav.help_support" = "帮助和支持";
 "nav.roadmap" = "路线图";
 "nav.search" = "搜索";
-"nav.share_feedback" = "分享反馈";
 "notification.all_enabled" = "✓ 所有权限已启用！欢迎使用SF POPOS！";
 "notification.enabled" = "已启用";
 "notification.location.description" = "查找附近的POPOS并获取路线";
@@ -997,16 +996,6 @@
 "settings.about_app" = "关于应用";
 "settings.about_me" = "关于我";
 "settings.about_popos" = "关于POPOS";
-"settings.accent_color" = "强调色";
-"settings.accent_color.blue" = "蓝色";
-"settings.accent_color.black" = "黑色";
-"settings.accent_color.green" = "绿色";
-"settings.accent_color.indigo" = "靛蓝色";
-"settings.accent_color.orange" = "橙色";
-"settings.accent_color.pink" = "粉色";
-"settings.accent_color.purple" = "紫色";
-"settings.accent_color.red" = "红色";
-"settings.accent_color.teal" = "青绿色";
 "settings.account" = "账户";
 "settings.admin.debug" = "调试";
 "settings.admin.debug.admin" = "管理员权限";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "设备";
 "settings.admin.debug.email" = "电子邮箱";
 "settings.admin.debug.favorites" = "收藏夹";
-"settings.admin.debug.feedback_form" = "意见反馈表";
 "settings.admin.debug.fitted_sheet" = "自适应评分弹窗 (iOS 18+)";
 "settings.admin.debug.go_favorites" = "切换至“收藏”标签";
 "settings.admin.debug.go_home" = "切换至“首页”标签";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "联系支持";
 "support.contact.message" = "选择一个应用来发送支持邮件。";
 "support.email.describe" = "请在下方描述你的问题或反馈。";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

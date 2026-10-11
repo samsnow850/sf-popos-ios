@@ -106,6 +106,7 @@ struct ReviewDetailsSheet: View {
                 .padding()
                 .frame(maxWidth: .infinity)
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
             .navigationTitle("detail.rating_reviews".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

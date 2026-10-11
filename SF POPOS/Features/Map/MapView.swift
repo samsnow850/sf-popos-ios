@@ -89,6 +89,10 @@ struct MapView: View {
     @State private var isMapCarouselVisible = true
     @State private var suppressInitialCameraFocus = false
     @StateObject private var locationManager = LocationManager()
+    @State private var showRecenterButton = false
+    @State private var overviewVisibleRegion: MKCoordinateRegion?
+    @State private var awaitingOverview = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showFilterSheet = false
     @State private var neighborhoodFilter: AreaFilter = .all
     @State private var selectedAmenityFilters: Set<AmenityListFilterOption> = []
@@ -105,36 +109,51 @@ struct MapView: View {
     }
     
     init() {
-        // Calculate initial camera position
-        let validLocations = LocationDataManager.shared.allLocations.compactMap { location -> CLLocationCoordinate2D? in
-            guard let lat = location.latitude, let lon = location.longitude else { return nil }
-            return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        _cameraPosition = State(initialValue: .region(Self.cityOverviewRegion(for: LocationOverrides.publicCatalog())))
+    }
+
+    private static func cityOverviewRegion(for locations: [POPOSLocation]) -> MKCoordinateRegion {
+        let coordinates = locations.compactMap { location -> CLLocationCoordinate2D? in
+            guard let latitude = location.latitude, let longitude = location.longitude else { return nil }
+            return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         }
-        
-        if !validLocations.isEmpty {
-            let minLat = validLocations.map { $0.latitude }.min() ?? 37.7749
-            let maxLat = validLocations.map { $0.latitude }.max() ?? 37.7749
-            let minLon = validLocations.map { $0.longitude }.min() ?? -122.4194
-            let maxLon = validLocations.map { $0.longitude }.max() ?? -122.4194
-            
-            let centerLat = (minLat + maxLat) / 2
-            let centerLon = (minLon + maxLon) / 2
-            let latDelta = max((maxLat - minLat) * 1.3, 0.05)
-            let lonDelta = max((maxLon - minLon) * 1.3, 0.05)
-            
-            let region = MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: centerLat, longitude: centerLon),
-                span: MKCoordinateSpan(latitudeDelta: latDelta, longitudeDelta: lonDelta)
-            )
-            _cameraPosition = State(initialValue: .region(region))
-        } else {
-            _cameraPosition = State(initialValue: .region(MKCoordinateRegion(
+        guard let minLat = coordinates.map(\.latitude).min(),
+              let maxLat = coordinates.map(\.latitude).max(),
+              let minLon = coordinates.map(\.longitude).min(),
+              let maxLon = coordinates.map(\.longitude).max() else {
+            return MKCoordinateRegion(
                 center: CLLocationCoordinate2D(latitude: 37.7749, longitude: -122.4194),
                 span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
-            )))
+            )
+        }
+        return MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+            span: MKCoordinateSpan(latitudeDelta: max((maxLat - minLat) * 1.3, 0.05), longitudeDelta: max((maxLon - minLon) * 1.3, 0.05))
+        )
+    }
+
+    private func updateRecenterVisibility(for region: MKCoordinateRegion) {
+        if awaitingOverview {
+            overviewVisibleRegion = region
+            awaitingOverview = false
+            showRecenterButton = false
+            return
+        }
+        let overview = overviewVisibleRegion ?? Self.cityOverviewRegion(for: locations)
+        showRecenterButton = abs(region.center.latitude - overview.center.latitude) > overview.span.latitudeDelta * 0.2
+            || abs(region.center.longitude - overview.center.longitude) > overview.span.longitudeDelta * 0.2
+            || region.span.latitudeDelta < overview.span.latitudeDelta * 0.75
+            || region.span.latitudeDelta > overview.span.latitudeDelta * 1.8
+    }
+
+    private func recenterOnCity() {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
+            awaitingOverview = true
+            cameraPosition = .region(Self.cityOverviewRegion(for: locations))
+            showRecenterButton = false
         }
     }
-    
+
     var filteredLocations: [POPOSLocation] {
         var filtered = locations
         
@@ -231,6 +250,9 @@ struct MapView: View {
                         }
                     }
                 }
+                .onMapCameraChange(frequency: .onEnd) { context in
+                    updateRecenterVisibility(for: context.region)
+                }
                 .mapStyle(.standard)
                 .mapControls {
                     MapCompass()
@@ -240,17 +262,32 @@ struct MapView: View {
 
                 VStack {
                     HStack {
-                        Button(action: {
-                            showFilterSheet = true
-                        }) {
-                            Image(systemName: "slider.horizontal.3")
-                                .foregroundColor(hasActiveFilters ? .blue : .primary)
-                                .font(.system(size: 18, weight: .medium))
-                                .frame(width: 44, height: 44)
-                                .background(.ultraThinMaterial)
-                                .clipShape(Circle())
-                                .shadow(color: Color.black.opacity(0.2), radius: 8, x: 0, y: 2)
+                        VStack(spacing: 10) {
+                            Button(action: {
+                                showFilterSheet = true
+                            }) {
+                                Image(systemName: "slider.horizontal.3")
+                                    .foregroundColor(.primary)
+                                    .font(.system(size: 18, weight: .medium))
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .modifier(MapFilterGlassModifier())
+                            .accessibilityLabel(Text("filter.title".localized))
+
+                            if showRecenterButton {
+                                Button(action: recenterOnCity) {
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.system(size: 18, weight: .medium))
+                                        .foregroundStyle(Color.primary)
+                                        .frame(width: 44, height: 44)
+                                }
+                                .buttonStyle(.plain)
+                                .modifier(MapFilterGlassModifier())
+                                .accessibilityLabel("map.recenter_city".localized)
+                            }
                         }
+                        .modifier(MapControlsGlassContainer())
                         .padding(.leading, 16)
                         .padding(.top, 8)
 
@@ -288,8 +325,9 @@ struct MapView: View {
                                 } label: {
                                     Image(systemName: "xmark")
                                         .font(.body.weight(.semibold))
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.primary)
                                 }
+                                .tint(.primary)
                             }
                         }
                 }
@@ -513,8 +551,8 @@ struct LocationMapCard: View {
                 Text("button.view_details".localized)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.blue)
-                    .foregroundColor(.white)
+                    .background(Color.primary)
+                    .foregroundColor(Color(.systemBackground))
                     .cornerRadius(10)
             }
         }
@@ -522,5 +560,29 @@ struct LocationMapCard: View {
         .background(Color(.systemBackground))
         .cornerRadius(12)
         .shadow(color: Color.black.opacity(0.2), radius: 10, x: 0, y: 5)
+    }
+}
+
+private struct MapFilterGlassModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            content
+                .background(.ultraThinMaterial, in: Circle())
+                .shadow(color: .black.opacity(0.2), radius: 8, x: 0, y: 2)
+        }
+    }
+}
+
+private struct MapControlsGlassContainer: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: 10) { content }
+        } else {
+            content
+        }
     }
 }

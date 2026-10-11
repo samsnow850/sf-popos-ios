@@ -17,7 +17,7 @@ struct LocationReportSheet: View {
     @State private var submitError: String?
     @FocusState private var notesAreFocused: Bool
 
-    private let reportGreen = Color(red: 0.18, green: 0.48, blue: 0.31)
+    private let reportGreen = Color.primary
 
     var body: some View {
         NavigationStack {
@@ -154,7 +154,7 @@ struct LocationReportSheet: View {
 
                 if isSubmitting {
                     ProgressView()
-                        .tint(.white)
+                        .tint(Color(.systemBackground))
                 }
             }
             .frame(maxWidth: .infinity)

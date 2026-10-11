@@ -303,10 +303,10 @@ struct ContentView: View {
             }) {
                 Text("button.clear_all_filters".localized)
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(Color(.systemBackground))
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.blue)
+                    .background(Color.primary)
                     .cornerRadius(12)
             }
             .accessibilityIdentifier("home-reset-results")
@@ -516,7 +516,7 @@ struct DiscoveryQuickFilterBar: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 38)
                 .background(
@@ -604,7 +604,7 @@ struct AnimatedRoundedBox<Content: View>: View {
                 RoundedRectangle(cornerRadius: 20)
                     .stroke(
                         LinearGradient(
-                            colors: [.blue.opacity(0.3), .purple.opacity(0.2)],
+                            colors: [.primary.opacity(0.3), .primary.opacity(0.2)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -634,7 +634,7 @@ struct FeatureSpeechBubble: View {
                 .font(.title3)
                 .foregroundStyle(
                     LinearGradient(
-                        colors: [.blue, .purple],
+                        colors: [.primary, .secondary],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
@@ -672,7 +672,7 @@ struct FeatureRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 18))
-                .foregroundColor(.blue)
+                .foregroundColor(.primary)
                 .frame(width: 24)
             
             Text(text)
@@ -692,7 +692,7 @@ struct QuickFactRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundColor(.blue)
+                .foregroundColor(.primary)
                 .frame(width: 32)
             
             VStack(alignment: .leading, spacing: 2) {
@@ -707,20 +707,6 @@ struct QuickFactRow: View {
             Spacer()
         }
         .padding(.vertical, 8)
-    }
-}
-
-struct ShareFeedbackView: View {
-    var body: some View {
-        List {
-            Section {
-                Text("Share Your Feedback")
-                    .font(.headline)
-                    .padding(.vertical, 8)
-            }
-        }
-        .navigationTitle("nav.share_feedback".localized)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

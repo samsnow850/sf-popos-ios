@@ -38,7 +38,7 @@ struct RecommendedPermissionsModal: View {
                 Section {
                     PermissionRow(
                         icon: "location.fill",
-                        iconColor: .blue,
+                        iconColor: .primary,
                         title: "notification.location.title".localized,
                         description: "notification.location.description".localized,
                         isEnabled: locationPermissionGranted,

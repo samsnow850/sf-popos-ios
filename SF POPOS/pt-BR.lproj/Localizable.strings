@@ -644,7 +644,6 @@
 "nav.help_support" = "Ajuda e Suporte";
 "nav.roadmap" = "Roteiro";
 "nav.search" = "Buscar";
-"nav.share_feedback" = "Compartilhar Feedback";
 "notification.all_enabled" = "✓ Todas as permissões ativadas! Bem-vindo ao SF POPOS!";
 "notification.enabled" = "Ativado";
 "notification.location.description" = "Encontre POPOS perto de você e obtenha direções";
@@ -997,16 +996,6 @@
 "settings.about_app" = "Sobre o Aplicativo";
 "settings.about_me" = "Sobre Mim";
 "settings.about_popos" = "Sobre os POPOS";
-"settings.accent_color" = "Cor de Destaque";
-"settings.accent_color.blue" = "Azul";
-"settings.accent_color.black" = "Preto";
-"settings.accent_color.green" = "Verde";
-"settings.accent_color.indigo" = "Índigo";
-"settings.accent_color.orange" = "Laranja";
-"settings.accent_color.pink" = "Rosa";
-"settings.accent_color.purple" = "Roxo";
-"settings.accent_color.red" = "Vermelho";
-"settings.accent_color.teal" = "Azul-petróleo";
 "settings.account" = "Conta";
 "settings.admin.debug" = "Depuração";
 "settings.admin.debug.admin" = "Acesso de administrador";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "Dispositivo";
 "settings.admin.debug.email" = "E-mail";
 "settings.admin.debug.favorites" = "Favoritos";
-"settings.admin.debug.feedback_form" = "Formulário de feedback";
 "settings.admin.debug.fitted_sheet" = "Folha de avaliação ajustada (iOS 18+)";
 "settings.admin.debug.go_favorites" = "Ir para a aba Favoritos";
 "settings.admin.debug.go_home" = "Ir para a aba Início";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "Falar com o suporte";
 "support.contact.message" = "Escolha um app para enviar seu e-mail de suporte.";
 "support.email.describe" = "Descreva sua dúvida ou feedback aqui abaixo.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

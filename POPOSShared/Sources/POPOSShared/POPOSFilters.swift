@@ -24,33 +24,6 @@ public enum MapPreference: String, CaseIterable {
     case googleMaps = "Google Maps"
 }
 
-// Accent Color Options (for app-wide tint)
-public enum AccentColorOption: String, CaseIterable {
-    case blue = "Blue"
-    case black = "Black"
-    case green = "Green"
-    case red = "Red"
-    case purple = "Purple"
-    case orange = "Orange"
-    case teal = "Teal"
-    case pink = "Pink"
-    case indigo = "Indigo"
-
-    public var color: Color {
-        switch self {
-        case .blue: return .blue
-        case .black: return .black
-        case .green: return .green
-        case .red: return .red
-        case .purple: return .purple
-        case .orange: return .orange
-        case .teal: return .teal
-        case .pink: return .pink
-        case .indigo: return .indigo
-        }
-    }
-}
-
 // Area Filter Options
 public enum AreaFilter: String, CaseIterable {
     case all = "All Areas"

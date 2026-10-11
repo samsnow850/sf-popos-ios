@@ -310,7 +310,6 @@
 "settings.admin.debug.device" = "Appareil";
 "settings.admin.debug.email" = "E-mail";
 "settings.admin.debug.favorites" = "Favoris";
-"settings.admin.debug.feedback_form" = "Formulaire de commentaires";
 "settings.admin.debug.fitted_sheet" = "Feuille de notation ajustée (iOS 18+)";
 "settings.admin.debug.go_favorites" = "Aller à l'onglet Favoris";
 "settings.admin.debug.go_home" = "Aller à l'onglet Accueil";
@@ -518,16 +517,6 @@
 "settings.language.hebrew" = "Hébreu";
 "settings.language.german" = "Allemand";
 "settings.default_map" = "Carte par défaut";
-"settings.accent_color" = "Couleur d'accent";
-"settings.accent_color.blue" = "Bleu";
-"settings.accent_color.black" = "Noir";
-"settings.accent_color.green" = "Vert";
-"settings.accent_color.red" = "Rouge";
-"settings.accent_color.purple" = "Violet";
-"settings.accent_color.orange" = "Orange";
-"settings.accent_color.teal" = "Sarcelle";
-"settings.accent_color.pink" = "Rose";
-"settings.accent_color.indigo" = "Indigo";
 "settings.map.apple" = "Cartes Apple";
 "settings.map.google" = "Google Maps";
 "settings.map.ask" = "Demander à chaque fois";
@@ -653,7 +642,6 @@
 "faq.search.prompt" = "Rechercher dans la FAQ";
 "nav.changelog" = "Changelog";
 "nav.about_me" = "About Me";
-"nav.share_feedback" = "Share Feedback";
 "nav.roadmap" = "Roadmap";
 "nav.help_support" = "Help & Support";
 
@@ -1552,3 +1540,8 @@
 "support.contact.title" = "Contacter le support";
 "support.contact.message" = "Choisissez une app pour envoyer votre e-mail d'assistance.";
 "support.email.describe" = "Décrivez votre question ou votre commentaire ci-dessous.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

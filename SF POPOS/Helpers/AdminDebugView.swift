@@ -39,7 +39,6 @@ struct AdminDebugView: View {
     @State private var showReviewSheet = false
     @State private var showWhatsNew = false
     @State private var showAccount = false
-    @State private var showFeedbackForm = false
     @State private var showLocationReport = false
     @State private var showAppUpdatePreview = false
     @State private var appUpdatePreviewInfo: VersionCheckManager.ReturnResult?
@@ -70,6 +69,7 @@ struct AdminDebugView: View {
                 testResultsSection
             }
         }
+        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("settings.admin.debug".localized)
         .hideTabBarWhenVisible()
         .onAppear {
@@ -93,37 +93,49 @@ struct AdminDebugView: View {
         }
         .inAppSafariSheet(url: $safariURL)
         .sheet(isPresented: $showReviewSheet) {
-            ReviewDetailsSheet(rating: 4.4, reviewCount: 46)
+            Group {
+                ReviewDetailsSheet(rating: 4.4, reviewCount: 46)
+            }
+            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showWhatsNew) {
-            WhatsNewSheet()
+            Group {
+                WhatsNewSheet()
+            }
+            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showAccount) {
-            AccountView()
-        }
-        .sheet(isPresented: $showFeedbackForm) {
-            FeedbackFormView()
+            Group {
+                AccountView()
+            }
+            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showLocationReport) {
-            if let sampleLocation {
-                LocationReportSheet(
-                    location: sampleLocation,
-                    onDismiss: { showLocationReport = false },
-                    onSubmitted: {
-                        showLocationReport = false
-                        statusMessage = "settings.admin.debug.report_submitted".localized
-                    }
-                )
+            Group {
+                if let sampleLocation {
+                    LocationReportSheet(
+                        location: sampleLocation,
+                        onDismiss: { showLocationReport = false },
+                        onSubmitted: {
+                            showLocationReport = false
+                            statusMessage = "settings.admin.debug.report_submitted".localized
+                        }
+                    )
+                }
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showAppUpdatePreview) {
-            if let appUpdatePreviewInfo {
-                AppUpdateView(
-                    appInfo: appUpdatePreviewInfo,
-                    forcedUpdate: .constant(false),
-                    safariURL: $safariURL
-                )
+            Group {
+                if let appUpdatePreviewInfo {
+                    AppUpdateView(
+                        appInfo: appUpdatePreviewInfo,
+                        forcedUpdate: .constant(false),
+                        safariURL: $safariURL
+                    )
+                }
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .onDisappear {
             stopProgressAlertPreview()
@@ -409,12 +421,6 @@ struct AdminDebugView: View {
                 }
             } label: {
                 Label("settings.admin.debug.check_app_store".localized, systemImage: "arrow.down.app")
-            }
-
-            Button {
-                showFeedbackForm = true
-            } label: {
-                Label("settings.admin.debug.feedback_form".localized, systemImage: "text.bubble")
             }
 
             Button {

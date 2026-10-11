@@ -87,10 +87,10 @@ struct FilterBottomSheet: View {
                         }) {
                             HStack {
                                 Image(systemName: option.systemImageName)
-                                    .foregroundStyle(isSelected ? Color.blue : Color.primary)
+                                    .foregroundStyle(Color.primary)
                                     .frame(width: 24)
                                 Text(option.localizedTitle)
-                                    .foregroundStyle(isSelected ? Color.blue : Color.primary)
+                                    .foregroundStyle(Color.primary)
                                 Spacer()
                                 if isSelected {
                                     Image(systemName: "checkmark")
@@ -147,7 +147,7 @@ struct FilterBottomSheet: View {
                     Toggle(isOn: $showOpenNowOnly) {
                         HStack {
                             Image(systemName: "clock.fill")
-                                .foregroundColor(.blue)
+                                .foregroundColor(.primary)
                             Text("filter.show_open_now".localized)
                         }
                     }
@@ -155,12 +155,13 @@ struct FilterBottomSheet: View {
                     Toggle(isOn: $show24HoursOnly) {
                         HStack {
                             Image(systemName: "clock.badge.fill")
-                                .foregroundColor(.blue)
+                                .foregroundColor(.primary)
                             Text("Open 24/7")
                         }
                     }
                 }
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
             .listSectionSpacing(.compact)
             .contentMargins(.vertical, 4, for: .scrollContent)
             .navigationTitle("filter.title".localized)
@@ -228,10 +229,10 @@ struct MapFilterBottomSheet: View {
                         }) {
                             HStack {
                                 Image(systemName: option.systemImageName)
-                                    .foregroundStyle(isSelected ? Color.blue : Color.primary)
+                                    .foregroundStyle(Color.primary)
                                     .frame(width: 24)
                                 Text(option.localizedTitle)
-                                    .foregroundStyle(isSelected ? Color.blue : Color.primary)
+                                    .foregroundStyle(Color.primary)
                                 Spacer()
                                 if isSelected {
                                     Image(systemName: "checkmark")
@@ -266,12 +267,13 @@ struct MapFilterBottomSheet: View {
                     Toggle(isOn: $isOpenNowFilter) {
                         HStack {
                             Image(systemName: "clock.fill")
-                                .foregroundColor(.blue)
+                                .foregroundColor(.primary)
                             Text("filter.open_now_label".localized)
                         }
                     }
                 }
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
             .listSectionSpacing(.compact)
             .contentMargins(.vertical, 4, for: .scrollContent)
             .navigationTitle("filter.title".localized)

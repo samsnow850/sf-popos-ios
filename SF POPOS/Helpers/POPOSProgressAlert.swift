@@ -9,7 +9,7 @@ import SwiftUI
 import UIKit
 
 struct POPOSProgressAlertConfiguration {
-    var tint: Color = .blue
+    var tint: Color = .primary
     var title: String
     var message: String
     var fallbackOffset: CGFloat = 58

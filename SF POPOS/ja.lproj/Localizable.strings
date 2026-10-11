@@ -644,7 +644,6 @@
 "nav.help_support" = "ヘルプとサポート";
 "nav.roadmap" = "ロードマップ";
 "nav.search" = "検索";
-"nav.share_feedback" = "フィードバックを共有";
 "notification.all_enabled" = "✓ すべての権限が有効になりました！SF POPOSへようこそ！";
 "notification.enabled" = "有効";
 "notification.location.description" = "近くのPOPOSを見つけてルートを取得";
@@ -997,16 +996,6 @@
 "settings.about_app" = "アプリについて";
 "settings.about_me" = "私について";
 "settings.about_popos" = "POPOSについて";
-"settings.accent_color" = "アクセントカラー";
-"settings.accent_color.blue" = "青";
-"settings.accent_color.black" = "黒";
-"settings.accent_color.green" = "緑";
-"settings.accent_color.indigo" = "インディゴ";
-"settings.accent_color.orange" = "オレンジ";
-"settings.accent_color.pink" = "ピンク";
-"settings.accent_color.purple" = "紫";
-"settings.accent_color.red" = "赤";
-"settings.accent_color.teal" = "ティール";
 "settings.account" = "アカウント";
 "settings.admin.debug" = "デバッグ";
 "settings.admin.debug.admin" = "管理者アクセス";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "デバイス";
 "settings.admin.debug.email" = "メールアドレス";
 "settings.admin.debug.favorites" = "お気に入り";
-"settings.admin.debug.feedback_form" = "フィードバックフォーム";
 "settings.admin.debug.fitted_sheet" = "調整済み評価シート (iOS 18+)";
 "settings.admin.debug.go_favorites" = "お気に入りタブに切り替え";
 "settings.admin.debug.go_home" = "ホームタブに切り替え";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "サポートに問い合わせる";
 "support.contact.message" = "サポートへのメールを送信するアプリを選択してください。";
 "support.email.describe" = "ご質問やご意見を以下にご記入ください。";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

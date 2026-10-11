@@ -27,7 +27,7 @@ struct WeeklyHoursToggleEditor: View {
     @State private var closeDates: [Date] = Array(repeating: POPOSWeeklyHoursSchedule.date(fromMinutes: 17 * 60), count: 7)
     @State private var isSyncingFromSchedule = false
 
-    private let accent = Color(red: 0.18, green: 0.48, blue: 0.31)
+    private let accent = Color.primary
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

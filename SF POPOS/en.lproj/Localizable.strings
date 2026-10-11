@@ -648,7 +648,6 @@
 "nav.help_support" = "Help & Support";
 "nav.roadmap" = "Roadmap";
 "nav.search" = "Search";
-"nav.share_feedback" = "Share Feedback";
 "notification.all_enabled" = "✓ All permissions enabled! Welcome to SF POPOS!";
 "notification.enabled" = "Enabled";
 "notification.location.description" = "Find POPOS near you and get directions";
@@ -1043,16 +1042,6 @@
 "settings.about_app" = "About the App";
 "settings.about_me" = "About Me";
 "settings.about_popos" = "About POPOS";
-"settings.accent_color" = "Accent Color";
-"settings.accent_color.blue" = "Blue";
-"settings.accent_color.black" = "Black";
-"settings.accent_color.green" = "Green";
-"settings.accent_color.indigo" = "Indigo";
-"settings.accent_color.orange" = "Orange";
-"settings.accent_color.pink" = "Pink";
-"settings.accent_color.purple" = "Purple";
-"settings.accent_color.red" = "Red";
-"settings.accent_color.teal" = "Teal";
 "settings.account" = "Account";
 "settings.admin.debug" = "Debug";
 "settings.admin.debug.admin" = "Admin access";
@@ -1065,7 +1054,6 @@
 "settings.admin.debug.device" = "Device";
 "settings.admin.debug.email" = "Email";
 "settings.admin.debug.favorites" = "Favorites";
-"settings.admin.debug.feedback_form" = "Feedback form";
 "settings.admin.debug.fitted_sheet" = "Fitted rating sheet (iOS 18+)";
 "settings.admin.debug.go_favorites" = "Switch to Favorites tab";
 "settings.admin.debug.go_home" = "Switch to Home tab";
@@ -1503,3 +1491,40 @@
 "status.opens_day" = "Opens %@ at %@";
 
 "button.reset_search_filters" = "Reset search and filters";
+
+// Offline guide screen
+"settings.offline_guide.ready" = "Ready to explore offline";
+"settings.offline_guide.explore" = "Explore offline";
+"settings.offline_guide.description" = "Download POPOS place details and photos to this device so you can browse them without an internet connection.";
+"settings.offline_guide.area" = "Download area";
+"settings.offline_guide.download" = "Download for Offline Use";
+"settings.offline_guide.update" = "Update Download";
+
+"settings.offline_guide.title" = "Offline Mode";
+"settings.offline_guide.options_detail" = "Choose Full city to save every POPOS, or select specific areas for a smaller download. Wi-Fi only prevents downloads over cellular data. Saved photos use device storage and can be removed below.";
+
+/* Device storage in the offline guide */
+"settings.offline_storage.title" = "Device storage";
+"settings.offline_storage.capacity" = "%@ available of %@";
+"settings.offline_storage.photos" = "Offline photos";
+"settings.offline_storage.other" = "Other used space";
+"settings.offline_storage.available" = "Available";
+"settings.offline_storage.unavailable" = "Device storage information is unavailable.";
+
+/* Admin photo accuracy notice */
+"photos.review.title" = "Photos under review";
+"photos.review.notice" = "Photos may be incorrect. We are currently reviewing this location.";
+"photos.review.mark" = "Mark photos for review";
+"photos.review.remove" = "Remove photo review notice";
+"photos.review.none" = "No photo review notice";
+"photos.review.manage" = "Manage this place";
+
+"map.recenter_city" = "Show San Francisco locations";
+
+"account.copy_name" = "Copy name";
+"account.copy_value" = "Copy";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

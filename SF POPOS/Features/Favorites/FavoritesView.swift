@@ -119,7 +119,7 @@ struct FavoritesView: View {
                             }
                         } label: {
                             Image(systemName: "slider.horizontal.3")
-                                .foregroundColor(favoritesListFilter == .all ? .primary : .blue)
+                                .foregroundColor(.primary)
                         }
                         .accessibilityLabel(Text("favorites.filter.accessibility".localized))
                     }
@@ -165,35 +165,15 @@ struct FavoritesView: View {
     }
 
     private var favoritesEmptyNoItemsView: some View {
-        VStack(spacing: 28) {
-            // Favorites, Visited and Collections, the three things this tab holds.
-            ZStack {
-                Image(systemName: "heart")
-                    .font(.system(size: 52, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 128, height: 128)
-                    .onboardingGlassSurface(in: Circle())
-
-                Image(systemName: "checkmark")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 52, height: 52)
-                    .onboardingGlassSurface(in: Circle())
-                    .offset(x: -66, y: 46)
-
-                Image(systemName: "folder")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 52, height: 52)
-                    .onboardingGlassSurface(in: Circle())
-                    .offset(x: 68, y: -44)
-            }
-            .frame(height: 150)
-            .accessibilityHidden(true)
+        VStack(spacing: 24) {
+            Image(systemName: "heart")
+                .font(.system(size: 44, weight: .regular))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
 
             VStack(spacing: 10) {
                 Text("favorites.empty.title".localized)
-                    .font(.system(size: 28, weight: .heavy, design: .rounded))
+                    .font(.title2.weight(.semibold))
                     .multilineTextAlignment(.center)
 
                 Text("favorites.empty.message".localized)
@@ -217,7 +197,7 @@ struct FavoritesView: View {
             }
             .buttonBorderShape(.capsule)
             .controlSize(.large)
-            .onboardingPrimaryButtonStyle()
+            .buttonStyle(.bordered)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.bottom, 40)

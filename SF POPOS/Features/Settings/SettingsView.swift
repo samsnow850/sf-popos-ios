@@ -17,7 +17,6 @@ struct SettingsView: View {
     @ObservedObject private var authManager = AuthManager.shared
     @AppStorage("notificationsEnabled") private var notificationsEnabled = true
     @AppStorage("defaultMapPreference") private var mapPreferenceString: String = "Ask Every Time"
-    @AppStorage("accentColorPreference") private var accentColorPreferenceString: String = AccentColorOption.blue.rawValue
     @AppStorage("tabBarHapticsEnabled") private var tabBarHapticsEnabled: Bool = true
     @State private var selectedURL: URL?
     @State private var supportEmailTopic: SupportEmailTopic?
@@ -39,17 +38,6 @@ struct SettingsView: View {
         )
     }
     
-    private var accentColorPreference: Binding<AccentColorOption> {
-        Binding(
-            get: {
-                AccentColorOption(rawValue: accentColorPreferenceString) ?? .blue
-            },
-            set: { newValue in
-                accentColorPreferenceString = newValue.rawValue
-            }
-        )
-    }
-
     /// Name for settings header; falls back to email when Firestore name is empty.
     private var settingsSignedInDisplayName: String {
         let trimmed = authManager.userProfile?.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -97,7 +85,7 @@ struct SettingsView: View {
                                         .resizable()
                                         .scaledToFit()
                                         .frame(width: 88, height: 88)
-                                        .foregroundColor(.blue)
+                                        .foregroundStyle(Color.primary)
                                 }
                             }
                             Text(settingsSignedInDisplayName)
@@ -119,7 +107,12 @@ struct SettingsView: View {
 
                     Section {
                         NavigationLink(destination: AccountView()) {
-                            Label("settings.edit_account".localized, systemImage: "square.and.pencil")
+                            Label {
+                                Text("settings.edit_account".localized)
+                            } icon: {
+                                Image(systemName: "square.and.pencil")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                     }
                 } else {
@@ -127,7 +120,13 @@ struct SettingsView: View {
                         Button {
                             showAuthSheet = true
                         } label: {
-                            Label("settings.sign_in_up".localized, systemImage: "person.circle")
+                            Label {
+                                Text("settings.sign_in_up".localized)
+                                    .foregroundStyle(Color.primary)
+                            } icon: {
+                                Image(systemName: "person.circle")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                     } header: {
                         Text("settings.account".localized)
@@ -146,6 +145,7 @@ struct SettingsView: View {
                             Text("settings.theme".localized)
                         } icon: {
                             Image(systemName: "paintpalette")
+                                .foregroundStyle(Color.primary)
                         }
                     }
                     .pickerStyle(.menu)
@@ -159,6 +159,7 @@ struct SettingsView: View {
                             Text("settings.default_map".localized)
                         } icon: {
                             Image(systemName: "map")
+                                .foregroundStyle(Color.primary)
                         }
                     }
                     .pickerStyle(.menu)
@@ -186,6 +187,7 @@ struct SettingsView: View {
                             Text("settings.language".localized)
                         } icon: {
                             Image(systemName: "globe")
+                                .foregroundStyle(Color.primary)
                         }
                     }
                     .pickerStyle(.menu)
@@ -194,30 +196,12 @@ struct SettingsView: View {
                         refreshID = UUID()
                     }
 
-                    Picker(selection: accentColorPreference) {
-                        Text("settings.accent_color.blue".localized).tag(AccentColorOption.blue)
-                        Text("settings.accent_color.black".localized).tag(AccentColorOption.black)
-                        Text("settings.accent_color.green".localized).tag(AccentColorOption.green)
-                        Text("settings.accent_color.red".localized).tag(AccentColorOption.red)
-                        Text("settings.accent_color.purple".localized).tag(AccentColorOption.purple)
-                        Text("settings.accent_color.orange".localized).tag(AccentColorOption.orange)
-                        Text("settings.accent_color.teal".localized).tag(AccentColorOption.teal)
-                        Text("settings.accent_color.pink".localized).tag(AccentColorOption.pink)
-                        Text("settings.accent_color.indigo".localized).tag(AccentColorOption.indigo)
-                    } label: {
-                        Label {
-                            Text("settings.accent_color".localized)
-                        } icon: {
-                            Image(systemName: "paintbrush")
-                        }
-                    }
-                    .pickerStyle(.menu)
-
                     Toggle(isOn: $tabBarHapticsEnabled) {
                         Label {
                             Text("settings.tab_bar_haptics".localized)
                         } icon: {
                             Image(systemName: "hand.tap")
+                                .foregroundStyle(Color.primary)
                         }
                     }
                     .onChange(of: tabBarHapticsEnabled) { _, newValue in
@@ -262,6 +246,7 @@ struct SettingsView: View {
                             Text("settings.notifications".localized)
                         } icon: {
                             Image(systemName: "bell")
+                                .foregroundStyle(Color.primary)
                         }
                     }
                     .onChange(of: showNotificationOverlay) { oldValue, newValue in
@@ -285,19 +270,39 @@ struct SettingsView: View {
                 // About the App Section
                 Section {
                     NavigationLink(destination: AboutPOPOSView()) {
-                        Label("settings.about_popos".localized, systemImage: "leaf")
+                        Label {
+                            Text("settings.about_popos".localized)
+                        } icon: {
+                            Image(systemName: "leaf")
+                                .foregroundStyle(Color.primary)
+                        }
                     }
                     
                     NavigationLink(destination: FAQView()) {
-                        Label("settings.faq".localized, systemImage: "questionmark.bubble")
+                        Label {
+                            Text("settings.faq".localized)
+                        } icon: {
+                            Image(systemName: "questionmark.bubble")
+                                .foregroundStyle(Color.primary)
+                        }
                     }
                     
                     NavigationLink(destination: WhatsNewView()) {
-                        Label("settings.changelog".localized, systemImage: "clock.arrow.circlepath")
+                        Label {
+                            Text("settings.changelog".localized)
+                        } icon: {
+                            Image(systemName: "clock.arrow.circlepath")
+                                .foregroundStyle(Color.primary)
+                        }
                     }
                     
                     NavigationLink(destination: AboutMeView()) {
-                        Label("settings.about_me".localized, systemImage: "hand.wave")
+                        Label {
+                            Text("settings.about_me".localized)
+                        } icon: {
+                            Image(systemName: "hand.wave")
+                                .foregroundStyle(Color.primary)
+                        }
                     }
                 } header: {
                     Text("settings.about_app".localized)
@@ -338,8 +343,13 @@ struct SettingsView: View {
                         openURL(LegalWebURLs.terms, selectedURL: $selectedURL)
                     }
                     NavigationLink(destination: SoftwareLicensesView()) {
-                        Label("settings.software_licenses".localized, systemImage: "shippingbox")
-                            .foregroundStyle(.primary)
+                        Label {
+                            Text("settings.software_licenses".localized)
+                        } icon: {
+                            Image(systemName: "shippingbox")
+                                .foregroundStyle(Color.primary)
+                        }
+                            .foregroundStyle(Color.primary)
                     }
                 } header: {
                     Text("settings.legal".localized)
@@ -351,7 +361,12 @@ struct SettingsView: View {
                     Button(action: {
                         showFactoryResetAlert = true
                     }) {
-                        Label("settings.reset_data".localized, systemImage: "trash")
+                        Label {
+                            Text("settings.reset_data".localized)
+                        } icon: {
+                            Image(systemName: "trash")
+                                .foregroundStyle(Color.red)
+                        }
                             .foregroundColor(.red)
                     }
                 }
@@ -360,19 +375,44 @@ struct SettingsView: View {
                 if authManager.isAdmin {
                     Section {
                         NavigationLink(destination: AdminPlacesListView()) {
-                            Label("settings.admin.places".localized, systemImage: "building.2")
+                            Label {
+                                Text("settings.admin.places".localized)
+                            } icon: {
+                                Image(systemName: "building.2")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                         NavigationLink(destination: LocationReportListView()) {
-                            Label("settings.admin.reports".localized, systemImage: "flag")
+                            Label {
+                                Text("settings.admin.reports".localized)
+                            } icon: {
+                                Image(systemName: "flag")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                         NavigationLink(destination: PlaceContributionListView()) {
-                            Label("settings.admin.contributions".localized, systemImage: "photo.badge.plus")
+                            Label {
+                                Text("settings.admin.contributions".localized)
+                            } icon: {
+                                Image(systemName: "photo.badge.plus")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                         NavigationLink(destination: FeedbackListView()) {
-                            Label("settings.admin.feedback".localized, systemImage: "exclamationmark.bubble")
+                            Label {
+                                Text("settings.admin.feedback".localized)
+                            } icon: {
+                                Image(systemName: "exclamationmark.bubble")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                         NavigationLink(destination: AdminDebugView()) {
-                            Label("settings.admin.debug".localized, systemImage: "ladybug")
+                            Label {
+                                Text("settings.admin.debug".localized)
+                            } icon: {
+                                Image(systemName: "ladybug")
+                                    .foregroundStyle(Color.primary)
+                            }
                         }
                     } header: {
                         Text("settings.admin.title".localized)
@@ -514,13 +554,18 @@ struct SettingsView: View {
     ) -> some View {
         Button(action: action) {
             HStack {
-                Label(title, systemImage: systemImage)
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: systemImage)
+                        .foregroundStyle(Color.primary)
+                }
                 Spacer(minLength: 8)
                 Image(systemName: "arrow.up.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(Color.primary)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

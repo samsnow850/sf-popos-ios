@@ -11,6 +11,29 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v2.8
+            Section {
+                ChangelogVersionView(
+                    version: "v2.8",
+                    date: "October 12, 2026",
+                    newFeatures: [
+                        "Device storage and download notifications in Offline Mode",
+                        "Recenter the map to show all locations"
+                    ],
+                    uiImprovements: [
+                        "Cleaner offline downloads while you explore the app",
+                        "Softer headers and a refreshed black-and-white appearance",
+                        "Smoother place details and simpler account controls"
+                    ],
+                    bugFixes: [
+                        "Fixed collection and account confirmation layouts",
+                        "Minor bug fixes and improvements"
+                    ]
+                )
+            } header: {
+                Text("v2.8")
+            }
+
             // v2.7
             Section {
                 ChangelogVersionView(
@@ -756,6 +779,7 @@ struct WhatsNewView: View {
                 Text("v1.0.0")
             }
         }
+        .hideTabBarWhenVisible()
         .navigationTitle("nav.changelog".localized)
         .navigationBarTitleDisplayMode(.inline)
     }

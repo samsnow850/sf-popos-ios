@@ -644,7 +644,6 @@
 "nav.help_support" = "Tulong at Suporta";
 "nav.roadmap" = "Roadmap";
 "nav.search" = "Maghanap";
-"nav.share_feedback" = "Ibahagi ang Feedback";
 "notification.all_enabled" = "✓ Lahat ng permission ay naka-enable! Maligayang pagdating sa SF POPOS!";
 "notification.enabled" = "Naka-enable";
 "notification.location.description" = "Maghanap ng mga POPOS malapit sa iyo at kumuha ng direksyon";
@@ -997,16 +996,6 @@
 "settings.about_app" = "Tungkol sa App";
 "settings.about_me" = "Tungkol sa Akin";
 "settings.about_popos" = "Tungkol sa POPOS";
-"settings.accent_color" = "Kulay ng Accent";
-"settings.accent_color.blue" = "Asul";
-"settings.accent_color.black" = "Itim";
-"settings.accent_color.green" = "Berde";
-"settings.accent_color.indigo" = "Indigo";
-"settings.accent_color.orange" = "Kahel";
-"settings.accent_color.pink" = "Rosas";
-"settings.accent_color.purple" = "Lila";
-"settings.accent_color.red" = "Pula";
-"settings.accent_color.teal" = "Teal";
 "settings.account" = "Account";
 "settings.admin.debug" = "Debug";
 "settings.admin.debug.admin" = "Access ng Admin";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "Device";
 "settings.admin.debug.email" = "Email";
 "settings.admin.debug.favorites" = "Mga Paborito";
-"settings.admin.debug.feedback_form" = "Form ng puna";
 "settings.admin.debug.fitted_sheet" = "Fitted rating sheet (iOS 18+)";
 "settings.admin.debug.go_favorites" = "Pumunta sa tab ng Mga Paborito";
 "settings.admin.debug.go_home" = "Pumunta sa tab ng Home";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "Makipag-ugnayan sa Support";
 "support.contact.message" = "Pumili ng app para ipadala ang iyong support email.";
 "support.email.describe" = "Ilarawan dito sa ibaba ang iyong tanong o feedback.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

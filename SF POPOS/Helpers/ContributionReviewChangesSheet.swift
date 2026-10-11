@@ -21,7 +21,7 @@ struct ContributionReviewChangesSheet: View {
     let onConfirm: () -> Void
     let onCancel: () -> Void
 
-    private let accent = Color(red: 0.18, green: 0.48, blue: 0.31)
+    private let accent = Color.primary
 
     var body: some View {
         NavigationStack {
@@ -79,7 +79,7 @@ struct ContributionReviewChangesSheet: View {
                                 .opacity(isConfirming ? 0 : 1)
                             if isConfirming {
                                 ProgressView()
-                                    .tint(.white)
+                                    .tint(Color(.systemBackground))
                             }
                         }
                         .frame(maxWidth: .infinity)

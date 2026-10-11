@@ -644,7 +644,6 @@
 "nav.help_support" = "도움말 및 지원";
 "nav.roadmap" = "로드맵";
 "nav.search" = "찾다";
-"nav.share_feedback" = "피드백 공유";
 "notification.all_enabled" = "✓ 모든 권한이 활성화되었습니다! SF POPOS에 오신 것을 환영합니다!";
 "notification.enabled" = "활성화됨";
 "notification.location.description" = "가까운 POPOS를 찾아 길안내를 받으세요.";
@@ -997,16 +996,6 @@
 "settings.about_app" = "앱 정보";
 "settings.about_me" = "나에 대해";
 "settings.about_popos" = "포포스 소개";
-"settings.accent_color" = "악센트 색상";
-"settings.accent_color.blue" = "파란색";
-"settings.accent_color.black" = "검은색";
-"settings.accent_color.green" = "녹색";
-"settings.accent_color.indigo" = "남빛";
-"settings.accent_color.orange" = "주황색";
-"settings.accent_color.pink" = "분홍색";
-"settings.accent_color.purple" = "보라";
-"settings.accent_color.red" = "빨간색";
-"settings.accent_color.teal" = "물오리";
 "settings.account" = "계정";
 "settings.admin.debug" = "디버그";
 "settings.admin.debug.admin" = "관리자 권한";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "기기";
 "settings.admin.debug.email" = "이메일";
 "settings.admin.debug.favorites" = "즐겨찾기";
-"settings.admin.debug.feedback_form" = "피드백 양식";
 "settings.admin.debug.fitted_sheet" = "맞춤형 평점 시트 (iOS 18+)";
 "settings.admin.debug.go_favorites" = "즐겨찾기 탭으로 이동";
 "settings.admin.debug.go_home" = "홈 탭으로 이동";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "고객 지원 문의";
 "support.contact.message" = "지원 이메일을 보낼 앱을 선택하세요.";
 "support.email.describe" = "질문이나 의견을 아래에 적어 주세요.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

@@ -113,17 +113,17 @@ struct OnboardingInterestsStep: View {
                 HStack {
                     Image(systemName: interest.systemImage)
                         .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+                        .foregroundStyle(isSelected ? Color(.systemBackground) : Color.accentColor)
                         .frame(height: 28)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(isSelected ? Color.white : Color.secondary.opacity(0.5))
+                        .foregroundStyle(isSelected ? Color(.systemBackground) : Color.secondary.opacity(0.5))
                 }
 
                 Text(interest.titleKey.localized)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)

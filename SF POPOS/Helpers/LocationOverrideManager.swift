@@ -58,6 +58,7 @@ class LocationOverrideManager: ObservableObject {
         closedMessage: String? = nil,
         hoursOverride: String? = nil,
         clearHoursOverride: Bool = false,
+        photosUnderReview: Bool? = nil,
         suppressImages: Bool? = nil,
         hidden: Bool? = nil,
         nameOverride: String? = nil,
@@ -99,6 +100,7 @@ class LocationOverrideManager: ObservableObject {
         } else if let hoursOverride {
             existing.hoursOverride = hoursOverride.nonEmpty
         }
+        if let photosUnderReview { existing.photosUnderReview = photosUnderReview }
         if let suppressImages {
             existing.suppressImages = suppressImages
         }

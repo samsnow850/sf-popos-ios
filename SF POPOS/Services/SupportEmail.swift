@@ -7,7 +7,6 @@
 //
 
 import FirebaseAuth
-import MessageUI
 import SwiftUI
 import UIKit
 
@@ -113,49 +112,9 @@ enum SupportEmail {
     }
 }
 
-private struct SupportEmailDraft: Identifiable {
-    let id = UUID()
-    let subject: String
-    let body: String
-}
-
-/// System mail sheet, so writing to support never leaves the app.
-private struct SupportMailComposer: UIViewControllerRepresentable {
-    let draft: SupportEmailDraft
-    let onFinish: () -> Void
-
-    func makeUIViewController(context: Context) -> MFMailComposeViewController {
-        let controller = MFMailComposeViewController()
-        controller.mailComposeDelegate = context.coordinator
-        controller.setToRecipients([SupportEmail.address])
-        controller.setSubject(draft.subject)
-        controller.setMessageBody(draft.body, isHTML: false)
-        return controller
-    }
-
-    func updateUIViewController(_ uiViewController: MFMailComposeViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
-
-    final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
-        let onFinish: () -> Void
-        init(onFinish: @escaping () -> Void) { self.onFinish = onFinish }
-
-        func mailComposeController(
-            _ controller: MFMailComposeViewController,
-            didFinishWith result: MFMailComposeResult,
-            error: Error?
-        ) {
-            onFinish()
-        }
-    }
-}
-
-/// Contact flow: in-app mail sheet → (if this device can't send mail) Mail / Gmail / Cancel alert →
-/// (if that app can't be opened) the support page in the in-app browser.
+/// Always asks which mail app to use before opening a prefilled support email.
 private struct SupportEmailComposerModifier: ViewModifier {
     @Binding var topic: SupportEmailTopic?
-    @State private var draft: SupportEmailDraft?
     @State private var choosingAppFor: SupportEmailTopic?
     @State private var fallbackURL: URL?
 
@@ -164,18 +123,7 @@ private struct SupportEmailComposerModifier: ViewModifier {
             .onChange(of: topic) { _, newValue in
                 guard let newValue else { return }
                 topic = nil
-                if MFMailComposeViewController.canSendMail() {
-                    draft = SupportEmailDraft(
-                        subject: SupportEmail.subject(for: newValue),
-                        body: SupportEmail.body(for: newValue)
-                    )
-                } else {
-                    choosingAppFor = newValue
-                }
-            }
-            .sheet(item: $draft) { draft in
-                SupportMailComposer(draft: draft) { self.draft = nil }
-                    .ignoresSafeArea()
+                choosingAppFor = newValue
             }
             .inAppSafariSheet(url: $fallbackURL)
             .neutralAlerts { host in
@@ -186,9 +134,8 @@ private struct SupportEmailComposerModifier: ViewModifier {
                         presenting: choosingAppFor
                     ) { value in
                         Button("support.email.app.mail".localized) { open(.mail, topic: value) }
-                        if SupportEmail.MailApp.gmail.isInstalled {
-                            Button("Gmail") { open(.gmail, topic: value) }
-                        }
+                        Button("Gmail") { open(.gmail, topic: value) }
+                            .disabled(!SupportEmail.MailApp.gmail.isInstalled)
                         Button("button.cancel".localized, role: .cancel) {}
                     } message: { _ in
                         Text("support.contact.message".localized)
@@ -210,7 +157,7 @@ private struct SupportEmailComposerModifier: ViewModifier {
 }
 
 extension View {
-    /// Setting `topic` opens a prefilled support email: in-app mail sheet, else a Mail / Gmail choice, else the support page.
+    /// Setting `topic` offers Mail / Gmail / Cancel before opening a prefilled support email.
     func supportEmailComposer(topic: Binding<SupportEmailTopic?>) -> some View {
         modifier(SupportEmailComposerModifier(topic: topic))
     }

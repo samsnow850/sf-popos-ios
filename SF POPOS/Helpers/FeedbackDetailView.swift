@@ -171,10 +171,10 @@ struct FeedbackDetailView: View {
                                     } label: {
                                         HStack {
                                             Image(systemName: "envelope")
-                                                .foregroundColor(.blue)
+                                                .foregroundColor(.primary)
                                             Text(contactEmail)
                                                 .font(.body)
-                                                .foregroundColor(.blue)
+                                                .foregroundColor(.primary)
                                         }
                                     }
                                     .buttonStyle(.plain)

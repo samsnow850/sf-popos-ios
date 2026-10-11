@@ -102,6 +102,7 @@ struct SavedCollectionsView: View {
                 }
             }
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .navigationTitle("collections.title".localized)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -127,7 +128,7 @@ struct SavedCollectionsView: View {
                     }
                     Button("button.cancel".localized, role: .cancel) {}
                 }
-                .confirmationDialog("collections.delete_confirm_title".localized(with: pendingDelete?.name ?? ""), isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible, presenting: pendingDelete) { value in
+                .alert("collections.delete_confirm_title".localized(with: pendingDelete?.name ?? ""), isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { value in
                     Button("collections.delete_collection".localized, role: .destructive) { manager.delete(id: value.id) }
                     Button("button.cancel".localized, role: .cancel) {}
                 } message: { _ in
@@ -218,7 +219,7 @@ private struct SavedCollectionDetail: View {
         .neutralAlerts { host in
             host
                 .alert("collections.rename_title".localized, isPresented: $showRename) { TextField("collections.name_placeholder".localized, text: $editedName); Button("collections.save".localized) { do { try manager.rename(id: current.id, name: editedName) } catch { self.error = error.localizedDescription } }; Button("button.cancel".localized, role: .cancel) {} }
-                .confirmationDialog("collections.delete_confirm_title".localized(with: current.name), isPresented: $showDelete, titleVisibility: .visible) { Button("collections.delete_collection".localized, role: .destructive) { manager.delete(id: current.id); dismiss() }; Button("button.cancel".localized, role: .cancel) {} } message: { Text("collections.delete_message".localized) }
+                .alert("collections.delete_confirm_title".localized(with: current.name), isPresented: $showDelete) { Button("collections.delete_collection".localized, role: .destructive) { manager.delete(id: current.id); dismiss() }; Button("button.cancel".localized, role: .cancel) {} } message: { Text("collections.delete_message".localized) }
                 .alert("collections.update_error".localized, isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("button.ok".localized, role: .cancel) {} } message: { Text(error ?? "") }
         }
     }
@@ -265,12 +266,17 @@ struct AddToCollectionMenu: View {
                 }
             }
             if !manager.collections.isEmpty { Divider() }
-            Button { newName = ""; showCreate = true } label: { Label("collections.new_ellipsis".localized, systemImage: "folder.badge.plus") }
+            Button { newName = ""; showCreate = true } label: { Label { Text("collections.new_ellipsis".localized).foregroundStyle(Color.primary) } icon: { Image(systemName: "folder.badge.plus").foregroundStyle(Color.primary) } }
         } label: {
-            Label(title, systemImage: containing.isEmpty ? "square.stack.3d.up" : "square.stack.3d.up.fill")
+            Label {
+                Text(title).foregroundStyle(Color.primary)
+            } icon: {
+                Image(systemName: containing.isEmpty ? "square.stack.3d.up" : "square.stack.3d.up.fill")
+                    .foregroundStyle(Color.primary)
+            }
                 .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
-                .foregroundColor(.accentColor)
+                .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 13)
                 .background(
@@ -282,6 +288,7 @@ struct AddToCollectionMenu: View {
                         .stroke(containing.isEmpty ? Color(.systemGray4) : Color.accentColor.opacity(0.45), lineWidth: 1)
                 )
         }
+        .tint(Color.primary)
         .accessibilityIdentifier("add-to-collection-button")
         .neutralAlerts { host in
             host

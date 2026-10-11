@@ -21,6 +21,7 @@ struct SF_POPOSApp: App {
     init() {
         // Ensure notification delegate is set up early
         _ = NotificationManager.shared
+        UserDefaults.standard.removeObject(forKey: "accentColorPreference")
         // System alerts and confirmation dialogs take their button color from the tint. Keep them
         // neutral (black / white in dark mode) instead of the accent blue; destructive buttons stay red.
         UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
@@ -33,7 +34,7 @@ struct SF_POPOSApp: App {
     
     var body: some Scene {
         WindowGroup {
-            AccentColorRoot {
+            NeutralTintRoot {
                 if onboardingManager.hasCompletedOnboarding {
                     MainTabView()
                         .environmentObject(urlHandler)
@@ -44,23 +45,26 @@ struct SF_POPOSApp: App {
                     OnboardingFlowView()
                 }
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
                     SeasonalAppIconManager.syncWithCurrentSeason()
+                } else if phase == .background {
+                    OfflinePhotoPackManager.shared.applicationDidEnterBackground()
                 }
             }
         }
     }
 }
 
-// Wraps content and applies user-chosen accent color (tint) app-wide
-private struct AccentColorRoot<Content: View>: View {
-    @AppStorage("accentColorPreference") private var accentKey: String = AccentColorOption.blue.rawValue
+// Applies the neutral interface tint throughout the app.
+private struct NeutralTintRoot<Content: View>: View {
     @ViewBuilder let content: () -> Content
     
     var body: some View {
         content()
-            .tint(AccentColorOption(rawValue: accentKey)?.color ?? .blue)
+            .tint(Color.primary)
+            .accentColor(Color.primary)
     }
 }
 
@@ -148,6 +152,18 @@ class WidgetURLHandler: ObservableObject {
             shouldOpenFavorites = true
         } else if url.host == "map" {
             shouldOpenMap = true
+        }
+    }
+}
+
+/// Sets the header transition for descendant scroll views. Apply inside sheet content as well.
+struct SoftHeaderScrollEdgeModifier: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content
         }
     }
 }

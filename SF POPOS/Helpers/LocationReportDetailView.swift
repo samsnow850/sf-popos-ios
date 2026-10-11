@@ -12,6 +12,7 @@ private enum AdminPublishAction {
     case markClosed
     case applyCustomHours(String)
     case useReporterHours(String)
+    case setPhotosUnderReview(Bool)
     case hidePhotos
     case showPhotos
     case undoAll
@@ -384,6 +385,15 @@ struct LocationReportDetailView: View {
                 requestPublishConfirmation(report: report, action: .useReporterHours(report.locationHoursSnapshot))
             }
 
+            let underReview = LocationOverrides.override(for: report.locationName)?.photosUnderReview == true
+            adminListButton(
+                title: (underReview ? "photos.review.remove" : "photos.review.mark").localized,
+                subtitle: "photos.review.notice".localized,
+                systemImage: underReview ? "checkmark.circle" : "exclamationmark.triangle"
+            ) {
+                requestPublishConfirmation(report: report, action: .setPhotosUnderReview(!underReview))
+            }
+
             adminListButton(
                 title: "report.admin.action.hide_photos.title".localized,
                 subtitle: "report.admin.action.hide_photos.subtitle".localized,
@@ -559,6 +569,16 @@ struct LocationReportDetailView: View {
                 isDestructive: false
             )
 
+        case .setPhotosUnderReview(let enabled):
+            let underReview = LocationOverrides.override(for: report.locationName)?.photosUnderReview == true
+            return AdminPublishConfirmation(
+                title: publishTitle,
+                beforeLines: [(underReview ? "photos.review.notice" : "photos.review.none").localized],
+                afterLines: [(enabled ? "photos.review.notice" : "photos.review.none").localized],
+                confirmButtonTitle: publishButton,
+                isDestructive: false
+            )
+
         case .hidePhotos:
             return AdminPublishConfirmation(
                 title: publishTitle,
@@ -655,6 +675,10 @@ struct LocationReportDetailView: View {
         case .useReporterHours(let hours):
             weeklyHoursSchedule = POPOSWeeklyHoursSchedule.parse(from: hours)
             setHoursOverride(report: report, hours: hours)
+        case .setPhotosUnderReview(let enabled):
+            runAction(message: "report.admin.action.applied".localized) { completion in
+                overrideManager.applyOverride(locationName: report.locationName, photosUnderReview: enabled, completion: completion)
+            }
         case .hidePhotos:
             setSuppressImages(report: report, suppress: true)
         case .showPhotos:
@@ -681,6 +705,7 @@ struct LocationReportDetailView: View {
         if let hours = override.hoursOverride, !hours.isEmpty {
             lines.append("\("report.admin.override.hours".localized): \(hours)")
         }
+        if override.photosUnderReview { lines.append("photos.review.notice".localized) }
         if override.suppressImages {
             lines.append("report.admin.override.photos_hidden".localized)
         }

@@ -10,6 +10,7 @@
 //
 
 import UIKit
+import UserNotifications
 import POPOSShared
 
 /// What the Settings screen should currently show.
@@ -98,6 +99,9 @@ final class OfflinePhotoPackManager: ObservableObject {
     private let metadataService: POPOSImageMetadataService
     private let networkMonitor: POPOSNetworkMonitor
     private var downloadTask: Task<Void, Never>?
+    private var downloadRunID = UUID()
+    private var notifiedContinuing = false
+    private var isDownloadPageVisible = false
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
 
     private init() {
@@ -267,6 +271,51 @@ final class OfflinePhotoPackManager: ObservableObject {
         beginDownload(engine: engine, retryOnly: retryOnly)
     }
 
+    func downloadPageDidAppear() {
+        isDownloadPageVisible = true
+    }
+
+    func downloadPageDidDisappear() {
+        isDownloadPageVisible = false
+        guard status == .downloading, UIApplication.shared.applicationState == .active,
+              !notifiedContinuing else { return }
+        notifiedContinuing = true
+        let runID = downloadRunID
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional,
+                  downloadRunID == runID, status == .downloading, !isDownloadPageVisible,
+                  UIApplication.shared.applicationState == .active else { return }
+            await postDownloadNotification(
+                identifier: "offline-download-continuing",
+                body: "settings.offline_notification.continuing".localized
+            )
+        }
+    }
+
+    /// Pause network work immediately; the existing background assertion only protects
+    /// cancellation and the partial manifest while they are saved for manual resuming.
+    func applicationDidEnterBackground() {
+        guard status == .downloading else { return }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["offline-download-continuing"])
+        cancelDownload()
+    }
+
+    private func postDownloadNotification(identifier: String, body: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = "settings.offline_guide.title".localized
+        content.body = body
+        content.sound = .default
+        do {
+            try await UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+            )
+        } catch {
+            POPOSImageLog.offline.error("Offline download notification failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     func cancelDownload() {
         guard isDownloading else { return }
         status = .cancelling
@@ -289,6 +338,15 @@ final class OfflinePhotoPackManager: ObservableObject {
     private func beginDownload(engine: OfflineImagePackEngine, retryOnly: Bool) {
         let catalog = scopedCatalog
         status = .downloading
+        downloadRunID = UUID()
+        notifiedContinuing = false
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let settings = await center.notificationSettings()
+            if settings.authorizationStatus == .notDetermined {
+                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+            }
+        }
         failures = []
         progress = OfflineImagePackProgress(totalFileCount: totalFileCount)
         beginBackgroundAssertion()
@@ -350,6 +408,13 @@ final class OfflinePhotoPackManager: ObservableObject {
         // `refreshState` deliberately skips work mid-download, so leave the running state first.
         status = .loading
         await refreshState()
+        if result?.isComplete == true {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ["offline-download-continuing"])
+            await postDownloadNotification(
+                identifier: "offline-download-finished",
+                body: "settings.offline_notification.finished".localized
+            )
+        }
     }
 
     private func recordRunFailure(_ error: Error) {

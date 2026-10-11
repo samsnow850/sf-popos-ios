@@ -100,20 +100,6 @@ class FeedbackManager: ObservableObject {
     
     private init() {}
     
-    /// Submits feedback. The form is open to signed-out users, so this does not require an
-    /// account; `firestore.rules` constrains what a submission may contain instead.
-    func submitFeedback(_ feedback: FeedbackSubmission, completion: @escaping (Result<Void, Error>) -> Void) {
-        let feedbackData = feedback.toFirestoreData()
-
-        db.collection("feedback").document(feedback.id).setData(feedbackData) { error in
-            if let error = error {
-                completion(.failure(error))
-            } else {
-                completion(.success(()))
-            }
-        }
-    }
-    
     func fetchAllFeedback(completion: @escaping (Result<[FeedbackSubmission], Error>) -> Void) {
         db.collection("feedback")
             .order(by: "submittedAt", descending: true)

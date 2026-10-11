@@ -288,6 +288,24 @@ struct AdminPlaceEditorView: View {
                 }
             }
 
+            let underReview = LocationOverrides.override(for: locationName)?.photosUnderReview == true
+            if underReview {
+                Label("photos.review.notice".localized, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Button {
+                actionInProgress = true
+                overrideManager.applyOverride(locationName: locationName, photosUnderReview: !underReview) { result in
+                    finish(result, success: "admin.place.saved".localized)
+                }
+            } label: {
+                Label(
+                    (underReview ? "photos.review.remove" : "photos.review.mark").localized,
+                    systemImage: underReview ? "checkmark.circle" : "exclamationmark.triangle"
+                )
+            }
+
             PhotosPicker(
                 selection: $selectedPhotoItems,
                 maxSelectionCount: 8,

@@ -644,7 +644,6 @@
 "nav.help_support" = "Help & Support";
 "nav.roadmap" = "Roadmap";
 "nav.search" = "Search";
-"nav.share_feedback" = "Share Feedback";
 "notification.all_enabled" = "✓ All permissions enabled! Welcome to SF POPOS!";
 "notification.enabled" = "Enabled";
 "notification.location.description" = "Find POPOS near you and get directions";
@@ -997,16 +996,6 @@
 "settings.about_app" = "אודות האפליקציה";
 "settings.about_me" = "אודותי";
 "settings.about_popos" = "אודות POPOS";
-"settings.accent_color" = "צבע הדגשה";
-"settings.accent_color.blue" = "כחול";
-"settings.accent_color.black" = "שחור";
-"settings.accent_color.green" = "ירוק";
-"settings.accent_color.indigo" = "אינדיגו";
-"settings.accent_color.orange" = "כתום";
-"settings.accent_color.pink" = "ורוד";
-"settings.accent_color.purple" = "סגול";
-"settings.accent_color.red" = "אדום";
-"settings.accent_color.teal" = "טורקיז";
 "settings.account" = "חשבון";
 "settings.admin.debug" = "דיבאג";
 "settings.admin.debug.admin" = "גישת מנהל";
@@ -1019,7 +1008,6 @@
 "settings.admin.debug.device" = "מכשיר";
 "settings.admin.debug.email" = "אימייל";
 "settings.admin.debug.favorites" = "מועדפים";
-"settings.admin.debug.feedback_form" = "טופס משוב";
 "settings.admin.debug.fitted_sheet" = "גיליון דירוג מותאם (iOS 18+)";
 "settings.admin.debug.go_favorites" = "עבור ללשונית מועדפים";
 "settings.admin.debug.go_home" = "עבור ללשונית בית";
@@ -1453,3 +1441,8 @@
 "support.contact.title" = "פנייה לתמיכה";
 "support.contact.message" = "בחרו אפליקציה לשליחת האימייל לתמיכה.";
 "support.email.describe" = "תארו כאן למטה את השאלה או המשוב שלכם.";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

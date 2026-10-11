@@ -644,7 +644,6 @@
 "nav.help_support" = "Help & Support";
 "nav.roadmap" = "Roadmap";
 "nav.search" = "Search";
-"nav.share_feedback" = "Share Feedback";
 "notification.all_enabled" = "✓ All permissions enabled! Welcome to SF POPOS!";
 "notification.enabled" = "Enabled";
 "notification.location.description" = "Find POPOS near you and get directions";
@@ -1001,16 +1000,6 @@
 "settings.about_app" = "About the App";
 "settings.about_me" = "About Me";
 "settings.about_popos" = "About POPOS";
-"settings.accent_color" = "Accent Color";
-"settings.accent_color.blue" = "Blue";
-"settings.accent_color.black" = "काला";
-"settings.accent_color.green" = "Green";
-"settings.accent_color.indigo" = "Indigo";
-"settings.accent_color.orange" = "Orange";
-"settings.accent_color.pink" = "Pink";
-"settings.accent_color.purple" = "Purple";
-"settings.accent_color.red" = "Red";
-"settings.accent_color.teal" = "Teal";
 "settings.account" = "Account";
 "settings.admin.debug" = "डिबग";
 "settings.admin.debug.admin" = "एडमिन एक्सेस";
@@ -1023,7 +1012,6 @@
 "settings.admin.debug.device" = "डिवाइस";
 "settings.admin.debug.email" = "ईमेल";
 "settings.admin.debug.favorites" = "पसंदीदा";
-"settings.admin.debug.feedback_form" = "फीडबैक फ़ॉर्म";
 "settings.admin.debug.fitted_sheet" = "फ़िटेड रेटिंग शीट (iOS 18+)";
 "settings.admin.debug.go_favorites" = "पसंदीदा टैब पर जाएं";
 "settings.admin.debug.go_home" = "होम टैब पर जाएं";
@@ -1457,3 +1445,8 @@
 "support.contact.title" = "सहायता से संपर्क करें";
 "support.contact.message" = "सहायता को ईमेल भेजने के लिए कोई ऐप चुनें।";
 "support.email.describe" = "अपना प्रश्न या फ़ीडबैक नीचे यहाँ लिखें।";
+
+"settings.offline_guide.keep_browsing" = "You can leave this page and keep exploring while photos download. Downloads pause when you leave the app. Return here to resume.";
+
+"settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
+"settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";

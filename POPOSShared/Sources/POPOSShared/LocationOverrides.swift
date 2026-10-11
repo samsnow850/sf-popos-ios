@@ -4,6 +4,7 @@ public struct LocationOverrideData: Sendable, Equatable {
     public var permanentlyClosed: Bool
     public var closedMessage: String?
     public var hoursOverride: String?
+    public var photosUnderReview: Bool
     public var suppressImages: Bool
     public var hidden: Bool
     public var nameOverride: String?
@@ -25,6 +26,7 @@ public struct LocationOverrideData: Sendable, Equatable {
         permanentlyClosed: Bool = false,
         closedMessage: String? = nil,
         hoursOverride: String? = nil,
+        photosUnderReview: Bool = false,
         suppressImages: Bool = false,
         hidden: Bool = false,
         nameOverride: String? = nil,
@@ -45,6 +47,7 @@ public struct LocationOverrideData: Sendable, Equatable {
         self.permanentlyClosed = permanentlyClosed
         self.closedMessage = closedMessage?.nonEmpty
         self.hoursOverride = hoursOverride?.nonEmpty
+        self.photosUnderReview = photosUnderReview
         self.suppressImages = suppressImages
         self.hidden = hidden
         self.nameOverride = nameOverride?.nonEmpty
@@ -68,6 +71,7 @@ public struct LocationOverrideData: Sendable, Equatable {
         !permanentlyClosed
             && (closedMessage?.isEmpty ?? true)
             && (hoursOverride?.isEmpty ?? true)
+            && !photosUnderReview
             && !suppressImages
             && !hidden
             && (nameOverride?.isEmpty ?? true)
@@ -112,6 +116,7 @@ public struct LocationOverrideData: Sendable, Equatable {
             "suppressImages": suppressImages,
             "hidden": hidden
         ]
+        if photosUnderReview { data["photosUnderReview"] = true }
         if let closedMessage { data["closedMessage"] = closedMessage }
         if let hoursOverride { data["hoursOverride"] = hoursOverride }
         if let nameOverride { data["nameOverride"] = nameOverride }
@@ -136,6 +141,7 @@ public struct LocationOverrideData: Sendable, Equatable {
             permanentlyClosed: data["permanentlyClosed"] as? Bool ?? false,
             closedMessage: data["closedMessage"] as? String,
             hoursOverride: data["hoursOverride"] as? String,
+            photosUnderReview: data["photosUnderReview"] as? Bool ?? false,
             suppressImages: data["suppressImages"] as? Bool ?? false,
             hidden: data["hidden"] as? Bool ?? false,
             nameOverride: data["nameOverride"] as? String,

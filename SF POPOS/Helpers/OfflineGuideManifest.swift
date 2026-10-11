@@ -39,6 +39,7 @@ struct OfflineGuideManifest: Codable {
         Dictionary(uniqueKeysWithValues: locations.map { location in
             (location.name, LocationOverrideData(
                 hoursOverride: location.hours,
+                photosUnderReview: location.photosUnderReview ?? false,
                 nameOverride: location.displayName == location.name ? nil : location.displayName,
                 addressOverride: location.address,
                 latitudeOverride: location.latitude,
@@ -59,6 +60,7 @@ struct OfflineGuideLocation: Codable {
     let accessNotes: String?
     let lastVerifiedAt: Date?
     let verificationSource: POPOSVerificationSource?
+    let photosUnderReview: Bool?
     let photoVersion: Int?
     let photoPaths: [String]
     @MainActor init(_ location: POPOSLocation) {
@@ -67,6 +69,7 @@ struct OfflineGuideLocation: Codable {
         let value = LocationOverrides.override(for: location.name); discoveryTags = POPOSDiscoveryEngine.tags(for: location).map(\.rawValue).sorted()
         accessNotes = value?.accessNotesOverride; lastVerifiedAt = value?.lastVerifiedAt; verificationSource = value?.verificationSource
         let photos = POPOSImageMetadataService.shared.catalog.imageSet(for: location)
+        photosUnderReview = value?.photosUnderReview
         photoVersion = photos?.imageVersion; photoPaths = photos?.allStoragePaths ?? []
     }
 }

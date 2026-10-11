@@ -102,6 +102,7 @@ struct FAQView: View {
                 }
             }
         }
+        .hideTabBarWhenVisible()
         .navigationTitle("nav.faq".localized)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $faqSearchText, prompt: "faq.search.prompt".localized)
