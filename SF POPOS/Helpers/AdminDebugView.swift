@@ -29,6 +29,9 @@ struct AdminDebugView: View {
     @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @ObservedObject private var offlinePhotos = OfflinePhotoPackManager.shared
+    @ObservedObject private var logoManager = AppLogoManager.shared
+
+    @State private var searchText = ""
 
     @State private var testResults: [DebugTestResult] = []
     @State private var isRunningTests = false
@@ -52,21 +55,76 @@ struct AdminDebugView: View {
         LocationDataManager.shared.allLocations.first
     }
 
+    private func sectionMatches(_ title: String, keywords: [String] = []) -> Bool {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return true }
+        if title.lowercased().contains(query) { return true }
+        return keywords.contains { $0.lowercased().contains(query) }
+    }
+
+    private var hasAnyMatchingSection: Bool {
+        sectionMatches("App Icon", keywords: ["logo", "icon", "appicon", "default", "haunted", "halloween"])
+            || sectionMatches("Overview", keywords: ["dashboard", "health", "places", "photos", "overrides", "saved", "diagnostics"])
+            || sectionMatches("Environment", keywords: ["ios", "device", "hardware", "version", "bundle", "locale", "timezone", "theme", "language", "scale"])
+            || sectionMatches("Authentication & Permissions", keywords: ["auth", "signed in", "email", "uid", "providers", "admin", "session", "toast", "account"])
+            || sectionMatches("Data & Overrides", keywords: ["locations", "places", "public", "hidden", "closed", "hours", "overrides", "favorites", "visited", "sync"])
+            || sectionMatches("Photos & Offline Storage", keywords: ["catalog", "storage", "coverage", "missing", "payload", "download", "offline", "wifi", "cache"])
+            || sectionMatches("Permissions & Runtime", keywords: ["location", "notification", "permission", "protected", "battery", "thermal", "memory", "disk", "uptime", "power"])
+            || sectionMatches("Watch & Connectivity", keywords: ["watch", "applewatch", "paired", "installed", "reachable", "activation", "tests", "test suite"])
+            || sectionMatches("Photo Download Progress Alerts", keywords: ["progress", "alert", "download", "preview", "test"])
+            || sectionMatches("UI Flows & Sandbox", keywords: ["safari", "sheet", "whats new", "update", "location report", "delete", "animated"])
+            || (!testResults.isEmpty && sectionMatches("Test Results", keywords: ["tests", "results", "passed", "failed"]))
+    }
+
     var body: some View {
         List {
-            dashboardSection
-            environmentSection
-            authSection
-            dataSection
-            photoDiagnosticsSection
-            permissionsAndRuntimeSection
-            connectivitySection
-            progressAlertsSection
-            uiFlowsSection
-            navigationSection
+            if sectionMatches("App Icon", keywords: ["logo", "icon", "appicon", "default", "haunted", "halloween"]) {
+                appIconSection
+            }
+            if sectionMatches("Overview", keywords: ["dashboard", "health", "places", "photos", "overrides", "saved", "diagnostics"]) {
+                dashboardSection
+            }
+            if sectionMatches("Environment", keywords: ["ios", "device", "hardware", "version", "bundle", "locale", "timezone", "theme", "language", "scale"]) {
+                environmentSection
+            }
+            if sectionMatches("Authentication & Permissions", keywords: ["auth", "signed in", "email", "uid", "providers", "admin", "session", "toast", "account"]) {
+                authSection
+            }
+            if sectionMatches("Data & Overrides", keywords: ["locations", "places", "public", "hidden", "closed", "hours", "overrides", "favorites", "visited", "sync"]) {
+                dataSection
+            }
+            if sectionMatches("Photos & Offline Storage", keywords: ["catalog", "storage", "coverage", "missing", "payload", "download", "offline", "wifi", "cache"]) {
+                photoDiagnosticsSection
+            }
+            if sectionMatches("Permissions & Runtime", keywords: ["location", "notification", "permission", "protected", "battery", "thermal", "memory", "disk", "uptime", "power"]) {
+                permissionsAndRuntimeSection
+            }
+            if sectionMatches("Watch & Connectivity", keywords: ["watch", "applewatch", "paired", "installed", "reachable", "activation", "tests", "test suite"]) {
+                connectivitySection
+            }
+            if sectionMatches("Photo Download Progress Alerts", keywords: ["progress", "alert", "download", "preview", "test"]) {
+                progressAlertsSection
+            }
+            if sectionMatches("UI Flows & Sandbox", keywords: ["safari", "sheet", "whats new", "update", "location report", "delete", "animated"]) {
+                uiFlowsSection
+            }
 
-            if !testResults.isEmpty {
+            if !testResults.isEmpty && sectionMatches("Test Results", keywords: ["tests", "results", "passed", "failed"]) {
                 testResultsSection
+            }
+        }
+        .searchable(text: $searchText, prompt: "Search diagnostics & tools...")
+        .overlay {
+            if !searchText.isEmpty && !hasAnyMatchingSection {
+                ContentUnavailableView {
+                    Label("No matching debug items", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Try searching for another setting, diagnostic, or tool.")
+                } actions: {
+                    Button("Clear Search") {
+                        searchText = ""
+                    }
+                }
             }
         }
         .modifier(SoftHeaderScrollEdgeModifier())
@@ -79,6 +137,8 @@ struct AdminDebugView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .listStyle(.insetGrouped)
+        .tint(.primary)
+        .toolbar(.hidden, for: .tabBar)
         .refreshable {
             await refreshDashboard()
         }
@@ -146,69 +206,55 @@ struct AdminDebugView: View {
 
     private var dashboardSection: some View {
         Section {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(dashboardTint.opacity(0.16))
-                            .frame(width: 48, height: 48)
-                        Image(systemName: dashboardHasWarnings ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
-                            .font(.title2)
-                            .foregroundStyle(dashboardTint)
-                    }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(dashboardHasWarnings ? "Attention needed" : "Systems healthy")
-                            .font(.headline)
-                        Text("Live diagnostics • refreshed \(lastDashboardRefresh.formatted(date: .omitted, time: .shortened))")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+            Label {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(dashboardHasWarnings ? "Attention needed" : "Systems healthy")
+                        .font(.headline)
+                    Text("Refreshed \(lastDashboardRefresh.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-
-                LazyVGrid(columns: [.init(.flexible()), .init(.flexible())], spacing: 10) {
-                    metricCard("Places", "\(publicLocationCount)/\(allLocationCount)", "map.fill")
-                    metricCard("Cloud photos", "\(imageMetadata.catalog.setsByPOPOID.count)", "photo.stack.fill")
-                    metricCard("Overrides", "\(LocationOverrides.byLocationName.count)", "slider.horizontal.3")
-                    metricCard("Saved", "\(favoritesManager.favoriteIDs.count + visitedManager.visitedIDs.count)", "heart.text.square.fill")
-                }
-
-                HStack(spacing: 10) {
-                    Button {
-                        Task { await refreshDashboard() }
-                    } label: {
-                        Label("Refresh all", systemImage: "arrow.clockwise")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-
-                    Button {
-                        UIPasteboard.general.string = diagnosticsReport
-                        statusMessage = "Diagnostics copied"
-                    } label: {
-                        Label("Copy", systemImage: "doc.on.doc")
-                    }
-                    .buttonStyle(.bordered)
-                }
+            } icon: {
+                Image(systemName: dashboardHasWarnings ? "exclamationmark.triangle" : "checkmark.shield")
+                    .foregroundStyle(dashboardHasWarnings ? Color.orange : Color.primary)
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 4)
+
+            debugRow("Places", "\(publicLocationCount)/\(allLocationCount)", icon: "map")
+            debugRow("Cloud photos", "\(imageMetadata.catalog.setsByPOPOID.count)", icon: "photo.stack")
+            debugRow("Overrides", "\(LocationOverrides.byLocationName.count)", icon: "slider.horizontal.3")
+            debugRow("Saved", "\(favoritesManager.favoriteIDs.count + visitedManager.visitedIDs.count)", icon: "bookmark")
+
+            Button {
+                Task { await refreshDashboard() }
+            } label: {
+                Label("Refresh all", systemImage: "arrow.clockwise")
+            }
+            Button {
+                UIPasteboard.general.string = diagnosticsReport
+                statusMessage = "Diagnostics copied"
+            } label: {
+                Label("Copy diagnostics", systemImage: "doc.on.doc")
+            }
+        } header: {
+            Text("Overview").textCase(nil)
         }
-        .listRowBackground(Color.accentColor.opacity(0.055))
     }
 
     private var environmentSection: some View {
         Section {
-            debugRow("settings.admin.debug.ios_version".localized, UIDevice.current.systemVersion)
-            debugRow("settings.admin.debug.device".localized, UIDevice.current.model)
-            debugRow("Hardware", hardwareIdentifier)
-            debugRow("settings.admin.debug.app_version".localized, appVersionString)
-            debugRow("Bundle ID", Bundle.main.bundleIdentifier ?? "—")
-            debugRow("Locale", Locale.current.identifier)
-            debugRow("Time zone", TimeZone.current.identifier)
-            debugRow("settings.admin.debug.tab_api".localized, tabAPILabel)
-            debugRow("settings.admin.debug.presentation_sizing".localized, presentationSizingLabel)
-            debugRow("settings.admin.debug.theme".localized, themeManager.selectedTheme)
-            debugRow("settings.admin.debug.language".localized, languageManager.currentLanguage)
-            debugRow("Display scale", String(format: "%.1fx", UIScreen.main.scale))
+            debugRow("settings.admin.debug.ios_version".localized, UIDevice.current.systemVersion, icon: "iphone")
+            debugRow("settings.admin.debug.device".localized, UIDevice.current.model, icon: "iphone")
+            debugRow("Hardware", hardwareIdentifier, icon: "cpu")
+            debugRow("settings.admin.debug.app_version".localized, appVersionString, icon: "app.badge")
+            debugRow("Bundle ID", Bundle.main.bundleIdentifier ?? "—", icon: "app")
+            debugRow("Locale", Locale.current.identifier, icon: "globe")
+            debugRow("Time zone", TimeZone.current.identifier, icon: "clock")
+            debugRow("settings.admin.debug.tab_api".localized, tabAPILabel, icon: "rectangle.3.group")
+            debugRow("settings.admin.debug.presentation_sizing".localized, presentationSizingLabel, icon: "rectangle.bottomhalf.inset.filled")
+            debugRow("settings.admin.debug.theme".localized, themeManager.selectedTheme, icon: "circle.lefthalf.filled")
+            debugRow("settings.admin.debug.language".localized, languageManager.currentLanguage, icon: "character.bubble")
+            debugRow("Display scale", String(format: "%.1fx", UIScreen.main.scale), icon: "viewfinder")
         } header: {
             Text("settings.admin.debug.section.environment".localized)
                 .textCase(nil)
@@ -217,21 +263,22 @@ struct AdminDebugView: View {
 
     private var authSection: some View {
         Section {
-            debugRow("settings.admin.debug.signed_in".localized, authManager.isAuthenticated ? "Yes" : "No")
+            debugRow("settings.admin.debug.signed_in".localized, authManager.isAuthenticated ? "Yes" : "No", icon: "person.crop.circle.badge.checkmark")
             if let email = authManager.user?.email {
-                debugRow("settings.admin.debug.email".localized, email)
+                debugRow("settings.admin.debug.email".localized, email, icon: "envelope")
             }
             if let uid = authManager.user?.uid {
-                debugRow("settings.admin.debug.uid".localized, String(uid.prefix(12)) + "…")
+                debugRow("settings.admin.debug.uid".localized, String(uid.prefix(12)) + "…", icon: "person.text.rectangle")
             }
             debugRow(
                 "settings.admin.debug.providers".localized,
                 authManager.orderedLinkedProviderIDs
                     .map { AuthManager.displayTitle(forFirebaseProviderID: $0) }
                     .joined(separator: ", ")
-                    .ifEmpty("—")
+                    .ifEmpty("—"),
+                icon: "key"
             )
-            debugRow("settings.admin.debug.admin".localized, authManager.isAdmin ? "Yes" : "No")
+            debugRow("settings.admin.debug.admin".localized, authManager.isAdmin ? "Yes" : "No", icon: "checkmark.shield")
 
             Button {
                 authManager.sessionInvalidationMessage = "settings.admin.debug.session_toast".localized
@@ -252,16 +299,16 @@ struct AdminDebugView: View {
 
     private var dataSection: some View {
         Section {
-            debugRow("settings.admin.debug.locations".localized, "\(allLocationCount)")
-            debugRow("Public / visible", "\(publicLocationCount)")
-            debugRow("Hidden", "\(hiddenOverrideCount)")
-            debugRow("Permanently closed", "\(closedOverrideCount)")
-            debugRow("Custom hours", "\(hoursOverrideCount)")
-            debugRow("Info overrides", "\(infoOverrideCount)")
-            debugRow("Photos suppressed", "\(suppressedImageCount)")
-            debugRow("settings.admin.debug.favorites".localized, "\(favoritesManager.favoriteIDs.count)")
-            debugRow("settings.admin.debug.visited".localized, "\(visitedManager.visitedIDs.count)")
-            debugRow("settings.admin.debug.overrides".localized, "\(LocationOverrides.byLocationName.count)")
+            debugRow("settings.admin.debug.locations".localized, "\(allLocationCount)", icon: "map")
+            debugRow("Public / visible", "\(publicLocationCount)", icon: "eye")
+            debugRow("Hidden", "\(hiddenOverrideCount)", icon: "eye.slash")
+            debugRow("Permanently closed", "\(closedOverrideCount)", icon: "xmark.circle")
+            debugRow("Custom hours", "\(hoursOverrideCount)", icon: "clock")
+            debugRow("Info overrides", "\(infoOverrideCount)", icon: "slider.horizontal.3")
+            debugRow("Photos suppressed", "\(suppressedImageCount)", icon: "photo")
+            debugRow("settings.admin.debug.favorites".localized, "\(favoritesManager.favoriteIDs.count)", icon: "heart")
+            debugRow("settings.admin.debug.visited".localized, "\(visitedManager.visitedIDs.count)", icon: "checkmark.circle")
+            debugRow("settings.admin.debug.overrides".localized, "\(LocationOverrides.byLocationName.count)", icon: "slider.horizontal.3")
 
             Button {
                 overrideManager.fetchOverrides { result in
@@ -292,19 +339,19 @@ struct AdminDebugView: View {
 
     private var photoDiagnosticsSection: some View {
         Section {
-            debugRow("Catalog documents", "\(imageMetadata.catalog.setsByPOPOID.count)")
-            debugRow("Storage objects", "\(imageMetadata.catalog.offlineAssets.count)")
-            debugRow("Catalog coverage", "\(photoCoveragePercent)%")
-            debugRow("Places missing photos", "\(missingPhotoCount)")
-            debugRow("Catalog payload", formattedBytes(imageMetadata.catalog.offlineTotalBytes))
-            debugRow("Catalog fetched", imageMetadata.catalog.fetchedAt?.formatted(date: .abbreviated, time: .shortened) ?? "Cached / never")
-            debugRow("Catalog refresh", imageMetadata.isRefreshing ? "Refreshing" : "Idle")
-            debugRow("Offline state", offlineStatusLabel)
-            debugRow("Offline files", "\(offlinePhotos.downloadedFileCount)/\(offlinePhotos.totalFileCount)")
-            debugRow("Offline storage", formattedBytes(offlinePhotos.usageBytes))
-            debugRow("Pending download", formattedBytes(offlinePhotos.pendingDownloadBytes))
-            debugRow("Failed files", "\(offlinePhotos.failures.count)")
-            debugRow("Wi-Fi only", offlinePhotos.restrictToWiFi ? "Yes" : "No")
+            debugRow("Catalog documents", "\(imageMetadata.catalog.setsByPOPOID.count)", icon: "photo.stack")
+            debugRow("Storage objects", "\(imageMetadata.catalog.offlineAssets.count)", icon: "externaldrive")
+            debugRow("Catalog coverage", "\(photoCoveragePercent)%", icon: "chart.bar")
+            debugRow("Places missing photos", "\(missingPhotoCount)", icon: "photo.badge.exclamationmark")
+            debugRow("Catalog payload", formattedBytes(imageMetadata.catalog.offlineTotalBytes), icon: "externaldrive")
+            debugRow("Catalog fetched", imageMetadata.catalog.fetchedAt?.formatted(date: .abbreviated, time: .shortened) ?? "Cached / never", icon: "clock")
+            debugRow("Catalog refresh", imageMetadata.isRefreshing ? "Refreshing" : "Idle", icon: "arrow.clockwise")
+            debugRow("Offline state", offlineStatusLabel, icon: "arrow.down.circle")
+            debugRow("Offline files", "\(offlinePhotos.downloadedFileCount)/\(offlinePhotos.totalFileCount)", icon: "doc.on.doc")
+            debugRow("Offline storage", formattedBytes(offlinePhotos.usageBytes), icon: "internaldrive")
+            debugRow("Pending download", formattedBytes(offlinePhotos.pendingDownloadBytes), icon: "arrow.down")
+            debugRow("Failed files", "\(offlinePhotos.failures.count)", icon: "exclamationmark.triangle")
+            debugRow("Wi-Fi only", offlinePhotos.restrictToWiFi ? "Yes" : "No", icon: "wifi")
             if let error = imageMetadata.lastErrorMessage ?? offlinePhotos.errorMessage {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
@@ -326,15 +373,15 @@ struct AdminDebugView: View {
 
     private var permissionsAndRuntimeSection: some View {
         Section {
-            debugRow("Location permission", locationPermissionLabel)
-            debugRow("Notification permission", notificationStatus)
-            debugRow("Protected data", UIApplication.shared.isProtectedDataAvailable ? "Available" : "Locked")
-            debugRow("Low Power Mode", ProcessInfo.processInfo.isLowPowerModeEnabled ? "On" : "Off")
-            debugRow("Thermal state", thermalStateLabel)
-            debugRow("Battery", batteryLabel)
-            debugRow("Physical memory", formattedBytes(Int64(ProcessInfo.processInfo.physicalMemory)))
-            debugRow("Free disk", freeDiskLabel)
-            debugRow("Process uptime", uptimeLabel)
+            debugRow("Location permission", locationPermissionLabel, icon: "location")
+            debugRow("Notification permission", notificationStatus, icon: "bell")
+            debugRow("Protected data", UIApplication.shared.isProtectedDataAvailable ? "Available" : "Locked", icon: "lock")
+            debugRow("Low Power Mode", ProcessInfo.processInfo.isLowPowerModeEnabled ? "On" : "Off", icon: "battery.25percent")
+            debugRow("Thermal state", thermalStateLabel, icon: "thermometer.medium")
+            debugRow("Battery", batteryLabel, icon: "battery.100percent")
+            debugRow("Physical memory", formattedBytes(Int64(ProcessInfo.processInfo.physicalMemory)), icon: "memorychip")
+            debugRow("Free disk", freeDiskLabel, icon: "internaldrive")
+            debugRow("Process uptime", uptimeLabel, icon: "timer")
         } header: {
             Text("Permissions & Runtime").textCase(nil)
         }
@@ -342,15 +389,15 @@ struct AdminDebugView: View {
 
     private var connectivitySection: some View {
         Section {
-            debugRow("settings.admin.debug.watch_support".localized, WCSession.isSupported() ? "Yes" : "No")
+            debugRow("settings.admin.debug.watch_support".localized, WCSession.isSupported() ? "Yes" : "No", icon: "applewatch")
             if WCSession.isSupported() {
                 let session = WCSession.default
-                debugRow("settings.admin.debug.watch_paired".localized, session.isPaired ? "Yes" : "No")
-                debugRow("settings.admin.debug.watch_installed".localized, session.isWatchAppInstalled ? "Yes" : "No")
-                debugRow("settings.admin.debug.watch_reachable".localized, session.isReachable ? "Yes" : "No")
-                debugRow("settings.admin.debug.watch_activation".localized, "\(session.activationState.rawValue)")
+                debugRow("settings.admin.debug.watch_paired".localized, session.isPaired ? "Yes" : "No", icon: "applewatch")
+                debugRow("settings.admin.debug.watch_installed".localized, session.isWatchAppInstalled ? "Yes" : "No", icon: "app")
+                debugRow("settings.admin.debug.watch_reachable".localized, session.isReachable ? "Yes" : "No", icon: "antenna.radiowaves.left.and.right")
+                debugRow("settings.admin.debug.watch_activation".localized, "\(session.activationState.rawValue)", icon: "link")
             }
-            debugRow("settings.admin.debug.notifications".localized, notificationStatus)
+            debugRow("settings.admin.debug.notifications".localized, notificationStatus, icon: "bell")
 
             Button {
                 WatchConnectivityManager.shared.sendFavoritesIfReachable()
@@ -466,41 +513,65 @@ struct AdminDebugView: View {
         }
     }
 
-    private var navigationSection: some View {
+    private var appIconSection: some View {
         Section {
-            Button {
-                NotificationCenter.default.post(name: NSNotification.Name("SwitchToHomeTab"), object: nil)
-                statusMessage = "settings.admin.debug.sent_home".localized
-            } label: {
-                Label("settings.admin.debug.go_home".localized, systemImage: "house")
+            HStack(spacing: 12) {
+                appIconCard(for: .defaultIcon)
+                appIconCard(for: .hauntedIcon)
+            }
+            .padding(.vertical, 4)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            .listRowBackground(Color.clear)
+
+            if let status = logoManager.statusMessage {
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
-            Button {
-                NotificationCenter.default.post(name: NSNotification.Name("ScrollToTop"), object: nil)
-                statusMessage = "settings.admin.debug.sent_scroll_top".localized
-            } label: {
-                Label("settings.admin.debug.scroll_home_top".localized, systemImage: "arrow.up.to.line")
-            }
-
-            Button {
-                NotificationCenter.default.post(name: .shortcutMap, object: nil)
-                statusMessage = "settings.admin.debug.sent_map".localized
-            } label: {
-                Label("settings.admin.debug.go_map".localized, systemImage: "map")
-            }
-
-            Button {
-                NotificationCenter.default.post(name: .shortcutFavorites, object: nil)
-                statusMessage = "settings.admin.debug.sent_favorites".localized
-            } label: {
-                Label("settings.admin.debug.go_favorites".localized, systemImage: "heart")
+            if logoManager.isManualOverrideActive {
+                Button {
+                    logoManager.restoreSeasonalSchedule()
+                } label: {
+                    Label("Restore Seasonal Schedule (Automatic)", systemImage: "calendar.badge.clock")
+                }
             }
         } header: {
-            Text("settings.admin.debug.section.navigation".localized)
-                .textCase(nil)
+            Text("App Icon").textCase(nil)
         } footer: {
-            Text("settings.admin.debug.navigation_footer".localized)
+            Text("Tap an icon to switch between Default and Haunted (Halloween). The active icon is highlighted with a blue outline.")
         }
+    }
+
+    private func appIconCard(for choice: AppLogoManager.AppIconChoice) -> some View {
+        let isSelected = logoManager.activeChoice == choice
+
+        return Button {
+            logoManager.selectIcon(choice)
+        } label: {
+            VStack(spacing: 8) {
+                Image(choice.assetName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .shadow(color: Color.black.opacity(0.12), radius: 4, x: 0, y: 2)
+
+                Text(choice.displayName)
+                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(Color.primary)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(1, contentMode: .fit)
+            .background(Color(uiColor: .secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(isSelected ? Color.accentColor : Color(uiColor: .separator).opacity(0.35), lineWidth: isSelected ? 3 : 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var testResultsSection: some View {
@@ -526,30 +597,20 @@ struct AdminDebugView: View {
 
     // MARK: - Helpers
 
-    @ViewBuilder
-    private func debugRow(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
+    private func debugRow(_ title: String, _ value: String, icon: String) -> some View {
+        LabeledContent {
             Text(value)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
-        }
-    }
-
-    private func metricCard(_ title: String, _ value: String, _ icon: String) -> some View {
-        HStack(spacing: 9) {
-            Image(systemName: icon)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(value).font(.headline.monospacedDigit())
-                Text(title).font(.caption).foregroundStyle(.secondary)
+                .textSelection(.enabled)
+        } label: {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon)
+                    .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(.background.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var allLocationCount: Int { LocationDataManager.shared.allLocations.count }
@@ -571,7 +632,6 @@ struct AdminDebugView: View {
     private var dashboardHasWarnings: Bool {
         imageMetadata.lastErrorMessage != nil || offlinePhotos.hasFailures || !testResults.filter { !$0.passed }.isEmpty
     }
-    private var dashboardTint: Color { dashboardHasWarnings ? .orange : .green }
 
     private var offlineStatusLabel: String {
         switch offlinePhotos.status {

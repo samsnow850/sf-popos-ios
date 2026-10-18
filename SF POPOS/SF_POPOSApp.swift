@@ -22,9 +22,9 @@ struct SF_POPOSApp: App {
         // Ensure notification delegate is set up early
         _ = NotificationManager.shared
         UserDefaults.standard.removeObject(forKey: "accentColorPreference")
-        // System alerts and confirmation dialogs take their button color from the tint. Keep them
-        // neutral (black / white in dark mode) instead of the accent blue; destructive buttons stay red.
+        // Alert actions stay neutral even though the rest of the app uses blue.
         UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
+        UISwitch.appearance().onTintColor = .systemBlue
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
             OnboardingManager.shared.completeOnboarding()
@@ -34,7 +34,7 @@ struct SF_POPOSApp: App {
     
     var body: some Scene {
         WindowGroup {
-            NeutralTintRoot {
+            AppTintRoot {
                 if onboardingManager.hasCompletedOnboarding {
                     MainTabView()
                         .environmentObject(urlHandler)
@@ -57,14 +57,14 @@ struct SF_POPOSApp: App {
     }
 }
 
-// Applies the neutral interface tint throughout the app.
-private struct NeutralTintRoot<Content: View>: View {
+// Apply native iOS blue consistently in both appearances.
+private struct AppTintRoot<Content: View>: View {
     @ViewBuilder let content: () -> Content
     
     var body: some View {
         content()
-            .tint(Color.primary)
-            .accentColor(Color.primary)
+            .tint(Color(uiColor: .systemBlue))
+            .accentColor(Color(uiColor: .systemBlue))
     }
 }
 

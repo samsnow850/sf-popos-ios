@@ -303,10 +303,10 @@ struct ContentView: View {
             }) {
                 Text("button.clear_all_filters".localized)
                     .font(.headline)
-                    .foregroundColor(Color(.systemBackground))
+                    .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.primary)
+                    .background(Color.accentColor)
                     .cornerRadius(12)
             }
             .accessibilityIdentifier("home-reset-results")
@@ -348,8 +348,7 @@ struct ContentView: View {
                 }
             }
             .navigationTitle(homeTitle)
-            .navigationBarTitleDisplayMode(.large)
-            .centeredLargeTitle(homeTitle)
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear(perform: refreshHomeTitle)
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { refreshHomeTitle() }
@@ -516,7 +515,7 @@ struct DiscoveryQuickFilterBar: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 38)
                 .background(

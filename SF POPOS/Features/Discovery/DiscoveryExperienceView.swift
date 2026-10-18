@@ -17,6 +17,7 @@ struct SmartSurpriseSheet: View {
                 else { categoryList }
             }
             .navigationTitle("Surprise Me")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
         .presentationDetents([.large])

@@ -89,6 +89,7 @@ fileprivate struct DeleteButtonView<Content: View>: View {
     @ViewBuilder var content: Content
     var action: (_ confirmedDelete: Bool) -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var destructiveCountdownRemaining: Int = 0
 
     var body: some View {
@@ -109,6 +110,14 @@ fileprivate struct DeleteButtonView<Content: View>: View {
             .compositingGroup()
             .geometryGroup()
             .background(.background, in: clipShape)
+            .overlay {
+                if colorScheme == .dark {
+                    let radius = properties.animate ? cornerRadius.destination : cornerRadius.source
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                        .opacity(animate ? 1 : 0)
+                }
+            }
             .blur(radius: animate ? 0 : 10)
             .opacity(animate ? 1 : 0)
             .background {

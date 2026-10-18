@@ -97,9 +97,12 @@ struct PlaceContributionDetailView: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .tint(.primary)
+        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("contribute.admin.detail.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
         .onAppear {
             loadContribution()
         }

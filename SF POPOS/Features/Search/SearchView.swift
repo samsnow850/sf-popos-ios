@@ -168,7 +168,7 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("nav.search".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, isPresented: $isSearchFocused)
             .navigationDestination(isPresented: Binding(
                 get: { selectedLocation != nil },

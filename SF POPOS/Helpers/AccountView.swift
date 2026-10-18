@@ -166,7 +166,7 @@ struct AccountView: View {
                             subtitle: isEmailPasswordConnected
                                 ? emailAddress
                                 : "account.email_password.connect_subtitle".localized,
-                            iconTint: .accentColor,
+                            iconTint: .primary,
                             connected: isEmailPasswordConnected,
                             isBusy: updatingProviderID == EmailAuthProviderID,
                             onConnect: { presentedSheet = .addEmailPassword },
@@ -245,7 +245,9 @@ struct AccountView: View {
                 }
             }
             .navigationTitle("account.title".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
+            .tint(.primary)
+            .toolbar(.hidden, for: .tabBar)
             .onAppear {
                 loadProfileImage()
                 authManager.refreshCurrentUser()
@@ -451,7 +453,7 @@ struct AccountView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(.systemBackground))
                         .frame(width: 30, height: 30)
-                        .background(Circle().fill(Color.accentColor))
+                        .background(Circle().fill(Color.primary))
                         .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2))
                 }
                 .disabled(isLoading)
@@ -505,6 +507,7 @@ struct AccountView: View {
                         Label("account.copy_email".localized, systemImage: "doc.on.doc")
                     }
                 }
+                .tint(.primary)
             }
 
             if let uid = authManager.user?.uid {
@@ -524,6 +527,7 @@ struct AccountView: View {
                         Label("account.copy_user_id".localized, systemImage: "doc.on.doc")
                     }
                 }
+                .tint(.primary)
             }
 
             if let createdAt = authManager.userProfile?.createdAt {
@@ -620,6 +624,7 @@ struct AccountView: View {
                 Label("account.copy_date".localized, systemImage: "doc.on.doc")
             }
         }
+        .tint(.primary)
     }
 
     private var deleteAccountButton: some View {
@@ -939,7 +944,7 @@ private struct SFAccountInfoRow: View {
     let icon: String
     let title: String
     let value: String
-    var iconTint: Color = .accentColor
+    var iconTint: Color = .primary
     var valueColor: Color = .primary
     var trailingSystemName: String?
     var monospaced = false
@@ -955,6 +960,7 @@ private struct SFAccountInfoRow: View {
                         Label(copyTitle, systemImage: "doc.on.doc")
                     }
                 }
+                .tint(.primary)
                 .accessibilityAction(named: Text(copyTitle), onCopy)
         } else {
             rowContent
@@ -984,7 +990,7 @@ private struct SFAccountInfoRow: View {
             if let trailingSystemName {
                 Image(systemName: trailingSystemName)
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.primary)
             }
         }
         .padding(.horizontal, 16)
@@ -997,7 +1003,7 @@ private struct SFAccountNavigationRow: View {
     let icon: String
     let title: String
     var subtitle: String?
-    var iconTint: Color = .accentColor
+    var iconTint: Color = .primary
     var titleColor: Color = .primary
     let onTap: () -> Void
 
@@ -1049,7 +1055,7 @@ private struct SFAccountProviderRow: View {
                 if let iconSystemName {
                     Image(systemName: iconSystemName)
                         .font(.system(size: 20))
-                        .foregroundStyle(iconTint ?? .accentColor)
+                        .foregroundStyle(iconTint ?? .primary)
                 } else if let iconAssetName {
                     Image(iconAssetName)
                         .resizable()
@@ -1081,13 +1087,13 @@ private struct SFAccountProviderRow: View {
                 }
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 18))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.primary)
             } else {
                 Button("account.connected_accounts.connect".localized) {
                     onConnect?()
                 }
                 .font(.caption.weight(.medium))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Color.primary)
                 .buttonStyle(.plain)
                 .disabled(onConnect == nil)
             }

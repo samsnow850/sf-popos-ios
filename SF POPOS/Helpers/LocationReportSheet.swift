@@ -260,7 +260,7 @@ private struct IssueToggleRow: View {
             }
         }
         .toggleStyle(.switch)
-        .tint(tint)
+        .tint(Color("AccentColor"))
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .accessibilityLabel(title)

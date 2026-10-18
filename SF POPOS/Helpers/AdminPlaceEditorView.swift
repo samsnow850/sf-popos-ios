@@ -34,6 +34,8 @@ struct AdminPlaceEditorView: View {
     @State private var photoPendingReplace: String?
     @State private var replacePickerItem: PhotosPickerItem?
     @State private var showResetConfirm = false
+    @State private var pendingClosureStatus: Bool?
+    @State private var didLoadFields = false
     @State private var actionInProgress = false
     @State private var actionMessage: String?
     @State private var showActionAlert = false
@@ -59,19 +61,28 @@ struct AdminPlaceEditorView: View {
                 }
             }
         }
+        .tint(.primary)
         .navigationTitle("admin.place.editor.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("admin.place.save".localized) {
                     saveInfo()
                 }
                 .fontWeight(.semibold)
+                .foregroundStyle(.primary)
+                .tint(.primary)
                 .disabled(actionInProgress || bundled == nil)
             }
         }
-        .onAppear { loadFields() }
+        .onAppear {
+            if !didLoadFields {
+                loadFields()
+                didLoadFields = true
+            }
+        }
         .sheet(isPresented: $showWeeklyHoursEditor) {
             AdminWeeklyHoursEditorView(schedule: $weeklyHoursSchedule) {
                 publishHours()
@@ -108,6 +119,26 @@ struct AdminPlaceEditorView: View {
                     Text("admin.place.delete_photo_confirm".localized)
                 }
                 .confirmationDialog(
+                    pendingClosureStatus == true ? "Mark permanently closed?" : "Reopen this place?",
+                    isPresented: Binding(
+                        get: { pendingClosureStatus != nil },
+                        set: { if !$0 { pendingClosureStatus = nil } }
+                    ),
+                    titleVisibility: .visible
+                ) {
+                    Button(pendingClosureStatus == true ? "Mark permanently closed" : "Reopen place",
+                           role: pendingClosureStatus == true ? .destructive : nil) {
+                        if let closed = pendingClosureStatus {
+                            isPermanentlyClosed = closed
+                            setClosed(closed)
+                        }
+                        pendingClosureStatus = nil
+                    }
+                    Button("button.cancel".localized, role: .cancel) { pendingClosureStatus = nil }
+                } message: {
+                    Text("This updates the place’s status for everyone in the app. Its opening hours are kept separately.")
+                }
+                .confirmationDialog(
                     "admin.place.reset_confirm_title".localized,
                     isPresented: $showResetConfirm,
                     titleVisibility: .visible
@@ -139,26 +170,93 @@ struct AdminPlaceEditorView: View {
     @ViewBuilder
     private func editorList(location: POPOSLocation, bundled: POPOSLocation) -> some View {
         List {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(location.localizedName).font(.headline)
+                        Text(location.address).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "building.2").foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+            }
             visibilitySection
             statusSection
             hoursSection(location: location, bundled: bundled)
-            infoSection(bundled: bundled)
-            discoverySection
+            Section {
+                NavigationLink {
+                    editorPage("Place details") { infoSection(bundled: bundled) }
+                } label: {
+                    editorDestination("Place details", subtitle: "Name, address, description & amenities", icon: "square.and.pencil")
+                }
+                NavigationLink {
+                    editorPage("Map coordinates") { coordinatesSection(bundled: bundled) }
+                } label: {
+                    editorDestination("Map coordinates", subtitle: "Latitude & longitude", icon: "mappin.and.ellipse")
+                }
+                NavigationLink {
+                    editorPage("Discovery & access") { discoverySection }
+                } label: {
+                    editorDestination("Discovery & access", subtitle: "Tags, entrance notes & verification", icon: "sparkle.magnifyingglass")
+                }
+            } header: {
+                Text("Edit place")
+            } footer: {
+                Text("Save publishes changes to place details, map coordinates, and discovery information.")
+            }
             photosSection(location: location)
             resetSection
         }
         .listStyle(.insetGrouped)
+        .modifier(SoftHeaderScrollEdgeModifier())
+    }
+
+    private func editorDestination(_ title: String, subtitle: String, icon: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).foregroundStyle(.primary)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 3)
+        } icon: {
+            Image(systemName: icon).foregroundStyle(.secondary)
+        }
+    }
+
+    private func editorPage<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        List { content() }
+            .disabled(actionInProgress)
+            .listStyle(.insetGrouped)
+            .modifier(SoftHeaderScrollEdgeModifier())
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .tint(.primary)
+            .hideTabBarWhenVisible()
+            .toolbar(.hidden, for: .tabBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("admin.place.save".localized) { saveInfo() }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.primary)
+                        .tint(.primary)
+                        .disabled(actionInProgress)
+                }
+            }
     }
 
     private var visibilitySection: some View {
         Section {
-            Toggle("admin.place.visible_in_app".localized, isOn: Binding(
+            Toggle(isOn: Binding(
                 get: { !isHidden },
                 set: { newValue in
                     isHidden = !newValue
                     setHidden(!newValue)
                 }
-            ))
+            )) {
+                Label("admin.place.visible_in_app".localized, systemImage: "eye")
+            }
+            .tint(Color("AccentColor"))
         } header: {
             Text("admin.place.section.visibility".localized)
         } footer: {
@@ -168,25 +266,37 @@ struct AdminPlaceEditorView: View {
 
     private var statusSection: some View {
         Section {
-            Toggle("admin.place.permanently_closed".localized, isOn: Binding(
-                get: { isPermanentlyClosed },
-                set: { newValue in
-                    isPermanentlyClosed = newValue
-                    setClosed(newValue)
-                }
-            ))
-            if isPermanentlyClosed {
-                TextField("admin.place.closed_message".localized, text: $closedMessage, axis: .vertical)
-                    .lineLimit(2...4)
+            LabeledContent {
+                Text(isPermanentlyClosed ? "admin.places.closed".localized : "Operating")
+                    .foregroundStyle(.secondary)
+            } label: {
+                Label("Status", systemImage: "building.2.crop.circle")
             }
+            if isPermanentlyClosed {
+                editorTextField("admin.place.closed_message".localized, icon: "text.bubble", text: $closedMessage,
+                                placeholder: "admin.place.closed_message".localized)
+            }
+            Button(role: isPermanentlyClosed ? nil : .destructive) {
+                pendingClosureStatus = !isPermanentlyClosed
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: isPermanentlyClosed ? "arrow.uturn.backward" : "xmark.octagon")
+                        .foregroundStyle(isPermanentlyClosed ? Color.primary : Color.red)
+                    Text(isPermanentlyClosed ? "Reopen place" : "Mark permanently closed")
+                        .foregroundStyle(isPermanentlyClosed ? Color.primary : Color.red)
+                }
+            }
+            .tint(isPermanentlyClosed ? .primary : .red)
         } header: {
-            Text("admin.place.section.closed".localized)
+            Text("Place status")
+        } footer: {
+            Text("Permanent closure is separate from opening hours. Status changes publish immediately after confirmation.")
         }
     }
 
     private func hoursSection(location: POPOSLocation, bundled: POPOSLocation) -> some View {
         Section {
-            Text(LocationOverrides.effectiveHours(for: location))
+            Label(LocationOverrides.effectiveHours(for: location), systemImage: "clock")
                 .font(.subheadline)
             Button {
                 weeklyHoursSchedule = POPOSWeeklyHoursSchedule.parse(
@@ -197,9 +307,15 @@ struct AdminPlaceEditorView: View {
                 Label("admin.place.edit_hours".localized, systemImage: "clock")
             }
             if LocationOverrides.override(for: locationName)?.hasHoursOverride == true {
-                Button("admin.place.reset_hours".localized, role: .destructive) {
-                    restoreHours()
+                Button(role: .destructive) { restoreHours() } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.counterclockwise")
+                            .foregroundStyle(Color.red)
+                        Text("admin.place.reset_hours".localized)
+                            .foregroundStyle(Color.red)
+                    }
                 }
+                .tint(.red)
             }
         } header: {
             Text("admin.place.section.hours".localized)
@@ -208,66 +324,78 @@ struct AdminPlaceEditorView: View {
         }
     }
 
+    @ViewBuilder
     private func infoSection(bundled: POPOSLocation) -> some View {
         Section {
-            LabeledContent("admin.place.display_name".localized) {
-                TextField(bundled.name, text: $displayName)
-                    .multilineTextAlignment(.trailing)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("admin.place.address".localized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                TextField(bundled.address, text: $address, axis: .vertical)
-                    .lineLimit(2...4)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("admin.place.description".localized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                TextField(bundled.description, text: $descriptionText, axis: .vertical)
-                    .lineLimit(3...8)
-            }
-            LabeledContent("admin.place.type".localized) {
-                TextField(bundled.type ?? "", text: $type)
-                    .multilineTextAlignment(.trailing)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("admin.place.amenities".localized)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                TextField(bundled.amenities ?? "", text: $amenities, axis: .vertical)
-                    .lineLimit(1...3)
-            }
-            LabeledContent("admin.place.latitude".localized) {
-                TextField(bundledLatitudeText(bundled), text: $latitudeText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-            }
-            LabeledContent("admin.place.longitude".localized) {
-                TextField(bundledLongitudeText(bundled), text: $longitudeText)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-            }
+            editorTextField("admin.place.display_name".localized, icon: "building.2", text: $displayName, placeholder: bundled.name)
+            editorTextField("admin.place.address".localized, icon: "mappin.and.ellipse", text: $address, placeholder: bundled.address)
+            editorTextField("admin.place.type".localized, icon: "square.grid.2x2", text: $type, placeholder: bundled.type ?? "")
         } header: {
-            Text("admin.place.section.info".localized)
+            Text("Identity")
+        }
+        Section {
+            editorTextField("admin.place.description".localized, icon: "text.alignleft", text: $descriptionText, placeholder: bundled.description)
+            editorTextField("admin.place.amenities".localized, icon: "list.bullet", text: $amenities, placeholder: bundled.amenities ?? "")
+        } header: {
+            Text("About this place")
+        }
+    }
+
+    private func editorTextField(_ title: String, icon: String, text: Binding<String>, placeholder: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+            TextField(placeholder, text: text, axis: .vertical)
+                .lineLimit(1...8)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func coordinatesSection(bundled: POPOSLocation) -> some View {
+        Section {
+            editorTextField("admin.place.latitude".localized, icon: "globe.americas", text: $latitudeText, placeholder: bundledLatitudeText(bundled))
+                .keyboardType(.numbersAndPunctuation)
+            editorTextField("admin.place.longitude".localized, icon: "globe.americas", text: $longitudeText, placeholder: bundledLongitudeText(bundled))
+                .keyboardType(.numbersAndPunctuation)
+        } header: {
+            Text("Map coordinates")
+        } footer: {
+            Text("Use signed decimal coordinates, such as 37.789 and -122.401.")
         }
     }
 
     private var discoverySection: some View {
         Section {
-            TextField("Access notes (lobby, elevator, entrance)", text: $accessNotes, axis: .vertical).lineLimit(2...5)
+            editorTextField("Access notes", icon: "door.left.hand.open", text: $accessNotes, placeholder: "Lobby, elevator, or entrance instructions")
             ForEach(POPOSDiscoveryTag.allCases, id: \.self) { tag in
-                Toggle(tag.rawValue.replacingOccurrences(of: "([a-z])([A-Z])", with: "$1 $2", options: .regularExpression).capitalized, isOn: Binding(
+                Toggle(isOn: Binding(
                     get: { discoveryTags.contains(tag) },
                     set: { if $0 { discoveryTags.insert(tag) } else { discoveryTags.remove(tag) } }
-                ))
+                )) {
+                    Label(tag.rawValue.capitalized, systemImage: discoveryIcon(tag))
+                }
+                .tint(Color("AccentColor"))
             }
             Button { markVerified() } label: { Label("Mark information verified now", systemImage: "checkmark.seal") }
         } header: {
             Text("Discovery & trust")
         } footer: {
             Text("Quiet, accessibility, and special access details should be curated here instead of inferred from descriptions.")
+        }
+    }
+
+    private func discoveryIcon(_ tag: POPOSDiscoveryTag) -> String {
+        switch tag {
+        case .indoor: "building.2"
+        case .outdoor: "sun.max"
+        case .rooftop: "building.2.crop.circle"
+        case .quiet: "speaker.slash"
+        case .lunch: "fork.knife"
+        case .accessible: "figure.roll"
+        case .food: "carrot"
+        case .restrooms: "figure.stand"
+        case .seating: "chair"
         }
     }
 
@@ -315,12 +443,12 @@ struct AdminPlaceEditorView: View {
             }
 
             if LocationOverrides.shouldSuppressImages(for: location) {
-                Button("admin.place.show_photos".localized) {
-                    setSuppressImages(false)
+                Button { setSuppressImages(false) } label: {
+                    Label("admin.place.show_photos".localized, systemImage: "eye")
                 }
             } else {
-                Button("admin.place.hide_photos".localized, role: .destructive) {
-                    setSuppressImages(true)
+                Button { setSuppressImages(true) } label: {
+                    Label("admin.place.hide_photos".localized, systemImage: "eye.slash")
                 }
             }
         } header: {
@@ -335,11 +463,11 @@ struct AdminPlaceEditorView: View {
                 placeholderIconSize: 18,
                 showsPlaceholderSubtitle: false
             )
-            .frame(width: 120, height: 90)
+            .frame(width: 180, height: 135)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             if let path = request.storagePath {
-                HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 12) {
                     PhotosPicker(
                         selection: Binding(
                             get: { photoPendingReplace == path ? replacePickerItem : nil },
@@ -350,30 +478,56 @@ struct AdminPlaceEditorView: View {
                         ),
                         matching: .images
                     ) {
-                        Text("admin.place.replace_photo".localized)
-                            .font(.caption)
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                            Text("admin.place.replace_photo".localized)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(Color.primary)
                     }
-                    Button("admin.place.delete_photo".localized, role: .destructive) {
+                    .tint(.primary)
+
+                    Button(role: .destructive) {
                         photoPendingDelete = path
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "trash")
+                                .foregroundStyle(Color.red)
+                            Text("admin.place.delete_photo".localized)
+                                .foregroundStyle(Color.red)
+                        }
+                        .font(.caption)
                     }
-                    .font(.caption)
+                    .tint(.red)
                 }
             }
         }
+        .frame(width: 180, alignment: .leading)
+        .buttonStyle(.borderless)
     }
 
     private var resetSection: some View {
         Section {
-            Button("admin.place.reset".localized, role: .destructive) {
+            Button(role: .destructive) {
                 showResetConfirm = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.counterclockwise")
+                        .foregroundStyle(Color.red)
+                    Text("admin.place.reset".localized)
+                        .foregroundStyle(Color.red)
+                }
             }
+            .tint(.red)
         }
     }
 
     private func adminPhotoRequests(for location: POPOSLocation) -> [POPOSImageRequest] {
         _ = imageMetadata.catalog.fetchedAt
         if let set = POPOSImageCatalogStore.imageSet(for: location), set.hasImages {
-            return set.allStoragePaths.map { path in
+            // The thumbnail is a smaller copy of the main photo, not a separate photo.
+            let paths = set.displayStoragePaths.isEmpty ? set.allStoragePaths : set.displayStoragePaths
+            return paths.map { path in
                 POPOSImageRequest(
                     storagePath: path,
                     bundledImageName: nil,
@@ -469,11 +623,13 @@ struct AdminPlaceEditorView: View {
     }
 
     private func setClosed(_ closed: Bool) {
+        actionInProgress = true
         overrideManager.applyOverride(
             locationName: locationName,
             permanentlyClosed: closed,
             closedMessage: closedMessage
         ) { result in
+            DispatchQueue.main.async { actionInProgress = false }
             if case .failure(let error) = result {
                 DispatchQueue.main.async {
                     actionMessage = error.localizedDescription

@@ -6,9 +6,69 @@
 import SwiftUI
 import POPOSShared
 
+private enum AdminPlaceVisibility: String, CaseIterable { case all = "All places", visible = "Visible", hidden = "Hidden" }
+private enum AdminPlaceStatus: String, CaseIterable { case all = "Any status", operating = "Operating", closed = "Permanently closed" }
+private enum AdminPlacePhotos: String, CaseIterable { case all = "Any photos", shown = "Shown", hidden = "Hidden", missing = "Missing photos", review = "Under review" }
+private enum AdminPlaceEdits: String, CaseIterable { case all = "Any edits", edited = "With overrides", bundled = "Bundled data only" }
+
 struct AdminPlacesListView: View {
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @State private var searchText = ""
+    @State private var visibilityFilter: AdminPlaceVisibility = .all
+    @State private var statusFilter: AdminPlaceStatus = .all
+    @State private var photoFilter: AdminPlacePhotos = .all
+    @State private var editsFilter: AdminPlaceEdits = .all
+    @State private var typeFilter = ""
+
+    private var hasFilters: Bool {
+        visibilityFilter != .all || statusFilter != .all || photoFilter != .all || editsFilter != .all || !typeFilter.isEmpty
+    }
+
+    private var placeTypes: [String] {
+        Array(Set(LocationOverrides.resolvedCatalog().compactMap(\.type).filter { !$0.isEmpty })).sorted()
+    }
+
+    private func clearFilters() {
+        visibilityFilter = .all
+        statusFilter = .all
+        photoFilter = .all
+        editsFilter = .all
+        typeFilter = ""
+    }
+
+    private func matchesFilters(_ location: POPOSLocation) -> Bool {
+        let override = LocationOverrides.override(for: location.name)
+        let hidden = LocationOverrides.isHidden(location)
+        let closed = LocationOverrides.isPermanentlyClosed(location)
+        let hasPhotos = imageMetadata.catalog.imageSet(for: location)?.hasImages == true
+            || location.hasBundledImage
+        let photosHidden = LocationOverrides.shouldSuppressImages(for: location)
+        switch visibilityFilter {
+        case .all: break
+        case .visible: if hidden { return false }
+        case .hidden: if !hidden { return false }
+        }
+        switch statusFilter {
+        case .all: break
+        case .operating: if closed { return false }
+        case .closed: if !closed { return false }
+        }
+        switch photoFilter {
+        case .all: break
+        case .shown: if !hasPhotos || photosHidden { return false }
+        case .hidden: if !photosHidden { return false }
+        case .missing: if hasPhotos { return false }
+        case .review: if override?.photosUnderReview != true { return false }
+        }
+        switch editsFilter {
+        case .all: break
+        case .edited: if override == nil { return false }
+        case .bundled: if override != nil { return false }
+        }
+        return typeFilter.isEmpty || location.type == typeFilter
+    }
+
     @State private var pendingHideLocation: POPOSLocation?
     @State private var actionMessage: String?
     @State private var showActionAlert = false
@@ -27,43 +87,65 @@ struct AdminPlacesListView: View {
                     || location.address.localizedCaseInsensitiveContains(searchText)
             }
         }
-        return filtered.sorted {
+        return filtered.filter(matchesFilters).sorted {
             $0.localizedName.localizedCaseInsensitiveCompare($1.localizedName) == .orderedAscending
         }
     }
 
     var body: some View {
         List {
-            ForEach(places) { location in
-                NavigationLink(destination: AdminPlaceEditorView(locationName: location.name)) {
-                    AdminPlaceRowView(location: location)
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    let hidden = LocationOverrides.isHidden(location)
-                    Button {
-                        if hidden {
-                            setHidden(false, for: location)
-                        } else {
-                            pendingHideLocation = location
-                        }
-                    } label: {
-                        Label(
-                            hidden ? "admin.places.show".localized : "admin.places.hide".localized,
-                            systemImage: hidden ? "eye" : "eye.slash"
-                        )
+            Section {
+                ForEach(places) { location in
+                    NavigationLink(destination: AdminPlaceEditorView(locationName: location.name)) {
+                        AdminPlaceRowView(location: location)
                     }
-                    .tint(hidden ? .green : .orange)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        let hidden = LocationOverrides.isHidden(location)
+                        Button {
+                            if hidden {
+                                setHidden(false, for: location)
+                            } else {
+                                pendingHideLocation = location
+                            }
+                        } label: {
+                            Label(
+                                hidden ? "admin.places.show".localized : "admin.places.hide".localized,
+                                systemImage: hidden ? "eye" : "eye.slash"
+                            )
+                        }
+                        .tint(hidden ? .green : .orange)
+                    }
                 }
+            } header: {
+                Text("\(places.count) places")
+                    .textCase(nil)
+            } footer: {
+                if hasFilters { Text("Filters are applied. Use the filter menu to change or clear them.") }
             }
         }
         .listStyle(.insetGrouped)
+        .tint(.primary)
+        .modifier(SoftHeaderScrollEdgeModifier())
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { filtersMenu }
+        }
         .navigationTitle("admin.places.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
         .searchable(text: $searchText, prompt: "admin.places.search".localized)
         .overlay {
             if places.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+                ContentUnavailableView {
+                    Label("No matching places", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("Try another search or clear your filters.")
+                } actions: {
+                    Button("Clear search & filters") {
+                        searchText = ""
+                        clearFilters()
+                    }
+                }
             }
         }
         .disabled(actionInProgress)
@@ -93,6 +175,45 @@ struct AdminPlacesListView: View {
                     Button("button.ok".localized, role: .cancel) { }
                 }
         }
+    }
+
+    private var filtersMenu: some View {
+        Menu {
+            Menu {
+                Picker("Visibility", selection: $visibilityFilter) {
+                    ForEach(AdminPlaceVisibility.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.inline)
+            } label: { Label("Visibility", systemImage: "eye") }
+            Menu {
+                Picker("Status", selection: $statusFilter) {
+                    ForEach(AdminPlaceStatus.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.inline)
+            } label: { Label("Status", systemImage: "building.2.crop.circle") }
+            Menu {
+                Picker("Photos", selection: $photoFilter) {
+                    ForEach(AdminPlacePhotos.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.inline)
+            } label: { Label("Photos", systemImage: "photo.stack") }
+            Menu {
+                Picker("Edits", selection: $editsFilter) {
+                    ForEach(AdminPlaceEdits.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.inline)
+            } label: { Label("Edits", systemImage: "slider.horizontal.3") }
+            Menu {
+                Picker("Place type", selection: $typeFilter) {
+                    Text("All types").tag("")
+                    ForEach(placeTypes, id: \.self) { Text($0).tag($0) }
+                }.pickerStyle(.inline)
+            } label: { Label("Place type", systemImage: "square.grid.2x2") }
+            Divider()
+            Button("Clear filters", systemImage: "arrow.counterclockwise") { clearFilters() }
+                .disabled(!hasFilters)
+        } label: {
+            Label("Filters", systemImage: hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .foregroundStyle(Color.primary)
+        }
+        .tint(.primary)
+        .accessibilityValue(hasFilters ? "Filters active" : "All places")
     }
 
     private func setHidden(_ hidden: Bool, for location: POPOSLocation) {

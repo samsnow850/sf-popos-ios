@@ -541,7 +541,37 @@ describe("placeContributions", () => {
     );
   });
 
-  it("rejects an empty photo list", async () => {
+  it("accepts an empty photo list when another contribution field is provided", async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(userDb(), "placeContributions/c1"),
+        validContribution("c1", "user-uid", {
+          photoStoragePaths: [],
+          about: "Updated description of this POPOS.",
+        }),
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(userDb(), "placeContributions/c2"),
+        validContribution("c2", "user-uid", {
+          photoStoragePaths: [],
+          suggestedAmenities: ["wifi", "seating"],
+        }),
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(userDb(), "placeContributions/c3"),
+        validContribution("c3", "user-uid", {
+          photoStoragePaths: [],
+          suggestedHours: "Mon-Fri: 9am - 5pm",
+        }),
+      ),
+    );
+  });
+
+  it("rejects a submission with no photos and no other changes", async () => {
     await assertFails(
       setDoc(
         doc(userDb(), "placeContributions/c1"),

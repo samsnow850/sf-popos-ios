@@ -31,6 +31,15 @@ private enum FavoritesListFilter: CaseIterable, Hashable {
         case .visitedOnly: return "favorites.segment.visited".localized
         }
     }
+
+    /// Apple native SF Symbol icon for each filter option.
+    var iconName: String {
+        switch self {
+        case .all: return "square.grid.2x2"
+        case .favoritesOnly: return "heart"
+        case .visitedOnly: return "checkmark.circle"
+        }
+    }
 }
 
 struct FavoritesView: View {
@@ -98,7 +107,7 @@ struct FavoritesView: View {
                 }
             }
             .navigationTitle("favorites.title".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     NavigationLink {
@@ -114,13 +123,15 @@ struct FavoritesView: View {
                         Menu {
                             Picker("favorites.title".localized, selection: $favoritesListFilter) {
                                 ForEach(FavoritesListFilter.allCases, id: \.self) { filter in
-                                    Text(filter.menuLabel).tag(filter)
+                                    Label(filter.menuLabel, systemImage: filter.iconName)
+                                        .tag(filter)
                                 }
                             }
                         } label: {
-                            Image(systemName: "slider.horizontal.3")
+                            Image(systemName: "ellipsis.circle")
                                 .foregroundColor(.primary)
                         }
+                        .tint(.primary)
                         .accessibilityLabel(Text("favorites.filter.accessibility".localized))
                     }
                 }

@@ -188,8 +188,12 @@ final class PlaceContributionManager: ObservableObject {
             throw PlaceContributionError.notSignedIn
         }
         let trimmedImages = Array(images.prefix(PlaceContributionSubmission.Limits.maxPhotos))
-        guard !trimmedImages.isEmpty else {
-            throw PlaceContributionError.noPhotos
+        let hours = suggestedHours?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let aboutText = about?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let amenities = suggestedAmenities.filter { ContributionAmenityOption.allKeys.contains($0) }
+
+        guard !trimmedImages.isEmpty || (hours?.isEmpty == false) || !amenities.isEmpty || (aboutText?.isEmpty == false) else {
+            throw PlaceContributionError.noChanges
         }
 
         let contributionId = UUID().uuidString
@@ -206,9 +210,6 @@ final class PlaceContributionManager: ObservableObject {
                 uploadedPaths.append(path)
             }
 
-            let hours = suggestedHours?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let aboutText = about?.trimmingCharacters(in: .whitespacesAndNewlines)
-            let amenities = suggestedAmenities.filter { ContributionAmenityOption.allKeys.contains($0) }
             let submission = PlaceContributionSubmission(
                 id: contributionId,
                 locationName: location.name,
@@ -360,6 +361,7 @@ final class PlaceContributionManager: ObservableObject {
 enum PlaceContributionError: LocalizedError {
     case notSignedIn
     case noPhotos
+    case noChanges
     case encodeFailed
     case decodeFailed
 
@@ -369,6 +371,8 @@ enum PlaceContributionError: LocalizedError {
             return "contribute.error.sign_in".localized
         case .noPhotos:
             return "contribute.error.no_photos".localized
+        case .noChanges:
+            return "Please provide photos or suggest changes to hours, amenities, or description."
         case .encodeFailed, .decodeFailed:
             return "contribute.error.upload_failed".localized
         }

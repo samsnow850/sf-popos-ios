@@ -99,7 +99,7 @@ struct AuthSocialBrandedButtons: View {
             HStack(spacing: 16) {
                 if authManager.isLoading {
                     ProgressView()
-                        .tint(.primary)
+                        .tint(.accentColor)
                         .frame(width: 24, height: 24)
                 } else {
                     providerIcon(provider)

@@ -56,6 +56,9 @@ struct MainTabView: View {
         if #available(iOS 15.0, *) {
             UITabBar.appearance().scrollEdgeAppearance = appearance
         }
+
+        // Keep navigation headers compact across all pages
+        UINavigationBar.appearance().prefersLargeTitles = false
     }
     
     /// Binding that fires its setter on every tab press (even re-taps of the same tab),

@@ -116,6 +116,7 @@ struct OfflineGuideView: View {
                                 .foregroundStyle(Color.primary)
                         }
                     }
+                    .tint(Color("AccentColor"))
                     .disabled(pack.isDownloading)
                 }
                 .padding(16)
@@ -167,7 +168,6 @@ struct OfflineGuideView: View {
         .hideTabBarWhenVisible()
         .navigationTitle("settings.offline_guide.title".localized)
         .navigationBarTitleDisplayMode(.inline)
-        .tint(Color.primary)
         .onAppear { pack.downloadPageDidAppear() }
         .task {
             network.start()
@@ -442,7 +442,6 @@ struct OfflineGuideView: View {
                 .fontWeight(.semibold)
 
             ProgressView(value: pack.progress.fractionCompleted)
-                .tint(Color.primary)
 
             Text("settings.offline_photos.progress_files".localized(
                 with: pack.progress.finishedFileCount, pack.progress.totalFileCount
@@ -557,12 +556,10 @@ struct OfflineGuideView: View {
                 }
             }
             .fontWeight(.semibold)
-            .foregroundStyle(Color(uiColor: .systemBackground))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .tint(Color.primary)
         .disabled(!pack.canStartDownload)
     }
 

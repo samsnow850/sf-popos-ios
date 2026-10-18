@@ -29,7 +29,7 @@ struct LocationContributeSheet: View {
     @State private var showHoursEditor = false
     @FocusState private var aboutFocused: Bool
 
-    private let accent = Color.primary
+    private let accent = Color("AccentColor")
     private let maxPhotos = PlaceContributionSubmission.Limits.maxPhotos
 
     private var isSignedIn: Bool {
@@ -65,7 +65,12 @@ struct LocationContributeSheet: View {
 
     private var aboutChanged: Bool {
         let trimmed = about.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmed.isEmpty && trimmed != currentAboutText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let current = currentAboutText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed != current
+    }
+
+    private var hasChanges: Bool {
+        !selectedImages.isEmpty || !selectedPhotoItems.isEmpty || hoursEdited || amenitiesChanged || aboutChanged
     }
 
     private var reviewDiffs: [ContributionReviewDiff] {
@@ -112,7 +117,7 @@ struct LocationContributeSheet: View {
     }
 
     private var canOpenReview: Bool {
-        isSignedIn && !selectedImages.isEmpty && !isSubmitting
+        isSignedIn && hasChanges && !isSubmitting
     }
 
     var body: some View {
@@ -151,13 +156,50 @@ struct LocationContributeSheet: View {
                 }
                 .padding(20)
             }
+            .modifier(SoftHeaderScrollEdgeModifier())
             .background(Color(.systemGroupedBackground))
             .navigationTitle("contribute.title".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("button.cancel".localized) { onDismiss() }
+                    if hasChanges {
+                        Menu {
+                            Text("Are you sure you want to discard these changes?")
+                            Divider()
+                            Button(role: .destructive) {
+                                onDismiss()
+                            } label: {
+                                Label {
+                                    Text("Discard")
+                                } icon: {
+                                    Image.redTrash
+                                }
+                            }
+                            Button {
+                                // Keep editing: menu closes and editing continues
+                            } label: {
+                                Label {
+                                    Text("Keep editing")
+                                } icon: {
+                                    Image.whitePencil
+                                }
+                            }
+                        } label: {
+                            Text("button.cancel".localized)
+                                .foregroundStyle(.white)
+                        }
+                        .tint(.white)
                         .disabled(isSubmitting)
+                    } else {
+                        Button {
+                            onDismiss()
+                        } label: {
+                            Text("button.cancel".localized)
+                                .foregroundStyle(.white)
+                        }
+                        .tint(.white)
+                        .disabled(isSubmitting)
+                    }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -180,6 +222,7 @@ struct LocationContributeSheet: View {
                 hoursEdited = true
             }
         }
+        .interactiveDismissDisabled(hasChanges)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showReviewSheet) {
@@ -380,7 +423,7 @@ struct LocationContributeSheet: View {
         Text(title)
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
-            .textCase(.uppercase)
+            .textCase(nil)
     }
 
     private var privacyNotice: some View {
@@ -460,5 +503,17 @@ struct LocationContributeSheet: View {
                 }
             }
         }
+    }
+}
+
+private extension Image {
+    static var redTrash: Image {
+        let symbol = UIImage(systemName: "trash")?.withTintColor(.systemRed, renderingMode: .alwaysOriginal)
+        return symbol.map { Image(uiImage: $0) } ?? Image(systemName: "trash")
+    }
+
+    static var whitePencil: Image {
+        let symbol = UIImage(systemName: "pencil")?.withTintColor(.white, renderingMode: .alwaysOriginal)
+        return symbol.map { Image(uiImage: $0) } ?? Image(systemName: "pencil")
     }
 }

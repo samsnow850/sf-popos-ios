@@ -551,8 +551,8 @@ struct LocationMapCard: View {
                 Text("button.view_details".localized)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color.primary)
-                    .foregroundColor(Color(.systemBackground))
+                    .background(Color.accentColor)
+                    .foregroundColor(.white)
                     .cornerRadius(10)
             }
         }

@@ -26,6 +26,15 @@ enum SeasonalAppIconManager {
         let application = UIApplication.shared
         guard application.supportsAlternateIcons else { return }
 
+        // Respect manual local override set in Admin Debug on this device.
+        if UserDefaults.standard.bool(forKey: "debug_manual_icon_enabled") {
+            let manual = UserDefaults.standard.string(forKey: "debug_manual_alternate_icon")
+            let target = (manual?.isEmpty == false) ? manual : nil
+            guard application.alternateIconName != target else { return }
+            application.setAlternateIconName(target) { _ in }
+            return
+        }
+
         let desired = desiredAlternateIconName()
         guard application.alternateIconName != desired else { return }
 

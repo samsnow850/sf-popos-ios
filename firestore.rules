@@ -325,28 +325,29 @@ service cloud.firestore {
 
       function contributionPhotoPathsValid(paths) {
         return paths is list
-               && paths.size() >= 1
+               && paths.size() >= 0
                && paths.size() <= 5
-               && paths[0] is string
-               && paths[0].size() >= 1
-               && paths[0].size() <= 400
-               && paths[0].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')
-               && (paths.size() < 2
-                   || (paths[1] is string
-                       && paths[1].size() >= 1 && paths[1].size() <= 400
-                       && paths[1].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
-               && (paths.size() < 3
-                   || (paths[2] is string
-                       && paths[2].size() >= 1 && paths[2].size() <= 400
-                       && paths[2].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
-               && (paths.size() < 4
-                   || (paths[3] is string
-                       && paths[3].size() >= 1 && paths[3].size() <= 400
-                       && paths[3].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
-               && (paths.size() < 5
-                   || (paths[4] is string
-                       && paths[4].size() >= 1 && paths[4].size() <= 400
-                       && paths[4].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')));
+               && (paths.size() == 0
+                   || (paths[0] is string
+                       && paths[0].size() >= 1
+                       && paths[0].size() <= 400
+                       && paths[0].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')
+                       && (paths.size() < 2
+                           || (paths[1] is string
+                               && paths[1].size() >= 1 && paths[1].size() <= 400
+                               && paths[1].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
+                       && (paths.size() < 3
+                           || (paths[2] is string
+                               && paths[2].size() >= 1 && paths[2].size() <= 400
+                               && paths[2].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
+                       && (paths.size() < 4
+                           || (paths[3] is string
+                               && paths[3].size() >= 1 && paths[3].size() <= 400
+                               && paths[3].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))
+                       && (paths.size() < 5
+                           || (paths[4] is string
+                               && paths[4].size() >= 1 && paths[4].size() <= 400
+                               && paths[4].matches('contributionUploads/' + request.auth.uid + '/' + contributionId + '/.*')))));
       }
 
       function contributionAmenitiesValid(amenities) {
@@ -371,6 +372,10 @@ service cloud.firestore {
                && data.locationHoursSnapshot.size() <= 2000
                && contributionDeviceInfoValid(data.deviceInfo)
                && contributionPhotoPathsValid(data.photoStoragePaths)
+               && (data.photoStoragePaths.size() > 0
+                   || 'suggestedHours' in data
+                   || 'suggestedAmenities' in data
+                   || 'about' in data)
                && data.contributorUserId == request.auth.uid
                && (!('locationId' in data)
                    || (data.locationId is string

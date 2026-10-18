@@ -66,12 +66,15 @@ struct InAppNotificationsListView: View {
         }
         .navigationTitle("notifications.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             if notificationManager.unreadCount > 0 {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("notifications.mark_all_read".localized) {
                         Task { await markAllRead() }
                     }
+                    .tint(.primary)
                 }
             }
         }

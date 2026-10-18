@@ -11,6 +11,20 @@ struct LocationReportListView: View {
     @State private var isLoading = true
     @State private var errorMessage: String?
 
+    @State private var searchText = ""
+
+    private var reports: [LocationReportSubmission] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return allReports }
+        return allReports.filter { report in
+            report.locationName.lowercased().contains(query)
+                || (report.notes?.lowercased().contains(query) ?? false)
+                || (report.reporterEmail?.lowercased().contains(query) ?? false)
+                || report.locationAddressSnapshot.lowercased().contains(query)
+                || report.reportType.rawValue.lowercased().contains(query)
+        }
+    }
+
     private var dateFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
@@ -37,7 +51,7 @@ struct LocationReportListView: View {
                 }
             } else {
                 List {
-                    ForEach(allReports, id: \.id) { report in
+                    ForEach(reports, id: \.id) { report in
                         NavigationLink(destination: LocationReportDetailView(reportId: report.id)) {
                             LocationReportRowView(report: report, dateFormatter: dateFormatter)
                         }
@@ -53,14 +67,33 @@ struct LocationReportListView: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .tint(.primary)
+        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("report.admin.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
+        .searchable(text: $searchText, prompt: "Search reports...")
+        .overlay {
+            if !allReports.isEmpty && reports.isEmpty {
+                ContentUnavailableView {
+                    Label("No matching reports", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Try another search query.")
+                } actions: {
+                    Button("Clear Search") {
+                        searchText = ""
+                    }
+                }
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: loadReports) {
                     Image(systemName: "arrow.clockwise")
+                        .foregroundColor(.primary)
                 }
+                .tint(.primary)
                 .accessibilityLabel(Text("button.retry".localized))
             }
         }
@@ -104,16 +137,17 @@ private struct LocationReportRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(report.locationName)
+                Label(report.locationName, systemImage: "flag")
+                    .foregroundStyle(.primary)
                     .font(.headline)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 statusBadge(report.status)
             }
-            Text(dateFormatter.string(from: report.submittedAt))
+            Label(dateFormatter.string(from: report.submittedAt), systemImage: "calendar")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text("report.admin.list.issue_count".localized(with: report.selectedIssueCount))
+            Label("report.admin.list.issue_count".localized(with: report.selectedIssueCount), systemImage: "list.bullet")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

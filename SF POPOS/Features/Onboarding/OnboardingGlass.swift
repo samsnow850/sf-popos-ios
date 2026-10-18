@@ -13,8 +13,10 @@ extension View {
     func onboardingPrimaryButtonStyle() -> some View {
         if #available(iOS 26.0, *) {
             self.buttonStyle(.glassProminent)
+                .foregroundStyle(.white)
         } else {
             self.buttonStyle(.borderedProminent)
+                .foregroundStyle(.white)
         }
     }
 
@@ -92,7 +94,9 @@ private struct OnboardingCTAStyle: ViewModifier {
         case .primary:
             content.onboardingPrimaryButtonStyle()
         case .secondary:
-            content.onboardingSecondaryButtonStyle().tint(.primary)
+            content.onboardingSecondaryButtonStyle()
+                .foregroundStyle(.primary)
+                .tint(.primary)
         }
     }
 }

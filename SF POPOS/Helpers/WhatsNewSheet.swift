@@ -29,12 +29,14 @@ enum WhatsNewPresentation {
         UserDefaults.standard.removeObject(forKey: lastVersionShownKey)
     }
 
+    static let releaseDate = "October 20, 2026"
+
     static let highlights: [String] = [
-        "Clearer open/closed status",
-        "Getting inside directions on place details",
-        "Tap photos to view them full screen",
-        "Places with photos show up first",
-        "Fixed account deletion"
+        "Compact headers across all pages for a cleaner view",
+        "Classic native blue accent and toggles restored app-wide",
+        "Suggest updates to place details and hours without needing photos",
+        "In-app Mail compose and improved mail app selection in Contact Us",
+        "Refined favorites filters and map detail view controls"
     ]
 }
 
@@ -68,6 +70,9 @@ struct WhatsNewSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("App updated")
                     .font(.title2.bold())
+                Text(WhatsNewPresentation.releaseDate)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Text("SF POPOS \(WhatsNewPresentation.currentAppVersion) — here's what's new:")
                     .font(.body)
                     .foregroundStyle(.secondary)

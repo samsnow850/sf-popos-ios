@@ -2,15 +2,16 @@
 //  SupportEmail.swift
 //  SF POPOS
 //
-//  Drafts an email to support in the user's mail app (Mail, Gmail, or Outlook),
+//  Drafts an email to support in the user's mail app (in-app Apple Mail, Gmail, or Outlook),
 //  prefilled with a topic subject, a prompt, and app/device/account details.
 //
 
 import FirebaseAuth
+import MessageUI
 import SwiftUI
 import UIKit
 
-enum SupportEmailTopic: String, Identifiable {
+enum SupportEmailTopic: String, CaseIterable, Identifiable {
     case bug, feedback, featureIdea, general
 
     var id: String { rawValue }
@@ -66,8 +67,13 @@ enum SupportEmail {
         }
 
         var isInstalled: Bool {
-            guard let url = composeURL(subject: "", body: "") else { return false }
-            return UIApplication.shared.canOpenURL(url)
+            switch self {
+            case .mail:
+                return MFMailComposeViewController.canSendMail() || UIApplication.shared.canOpenURL(URL(string: "mailto:")!)
+            case .gmail, .outlook:
+                guard let url = composeURL(subject: "", body: "") else { return false }
+                return UIApplication.shared.canOpenURL(url)
+            }
         }
     }
 
@@ -112,10 +118,56 @@ enum SupportEmail {
     }
 }
 
+struct SupportMailDraft: Identifiable {
+    let id = UUID()
+    let to: String
+    let subject: String
+    let body: String
+}
+
+struct MailComposeView: UIViewControllerRepresentable {
+    let draft: SupportMailDraft
+    var onDismiss: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onDismiss: onDismiss)
+    }
+
+    func makeUIViewController(context: Context) -> MFMailComposeViewController {
+        let composer = MFMailComposeViewController()
+        composer.mailComposeDelegate = context.coordinator
+        composer.setToRecipients([draft.to])
+        composer.setSubject(draft.subject)
+        composer.setMessageBody(draft.body, isHTML: false)
+        return composer
+    }
+
+    func updateUIViewController(_ uiViewController: MFMailComposeViewController, context: Context) {}
+
+    final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
+        private let onDismiss: () -> Void
+
+        init(onDismiss: @escaping () -> Void) {
+            self.onDismiss = onDismiss
+        }
+
+        func mailComposeController(
+            _ controller: MFMailComposeViewController,
+            didFinishWith result: MFMailComposeResult,
+            error: Error?
+        ) {
+            controller.dismiss(animated: true) {
+                self.onDismiss()
+            }
+        }
+    }
+}
+
 /// Always asks which mail app to use before opening a prefilled support email.
 private struct SupportEmailComposerModifier: ViewModifier {
     @Binding var topic: SupportEmailTopic?
     @State private var choosingAppFor: SupportEmailTopic?
+    @State private var mailDraft: SupportMailDraft?
     @State private var fallbackURL: URL?
 
     func body(content: Content) -> some View {
@@ -126,6 +178,11 @@ private struct SupportEmailComposerModifier: ViewModifier {
                 choosingAppFor = newValue
             }
             .inAppSafariSheet(url: $fallbackURL)
+            .sheet(item: $mailDraft) { draft in
+                MailComposeView(draft: draft) {
+                    mailDraft = nil
+                }
+            }
             .neutralAlerts { host in
                 host
                     .alert(
@@ -133,8 +190,8 @@ private struct SupportEmailComposerModifier: ViewModifier {
                         isPresented: Binding(get: { choosingAppFor != nil }, set: { if !$0 { choosingAppFor = nil } }),
                         presenting: choosingAppFor
                     ) { value in
-                        Button("support.email.app.mail".localized) { open(.mail, topic: value) }
-                        Button("Gmail") { open(.gmail, topic: value) }
+                        Button("support.email.app.mail".localized) { openMail(topic: value) }
+                        Button("Gmail") { openGmail(topic: value) }
                             .disabled(!SupportEmail.MailApp.gmail.isInstalled)
                         Button("button.cancel".localized, role: .cancel) {}
                     } message: { _ in
@@ -144,8 +201,31 @@ private struct SupportEmailComposerModifier: ViewModifier {
     }
 
     @MainActor
-    private func open(_ app: SupportEmail.MailApp, topic: SupportEmailTopic) {
-        guard let url = app.composeURL(subject: SupportEmail.subject(for: topic), body: SupportEmail.body(for: topic)) else {
+    private func openMail(topic: SupportEmailTopic) {
+        if MFMailComposeViewController.canSendMail() {
+            let draft = SupportMailDraft(
+                to: SupportEmail.address,
+                subject: SupportEmail.subject(for: topic),
+                body: SupportEmail.body(for: topic)
+            )
+            // Allow alert dismissal animation to complete before presenting sheet
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                mailDraft = draft
+            }
+        } else {
+            // Fallback to mailto: scheme if in-app mail compose has no accounts configured
+            if let url = SupportEmail.MailApp.mail.composeURL(subject: SupportEmail.subject(for: topic), body: SupportEmail.body(for: topic)),
+               UIApplication.shared.canOpenURL(url) {
+                UIApplication.shared.open(url)
+            } else {
+                fallbackURL = SupportEmail.fallbackPageURL
+            }
+        }
+    }
+
+    @MainActor
+    private func openGmail(topic: SupportEmailTopic) {
+        guard let url = SupportEmail.MailApp.gmail.composeURL(subject: SupportEmail.subject(for: topic), body: SupportEmail.body(for: topic)) else {
             fallbackURL = SupportEmail.fallbackPageURL
             return
         }

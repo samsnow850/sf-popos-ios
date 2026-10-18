@@ -792,8 +792,8 @@ struct LocationDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(Color.primary)
-                        .foregroundColor(Color(.systemBackground))
+                        .background(Color("AccentColor"))
+                        .foregroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
                 .padding(.horizontal, 20)
@@ -810,6 +810,8 @@ struct LocationDetailView: View {
         .coordinateSpace(name: "locationDetailViewport")
         .modifier(SoftHeaderScrollEdgeModifier())
         .navigationBarTitleDisplayMode(.inline)
+        .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(location.localizedName)
@@ -843,6 +845,7 @@ struct LocationDetailView: View {
                         } label: {
                             Image(systemName: "ellipsis")
                                 .foregroundStyle(.primary)
+                                .foregroundColor(.primary)
                         }
                         .tint(.primary)
                         .accessibilityLabel("button.more_options".localized)
@@ -850,6 +853,7 @@ struct LocationDetailView: View {
                         Button(action: { showReportSheet = true }) {
                             Image(systemName: "flag")
                                 .foregroundStyle(.primary)
+                                .foregroundColor(.primary)
                         }
                         .tint(.primary)
                         .accessibilityLabel("report.button.accessibility".localized)
@@ -859,6 +863,7 @@ struct LocationDetailView: View {
                     Button(action: { shareLocation() }) {
                         Image(systemName: "square.and.arrow.up")
                             .foregroundStyle(.primary)
+                            .foregroundColor(.primary)
                     }
                     .tint(.primary)
                     .accessibilityLabel("Share")

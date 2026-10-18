@@ -1412,6 +1412,7 @@ struct FilterSheet: View {
                             Text("Open Now")
                         }
                     }
+                    .tint(.blue)
                 }
                 
                 // Photo Filter Section

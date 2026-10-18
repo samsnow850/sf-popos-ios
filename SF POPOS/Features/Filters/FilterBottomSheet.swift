@@ -151,6 +151,7 @@ struct FilterBottomSheet: View {
                             Text("filter.show_open_now".localized)
                         }
                     }
+                    .tint(Color("AccentColor"))
 
                     Toggle(isOn: $show24HoursOnly) {
                         HStack {
@@ -159,6 +160,7 @@ struct FilterBottomSheet: View {
                             Text("Open 24/7")
                         }
                     }
+                    .tint(Color("AccentColor"))
                 }
             }
             .modifier(SoftHeaderScrollEdgeModifier())
@@ -252,6 +254,7 @@ struct MapFilterBottomSheet: View {
                             Text("amenity.art".localized)
                         }
                     }
+                    .tint(Color("AccentColor"))
 
                     Toggle(isOn: $hasAccessibilityFilter) {
                         HStack {
@@ -260,6 +263,7 @@ struct MapFilterBottomSheet: View {
                             Text("detail.accessible".localized)
                         }
                     }
+                    .tint(Color("AccentColor"))
                 }
 
                 // Open Now Section
@@ -271,6 +275,7 @@ struct MapFilterBottomSheet: View {
                             Text("filter.open_now_label".localized)
                         }
                     }
+                    .tint(Color("AccentColor"))
                 }
             }
             .modifier(SoftHeaderScrollEdgeModifier())

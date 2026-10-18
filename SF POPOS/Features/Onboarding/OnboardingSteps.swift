@@ -113,17 +113,17 @@ struct OnboardingInterestsStep: View {
                 HStack {
                     Image(systemName: interest.systemImage)
                         .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(isSelected ? Color(.systemBackground) : Color.accentColor)
+                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
                         .frame(height: 28)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(isSelected ? Color(.systemBackground) : Color.secondary.opacity(0.5))
+                        .foregroundStyle(isSelected ? Color.white : Color.secondary.opacity(0.5))
                 }
 
                 Text(interest.titleKey.localized)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color(.systemBackground) : Color.primary)
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -470,6 +470,7 @@ struct OnboardingAccountStep: View {
                 OnboardingCTAButton(
                     title: "onboarding.continue_apple".localized,
                     systemImage: "apple.logo",
+                    style: .secondary,
                     isLoading: authManager.isLoading,
                     accessibilityID: "continue-with-apple",
                     action: onApple
@@ -512,11 +513,14 @@ struct OnboardingAccountStep: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-        .alert("onboarding.account.skip_alert.title".localized, isPresented: $showSkipAlert) {
-            Button("button.back".localized, role: .cancel) {}
-            Button("button.continue".localized, action: onSkip)
-        } message: {
-            Text("onboarding.account.skip_alert.message".localized)
+        .neutralAlerts { host in
+            host
+                .alert("onboarding.account.skip_alert.title".localized, isPresented: $showSkipAlert) {
+                    Button("button.back".localized, role: .cancel) {}
+                    Button("button.continue".localized, action: onSkip)
+                } message: {
+                    Text("onboarding.account.skip_alert.message".localized)
+                }
         }
     }
 
@@ -536,6 +540,7 @@ struct OnboardingAccountStep: View {
         .buttonBorderShape(.capsule)
         .controlSize(.extraLarge)
         .onboardingSecondaryButtonStyle()
+        .foregroundStyle(.primary)
         .tint(.primary)
         .disabled(authManager.isLoading)
         .accessibilityIdentifier("continue-with-google")

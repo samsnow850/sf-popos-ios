@@ -11,6 +11,49 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v3.0
+            Section {
+                ChangelogVersionView(
+                    version: "v3.0",
+                    date: "October 20, 2026",
+                    newFeatures: [
+                        "Compact headers across all pages for a cleaner view",
+                        "Suggest updates to place descriptions, hours, or amenities without needing photos",
+                        "Direct support for both Apple Mail and Gmail in Contact Us",
+                        "Seasonal app icon support with classic and Halloween styles"
+                    ],
+                    uiImprovements: [
+                        "Restored classic native blue accent and toggle styling across the app",
+                        "Refined Favorites dropdown with icons for All, Favorites, and Visited",
+                        "Cleaner button styling on onboarding and alerts",
+                        "Updated map detail controls and close buttons",
+                        "Hidden bottom navigation bar on notifications page"
+                    ],
+                    bugFixes: [
+                        "Fixed directions button styling from map detail view",
+                        "Fixed discard changes confirmation in suggest an update",
+                        "Removed legacy feedback section",
+                        "Fixed icon tinting and dark mode contrast across dialogs",
+                        "General performance and reliability improvements"
+                    ]
+                )
+            } header: {
+                Text("v3.0")
+            }
+
+            // v2.9
+            Section {
+                ChangelogVersionView(
+                    version: "v2.9",
+                    date: "October 12, 2026",
+                    bugFixes: [
+                        "Fixed dark mode buttons"
+                    ]
+                )
+            } header: {
+                Text("v2.9")
+            }
+
             // v2.8
             Section {
                 ChangelogVersionView(

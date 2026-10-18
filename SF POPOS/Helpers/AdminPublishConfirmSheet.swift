@@ -50,6 +50,8 @@ struct AdminPublishConfirmSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .modifier(SoftHeaderScrollEdgeModifier())
+            .tint(.primary)
             .navigationTitle(confirmation.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -65,7 +67,8 @@ struct AdminPublishConfirmSheet: View {
                         dismiss()
                     }
                     .fontWeight(.semibold)
-                    .tint(confirmation.isDestructive ? .red : .accentColor)
+                    .foregroundStyle(confirmation.isDestructive ? .red : .primary)
+                    .tint(confirmation.isDestructive ? .red : .primary)
                 }
             }
         }

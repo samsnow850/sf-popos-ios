@@ -121,9 +121,12 @@ struct LocationReportDetailView: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .tint(.primary)
+        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("report.admin.detail.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
         .onAppear { loadReport() }
         .onChange(of: bundledLocation?.name) { _, _ in loadImages() }
         .onChange(of: overrideManager.lastUpdated) { _, _ in

@@ -60,6 +60,14 @@ struct SettingsView: View {
         (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "—"
     }
     
+    private func adminDestinationTitle(_ title: String, subtitle: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).foregroundStyle(.primary)
+            Text(subtitle).font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 3)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -204,6 +212,7 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.primary)
                         }
                     }
+                    .tint(Color("AccentColor"))
                     .onChange(of: tabBarHapticsEnabled) { _, newValue in
                         // Confirm the new state with a quick haptic when turning ON
                         if newValue {
@@ -249,6 +258,7 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.primary)
                         }
                     }
+                    .tint(Color("AccentColor"))
                     .onChange(of: showNotificationOverlay) { oldValue, newValue in
                         // When overlay is dismissed, check the actual status
                         if !newValue {
@@ -376,7 +386,7 @@ struct SettingsView: View {
                     Section {
                         NavigationLink(destination: AdminPlacesListView()) {
                             Label {
-                                Text("settings.admin.places".localized)
+                                adminDestinationTitle("settings.admin.places".localized, subtitle: "Edit details, hours, visibility & photos")
                             } icon: {
                                 Image(systemName: "building.2")
                                     .foregroundStyle(Color.primary)
@@ -384,7 +394,7 @@ struct SettingsView: View {
                         }
                         NavigationLink(destination: LocationReportListView()) {
                             Label {
-                                Text("settings.admin.reports".localized)
+                                adminDestinationTitle("settings.admin.reports".localized, subtitle: "Review issues and publish corrections")
                             } icon: {
                                 Image(systemName: "flag")
                                     .foregroundStyle(Color.primary)
@@ -392,23 +402,15 @@ struct SettingsView: View {
                         }
                         NavigationLink(destination: PlaceContributionListView()) {
                             Label {
-                                Text("settings.admin.contributions".localized)
+                                adminDestinationTitle("settings.admin.contributions".localized, subtitle: "Review community updates")
                             } icon: {
                                 Image(systemName: "photo.badge.plus")
                                     .foregroundStyle(Color.primary)
                             }
                         }
-                        NavigationLink(destination: FeedbackListView()) {
-                            Label {
-                                Text("settings.admin.feedback".localized)
-                            } icon: {
-                                Image(systemName: "exclamationmark.bubble")
-                                    .foregroundStyle(Color.primary)
-                            }
-                        }
                         NavigationLink(destination: AdminDebugView()) {
                             Label {
-                                Text("settings.admin.debug".localized)
+                                adminDestinationTitle("settings.admin.debug".localized, subtitle: "Diagnostics and testing tools")
                             } icon: {
                                 Image(systemName: "ladybug")
                                     .foregroundStyle(Color.primary)
@@ -441,7 +443,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("settings.title".localized)
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .id(refreshID) // Force refresh when language changes
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("AppLanguageChanged"))) { _ in
                 refreshID = UUID()

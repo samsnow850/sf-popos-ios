@@ -17,6 +17,7 @@ struct SavedExplorationHub: View {
                 content
             }
             .navigationTitle("Saved")
+            .navigationBarTitleDisplayMode(.inline)
             .onAppear { collections.startSync() }
         }
     }
@@ -104,6 +105,7 @@ struct SavedCollectionsView: View {
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .navigationTitle("collections.title".localized)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { startCreate() } label: {
@@ -288,7 +290,7 @@ struct AddToCollectionMenu: View {
                         .stroke(containing.isEmpty ? Color(.systemGray4) : Color.accentColor.opacity(0.45), lineWidth: 1)
                 )
         }
-        .tint(Color.primary)
+        .tint(.primary)
         .accessibilityIdentifier("add-to-collection-button")
         .neutralAlerts { host in
             host

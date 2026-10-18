@@ -19,7 +19,6 @@
 		7EA1D01F2FC0000000353338 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7EFFCFD52EEB7BC000E327C8 /* SwiftUI.framework */; };
 		7EB8208B2EEE1B1200157C00 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 7EB8208A2EEE1B1200157C00 /* GoogleSignIn */; };
 		7EB8208D2EEE1B1200157C00 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 7EB8208C2EEE1B1200157C00 /* GoogleSignInSwift */; };
-		7EB820912EEE1B4600157C00 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 7EB820902EEE1B4600157C00 /* GoogleService-Info.plist */; };
 		7EC0A0032FB3000000353338 /* POPOSShared in Frameworks */ = {isa = PBXBuildFile; productRef = 7EC0A0022FB3000000353338 /* POPOSShared */; };
 /* End PBXBuildFile section */
 
@@ -115,7 +114,6 @@
 		5E4A08A72EC93E7600F18C9F /* SF POPOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "SF POPOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		5E4A08B12EC93E7600F18C9F /* SF POPOSUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "SF POPOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		7EA1D0112FC0000000353338 /* SF POPOS Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "SF POPOS Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-		7EB820902EEE1B4600157C00 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		7EFFCFD32EEB7BC000E327C8 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		7EFFCFD52EEB7BC000E327C8 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 /* End PBXFileReference section */
@@ -238,7 +236,6 @@
 		5E4A08912EC93E7300F18C9F = {
 			isa = PBXGroup;
 			children = (
-				7EB820902EEE1B4600157C00 /* GoogleService-Info.plist */,
 				5E4A089C2EC93E7300F18C9F /* SF POPOS */,
 				7EA1D0152FC0000000353338 /* SF POPOS Widgets */,
 				5E4A08AA2EC93E7600F18C9F /* SF POPOSTests */,
@@ -557,7 +554,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7EB820912EEE1B4600157C00 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -691,7 +687,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -724,7 +720,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -968,7 +964,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1006,7 +1002,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1107,7 +1103,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1137,7 +1133,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.sfpopos.app.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

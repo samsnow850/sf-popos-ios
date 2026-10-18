@@ -51,6 +51,7 @@ struct PlaceContributionListView: View {
     @State private var statusFilter: ContributionStatusFilter = .all
     @State private var contentFilter: ContributionContentFilter = .any
     @State private var filterByContributor: String?
+    @State private var searchText = ""
 
     private var dateFormatter: DateFormatter {
         let formatter = DateFormatter()
@@ -93,6 +94,16 @@ struct PlaceContributionListView: View {
         case .hasHours: items = items.filter { !($0.suggestedHours?.isEmpty ?? true) }
         case .hasAbout: items = items.filter { !($0.about?.isEmpty ?? true) }
         case .hasAmenities: items = items.filter { !$0.suggestedAmenities.isEmpty }
+        }
+
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if !query.isEmpty {
+            items = items.filter { item in
+                item.locationName.lowercased().contains(query)
+                    || (item.contributorEmail?.lowercased().contains(query) ?? false)
+                    || item.contributorUserId.lowercased().contains(query)
+                    || (item.about?.lowercased().contains(query) ?? false)
+            }
         }
 
         items.sort { lhs, rhs in
@@ -148,9 +159,26 @@ struct PlaceContributionListView: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .tint(.primary)
+        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("contribute.admin.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
+        .toolbar(.hidden, for: .tabBar)
+        .searchable(text: $searchText, prompt: "Search contributions...")
+        .overlay {
+            if !contributions.isEmpty && filteredContributions.isEmpty {
+                ContentUnavailableView {
+                    Label("No matching contributions", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Try another search query or adjust your filters.")
+                } actions: {
+                    Button("Clear Search") {
+                        searchText = ""
+                    }
+                }
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
@@ -217,12 +245,16 @@ struct PlaceContributionListView: View {
                     }
                 } label: {
                     Image(systemName: "line.3.horizontal.decrease.circle")
+                        .foregroundColor(.primary)
                 }
+                .tint(.primary)
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: loadContributions) {
                     Image(systemName: "arrow.clockwise")
+                        .foregroundColor(.primary)
                 }
+                .tint(.primary)
                 .accessibilityLabel(Text("button.retry".localized))
             }
         }

@@ -47,7 +47,7 @@ func showTabBar() {
 
 private func applyTabBarHidden(_ hidden: Bool) {
     guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-          let window = windowScene.windows.first else { return }
+          let window = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first else { return }
 
     func findAndApply(retriesRemaining: Int = 3) {
         if let tabBarController = findTabBarController(in: window.rootViewController) {
@@ -85,6 +85,7 @@ func setTabBarInteractionEnabled(_ isEnabled: Bool) {
 struct HideTabBarWhenVisibleModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
+            .toolbar(.hidden, for: .tabBar)
             .onAppear {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                     hideTabBar()

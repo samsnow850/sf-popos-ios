@@ -16,7 +16,13 @@ if lsof -nP -iTCP:"${PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
   exit 1
 fi
 
-firebase emulators:start \
+if command -v firebase >/dev/null 2>&1 && firebase --version >/dev/null 2>&1; then
+  FIREBASE_BIN=(firebase)
+else
+  FIREBASE_BIN=(npx --yes firebase-tools)
+fi
+
+"${FIREBASE_BIN[@]}" emulators:start \
   --config ../firebase.json \
   --only firestore \
   --project sf-popos-rules-test \
