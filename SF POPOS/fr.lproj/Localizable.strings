@@ -1045,7 +1045,7 @@
 "account.error.load_image" = "Failed to load image: %@";
 "account.delete_account" = "Delete Account";
 "account.delete_account.title" = "Are you sure?";
-"account.delete_account.message" = "This will permanently delete your account and all associated data. This action cannot be undone. The Firebase extension will automatically delete your data from Firestore, Realtime Database, and Cloud Storage.";
+"account.delete_account.message" = "Voulez-vous vraiment supprimer votre compte ? Cette action est irréversible. Toutes vos données, y compris votre profil, vos favoris et vos lieux enregistrés, seront définitivement supprimées.";
 "account.delete_account.confirm" = "Delete";
 "account.delete_account.enter_password" = "Entrez votre mot de passe pour confirmer";
 "account.delete_account.deleting" = "Suppression du compte…";

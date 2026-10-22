@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "正在刪除帳戶…";
 "account.delete_account.email_provider" = "電郵同密碼";
 "account.delete_account.enter_password" = "請輸入密碼確認";
-"account.delete_account.message" = "This will permanently delete your account and all associated data. This action cannot be undone. The Firebase extension will automatically delete your data from Firestore, Realtime Database, and Cloud Storage.";
+"account.delete_account.message" = "Are you sure you want to delete your account? This action cannot be undone. All of your data, including your profile, favorites, and saved places, will be permanently deleted.";
 "account.delete_account.no_providers" = "搵唔到呢個帳戶嘅登入方式。";
 "account.delete_account.reauth_hint" = "請再次用 Google 或 Apple 登入以確認刪除。";
 "account.delete_account.sheet_title" = "刪除帳戶？";

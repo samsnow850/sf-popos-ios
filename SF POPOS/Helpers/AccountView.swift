@@ -10,6 +10,7 @@ import FirebaseAuth
 import PhotosUI
 import UIKit
 import AuthenticationServices
+import Combine
 
 private enum AccountSheet: String, Identifiable {
     case addEmailPassword
@@ -44,6 +45,7 @@ struct AccountView: View {
     @State private var showDeleteReauthMethodPicker = false
     @State private var deleteReauthProviderChoices: [String] = []
     @State private var showDeleteEmailPasswordPrompt = false
+    @State private var showDeleteAccountSheet = false
     @State private var deleteEmailPassword = ""
     @State private var deleteAccountError: String?
     @State private var isDeletingAccount = false
@@ -227,6 +229,7 @@ struct AccountView: View {
 
                     if isLoading || isDeletingAccount || isUpdatingProvider {
                         ProgressView()
+                            .tint(.primary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 20)
                     }
@@ -350,33 +353,24 @@ struct AccountView: View {
                 }
                 .ignoresSafeArea()
             }
+            .fullScreenCover(isPresented: $showDeleteAccountSheet) {
+                UnifiedDeleteAccountSheetView(
+                    providers: deleteReauthProviderChoices,
+                    userEmail: emailAddress,
+                    onAccountDeleted: {
+                        showDeleteAccountSheet = false
+                        dismiss()
+                    },
+                    onDismiss: {
+                        showDeleteAccountSheet = false
+                    }
+                )
+                .ignoresSafeArea()
+                .presentationBackground(.clear)
+                .persistentSystemOverlays(.hidden)
+            }
             .neutralAlerts { host in
                 host
-                    .confirmationDialog(
-                        "account.delete_account.verify_title".localized,
-                        isPresented: $showDeleteReauthMethodPicker,
-                        titleVisibility: .visible
-                    ) {
-                        ForEach(deleteReauthProviderChoices, id: \.self) { providerID in
-                            Button(AuthManager.displayTitle(forFirebaseProviderID: providerID)) {
-                                runDeleteAccountReauth(providerID: providerID)
-                            }
-                        }
-                        Button("button.cancel".localized, role: .cancel) {}
-                    } message: {
-                        Text("account.delete_account.verify_message".localized)
-                    }
-                    .alert("account.delete_account.verify_title".localized, isPresented: $showDeleteEmailPasswordPrompt) {
-                        SecureField("account.delete_account.enter_password".localized, text: $deleteEmailPassword)
-                        Button("button.cancel".localized, role: .cancel) {
-                            deleteEmailPassword = ""
-                        }
-                        Button("account.delete_account.confirm".localized, role: .destructive) {
-                            confirmEmailPasswordDelete()
-                        }
-                    } message: {
-                        Text("account.delete_account.enter_password".localized)
-                    }
                     .alert("account.error".localized, isPresented: Binding(
                         get: { deleteAccountError != nil },
                         set: { if !$0 { deleteAccountError = nil } }
@@ -628,29 +622,25 @@ struct AccountView: View {
     }
 
     private var deleteAccountButton: some View {
-        AnimatedDeleteButton(
-            cornerRadius: AnimatedButtonCornerRadius(source: 12, destination: 45),
-            destructiveHoldSeconds: 3,
-            customAction: CustomAction(
-                title: "account.delete_account".localized,
-                background: .red,
-                foreground: .white
-            )
-        ) {
-            VStack(alignment: .leading, spacing: 14) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.largeTitle)
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                Text("account.delete_account.sheet_title".localized)
-                    .font(.title2.bold())
-
-                Text("account.delete_account.message".localized)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        Button {
+            var providerIDs = authManager.orderedLinkedProviderIDs
+            if providerIDs.isEmpty {
+                if isEmailPasswordConnected { providerIDs.append(EmailAuthProviderID) }
+                if isGoogleConnected { providerIDs.append(GoogleAuthProviderID) }
+                if isAppleConnected { providerIDs.append("apple.com") }
             }
-            .padding(.bottom, 6)
+            if providerIDs.isEmpty, let user = authManager.user {
+                for p in user.providerData where p.providerID != "firebase" {
+                    if !providerIDs.contains(p.providerID) {
+                        providerIDs.append(p.providerID)
+                    }
+                }
+            }
+            if providerIDs.isEmpty, authManager.user?.email != nil {
+                providerIDs.append(EmailAuthProviderID)
+            }
+            deleteReauthProviderChoices = providerIDs
+            showDeleteAccountSheet = true
         } label: {
             Text("account.delete_account.trigger_button".localized)
                 .foregroundStyle(.white)
@@ -658,20 +648,9 @@ struct AccountView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 11)
                 .background(.red.gradient)
-        } action: { confirmedDelete in
-            guard confirmedDelete else { return }
-            let providerIDs = authManager.orderedLinkedProviderIDs
-            if providerIDs.count > 1 {
-                deleteReauthProviderChoices = providerIDs
-                showDeleteReauthMethodPicker = true
-                return
-            }
-            if let onlyProviderID = providerIDs.first {
-                runDeleteAccountReauth(providerID: onlyProviderID)
-            } else {
-                deleteAccountError = "account.delete_account.no_providers".localized
-            }
+                .clipShape(.rect(cornerRadius: 12))
         }
+        .buttonStyle(.plain)
         .disabled(isDeletingAccount || isLoading)
         .opacity(isDeletingAccount || isLoading ? 0.45 : 1)
         .frame(maxWidth: .infinity)
@@ -679,8 +658,9 @@ struct AccountView: View {
 
     private func runDeleteAccountReauth(providerID: String) {
         if providerID == EmailAuthProviderID {
+            deleteReauthProviderChoices = [EmailAuthProviderID]
             deleteEmailPassword = ""
-            showDeleteEmailPasswordPrompt = true
+            showDeleteAccountSheet = true
             return
         }
 
@@ -1077,7 +1057,9 @@ private struct SFAccountProviderRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if isBusy {
-                ProgressView().controlSize(.small)
+                ProgressView()
+                    .tint(.primary)
+                    .controlSize(.small)
             } else if connected {
                 if disconnectable, let onDisconnect {
                     Button("account.connected_accounts.disconnect".localized, action: onDisconnect)
@@ -1272,6 +1254,532 @@ private struct CameraImagePicker: UIViewControllerRepresentable {
 
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
             isPresented = false
+        }
+    }
+}
+
+fileprivate final class KeyboardObserver: ObservableObject {
+    @Published var keyboardHeight: CGFloat = 0
+
+    private var cancellables = Set<AnyCancellable>()
+
+    init() {
+        NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)
+            .compactMap { notification in
+                notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+            }
+            .map(\.height)
+            .sink { [weak self] height in
+                withAnimation(.easeOut(duration: 0.25)) {
+                    self?.keyboardHeight = height
+                }
+            }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)
+            .sink { [weak self] _ in
+                withAnimation(.easeOut(duration: 0.25)) {
+                    self?.keyboardHeight = 0
+                }
+            }
+            .store(in: &cancellables)
+    }
+}
+
+fileprivate struct CustomAlertData: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
+}
+
+fileprivate struct UnifiedDeleteAccountSheetView: View {
+    var providers: [String] = []
+    let userEmail: String?
+    let onAccountDeleted: () -> Void
+    let onDismiss: () -> Void
+
+    enum Step {
+        case confirm
+        case pickProvider
+        case enterPassword
+    }
+
+    @ObservedObject private var authManager = AuthManager.shared
+    @Environment(\.colorScheme) private var colorScheme
+    @StateObject private var keyboard = KeyboardObserver()
+
+    @State private var step: Step = .confirm
+    @State private var animate = false
+    @State private var countdownRemaining = 3
+    @State private var password = ""
+    @State private var isVerifying = false
+    @State private var customAlert: CustomAlertData? = nil
+    @FocusState private var isPasswordFieldFocused: Bool
+
+    private var displayProviders: [String] {
+        if !providers.isEmpty {
+            return providers
+        }
+        var result = authManager.orderedLinkedProviderIDs
+        if result.isEmpty {
+            let linked = Set((authManager.user?.providerData ?? []).map(\.providerID)).subtracting(["firebase"])
+            if linked.contains(GoogleAuthProviderID) { result.append(GoogleAuthProviderID) }
+            if linked.contains("apple.com") { result.append("apple.com") }
+            if linked.contains(EmailAuthProviderID) || (authManager.user?.email != nil && !authManager.user!.email!.isEmpty) {
+                result.append(EmailAuthProviderID)
+            }
+        }
+        if result.isEmpty {
+            if authManager.user?.email != nil {
+                result.append(EmailAuthProviderID)
+            }
+            result.append(GoogleAuthProviderID)
+            result.append("apple.com")
+        }
+        return result
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Rectangle()
+                .fill(.black.opacity(animate ? 0.4 : 0))
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if customAlert != nil {
+                        customAlert = nil
+                    } else if !isVerifying {
+                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        dismissWithAnimation()
+                    }
+                }
+
+            VStack(spacing: 16) {
+                switch step {
+                case .confirm:
+                    confirmView
+                case .pickProvider:
+                    pickProviderView
+                case .enterPassword:
+                    enterPasswordView
+                }
+            }
+            .padding(.top, 24)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 22)
+            .compositingGroup()
+            .geometryGroup()
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 38, style: .continuous))
+            .overlay {
+                if colorScheme == .dark {
+                    RoundedRectangle(cornerRadius: 38, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.bottom, keyboard.keyboardHeight > 0 ? (keyboard.keyboardHeight + 10) : 16)
+            .offset(y: animate ? 0 : 350)
+            .opacity(animate ? 1 : 0)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: step)
+            .animation(.easeOut(duration: 0.25), value: keyboard.keyboardHeight)
+
+            if let alert = customAlert {
+                ZStack {
+                    Color.black.opacity(0.45)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            customAlert = nil
+                        }
+
+                    VStack(spacing: 16) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 38))
+                            .foregroundStyle(.red)
+
+                        Text(alert.title)
+                            .font(.headline.bold())
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.primary)
+
+                        Text(alert.message)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Button {
+                            customAlert = nil
+                        } label: {
+                            Text("button.ok".localized)
+                                .foregroundStyle(.white)
+                                .fontWeight(.semibold)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(Color.red.gradient)
+                                .clipShape(.capsule)
+                        }
+                        .padding(.top, 4)
+                    }
+                    .padding(24)
+                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .overlay {
+                        if colorScheme == .dark {
+                            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+                        }
+                    }
+                    .padding(.horizontal, 36)
+                    .shadow(color: Color.black.opacity(0.2), radius: 20, x: 0, y: 10)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                }
+                .transition(.opacity)
+                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: customAlert != nil)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.85)) {
+                animate = true
+            }
+            Task { @MainActor in
+                countdownRemaining = 3
+                for _ in 0..<3 {
+                    try? await Task.sleep(for: .seconds(1))
+                    countdownRemaining = max(0, countdownRemaining - 1)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var confirmView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.largeTitle)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("account.delete_account.sheet_title".localized)
+                .font(.title2.bold())
+
+            Text("account.delete_account.message".localized)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.bottom, 6)
+
+        HStack(spacing: 8) {
+            Button {
+                dismissWithAnimation()
+            } label: {
+                Text("button.cancel".localized)
+                    .foregroundStyle(Color.primary)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Color.gray.opacity(0.3))
+                    .clipShape(.capsule)
+            }
+
+            Button {
+                guard countdownRemaining == 0 else { return }
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    step = .pickProvider
+                }
+            } label: {
+                Text(countdownRemaining > 0 ? "\("account.delete_account.confirm".localized) (\(countdownRemaining))" : "account.delete_account.confirm".localized)
+                    .foregroundStyle(.white)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(countdownRemaining > 0 ? AnyShapeStyle(Color.gray.opacity(0.3)) : AnyShapeStyle(.red.gradient))
+                    .clipShape(.capsule)
+            }
+            .disabled(countdownRemaining > 0)
+        }
+    }
+
+    @ViewBuilder
+    private var pickProviderView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "shield.lefthalf.filled")
+                .font(.system(size: 34))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("account.delete_account.verify_title".localized)
+                .font(.title2.bold())
+
+            Text("account.delete_account.verify_message".localized)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
+        VStack(spacing: 10) {
+            ForEach(displayProviders, id: \.self) { providerID in
+                Button {
+                    selectProvider(providerID)
+                } label: {
+                    HStack(spacing: 14) {
+                        if providerID == GoogleAuthProviderID {
+                            Image("GoogleG")
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 22, height: 22)
+                        } else if providerID == "apple.com" {
+                            Image(systemName: "apple.logo")
+                                .font(.system(size: 20))
+                                .foregroundStyle(.primary)
+                                .frame(width: 22, height: 22)
+                        } else {
+                            Image(systemName: "envelope.fill")
+                                .font(.system(size: 18))
+                                .foregroundStyle(.primary)
+                                .frame(width: 22, height: 22)
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(AuthManager.displayTitle(forFirebaseProviderID: providerID))
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(.primary)
+                            if providerID == EmailAuthProviderID, let email = userEmail, !email.isEmpty {
+                                Text(email)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        Spacer()
+
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 14)
+                    .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(isVerifying)
+            }
+        }
+
+        if isVerifying {
+            HStack(spacing: 10) {
+                ProgressView()
+                    .tint(.primary)
+                Text("account.delete_account.verify_title".localized)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }
+
+        HStack(spacing: 8) {
+            Button {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    step = .confirm
+                }
+            } label: {
+                Text("Back")
+                    .foregroundStyle(Color.primary)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Color.gray.opacity(0.3))
+                    .clipShape(.capsule)
+            }
+            .disabled(isVerifying)
+
+            Button {
+                dismissWithAnimation()
+            } label: {
+                Text("button.cancel".localized)
+                    .foregroundStyle(Color.primary)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Color.gray.opacity(0.3))
+                    .clipShape(.capsule)
+            }
+            .disabled(isVerifying)
+        }
+    }
+
+    @ViewBuilder
+    private var enterPasswordView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Image(systemName: "lock.shield.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text("account.delete_account.enter_password".localized)
+                .font(.title2.bold())
+
+            Text("Enter your password to verify your identity before deleting your account.")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            SecureField("account.delete_account.enter_password".localized, text: $password)
+                .textFieldStyle(.plain)
+                .focused($isPasswordFieldFocused)
+                .submitLabel(.done)
+                .onSubmit {
+                    submitPassword()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 13)
+                .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .disabled(isVerifying)
+        }
+
+        HStack(spacing: 8) {
+            Button {
+                isPasswordFieldFocused = false
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                    password = ""
+                    step = .pickProvider
+                }
+            } label: {
+                Text("Back")
+                    .foregroundStyle(Color.primary)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Color.gray.opacity(0.3))
+                    .clipShape(.capsule)
+            }
+            .disabled(isVerifying)
+
+            Button {
+                submitPassword()
+            } label: {
+                if isVerifying {
+                    ProgressView()
+                        .tint(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color.red.gradient)
+                        .clipShape(.capsule)
+                } else {
+                    Text("account.delete_account.confirm".localized)
+                        .foregroundStyle(.white)
+                        .fontWeight(.medium)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(password.isEmpty ? AnyShapeStyle(Color.gray.opacity(0.3)) : AnyShapeStyle(.red.gradient))
+                        .clipShape(.capsule)
+                }
+            }
+            .disabled(password.isEmpty || isVerifying)
+        }
+    }
+
+    private func selectProvider(_ providerID: String) {
+        if providerID == EmailAuthProviderID {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                step = .enterPassword
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    isPasswordFieldFocused = true
+                }
+            }
+            return
+        }
+
+        guard let presenter = AuthPresentationBridge.topViewController() else {
+            customAlert = CustomAlertData(
+                title: "Failed to verify your identity",
+                message: "Unable to present verification. Please try again."
+            )
+            return
+        }
+
+        isVerifying = true
+        AuthManager.shared.deleteAccountAfterReauth(
+            providerID: providerID,
+            presentingViewController: presenter
+        ) { result in
+            isVerifying = false
+            switch result {
+            case .success:
+                dismissWithAnimation {
+                    onAccountDeleted()
+                }
+            case .failure:
+                step = .pickProvider
+                customAlert = CustomAlertData(
+                    title: "Failed to verify your identity",
+                    message: "Verification was cancelled or could not be completed. Please try again."
+                )
+            }
+        }
+    }
+
+    private func submitPassword() {
+        guard !password.isEmpty, !isVerifying else { return }
+        isVerifying = true
+        isPasswordFieldFocused = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+
+        guard let presenter = AuthPresentationBridge.topViewController() else {
+            isVerifying = false
+            customAlert = CustomAlertData(
+                title: "Failed to verify your identity",
+                message: "Unable to present verification. Please try again."
+            )
+            return
+        }
+
+        AuthManager.shared.deleteAccountAfterReauth(
+            providerID: EmailAuthProviderID,
+            password: password,
+            presentingViewController: presenter
+        ) { result in
+            isVerifying = false
+            switch result {
+            case .success:
+                dismissWithAnimation {
+                    onAccountDeleted()
+                }
+            case .failure(let error):
+                let errorMsg = AuthManager.shared.errorMessage ?? error.localizedDescription
+                let userFriendlyMsg: String
+                if errorMsg.localizedCaseInsensitiveContains("password") || errorMsg.localizedCaseInsensitiveContains("credential") || errorMsg.localizedCaseInsensitiveContains("invalid") {
+                    userFriendlyMsg = "The password you entered is incorrect. Please try again."
+                } else {
+                    userFriendlyMsg = errorMsg
+                }
+                customAlert = CustomAlertData(
+                    title: "Failed to verify your identity",
+                    message: userFriendlyMsg
+                )
+            }
+        }
+    }
+
+    private func dismissWithAnimation(completion: (() -> Void)? = nil) {
+        withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+            animate = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
+            onDismiss()
+            completion?()
         }
     }
 }

@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "Đang xóa tài khoản…";
 "account.delete_account.email_provider" = "Email & mật khẩu";
 "account.delete_account.enter_password" = "Nhập mật khẩu của bạn để xác nhận";
-"account.delete_account.message" = "Bạn có chắc chắn muốn xóa tài khoản của mình không? Hành động này không thể hoàn tác. Tất cả dữ liệu của bạn, bao gồm các địa điểm yêu thích, sẽ bị xóa khỏi cơ sở dữ liệu.";
+"account.delete_account.message" = "Are you sure you want to delete your account? This action cannot be undone. All of your data, including your profile, favorites, and saved places, will be permanently deleted.";
 "account.delete_account.no_providers" = "Không tìm thấy phương thức đăng nhập nào cho tài khoản này.";
 "account.delete_account.reauth_hint" = "Đăng nhập lại bằng Google hoặc Apple để xác nhận xóa.";
 "account.delete_account.sheet_title" = "Xóa tài khoản?";

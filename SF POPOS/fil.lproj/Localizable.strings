@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "Tinatanggal ang account…";
 "account.delete_account.email_provider" = "Email at password";
 "account.delete_account.enter_password" = "Ilagay ang iyong password para kumpirmahin";
-"account.delete_account.message" = "Ito ay permanenteng magtatanggal ng iyong account at lahat ng kaugnay na data. Hindi na ito mababalik. Ang Firebase extension ay awtomatikong magtatanggal ng iyong data mula sa Firestore, Realtime Database, at Cloud Storage.";
+"account.delete_account.message" = "Are you sure you want to delete your account? This action cannot be undone. All of your data, including your profile, favorites, and saved places, will be permanently deleted.";
 "account.delete_account.no_providers" = "Walang nahanap na paraan ng pag-sign in para sa account na ito.";
 "account.delete_account.reauth_hint" = "Mag-sign in muli gamit ang Google o Apple upang kumpirmahin ang pagbura.";
 "account.delete_account.sheet_title" = "Burahin ang account?";

@@ -488,8 +488,8 @@ struct OnboardingAccountStep: View {
                 .disabled(authManager.isLoading)
             }
 
-            HStack(spacing: 0) {
-                Text("auth.prompt.has_account".localized)
+            HStack(spacing: 4) {
+                Text("auth.prompt.has_account".localized.trimmingCharacters(in: .whitespaces))
                     .foregroundStyle(.secondary)
                 Button("auth.log_in".localized, action: onLogIn)
                     .fontWeight(.semibold)

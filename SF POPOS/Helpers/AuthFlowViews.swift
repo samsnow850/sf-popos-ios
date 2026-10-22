@@ -375,8 +375,8 @@ private struct EmailPasswordAuthForm: View {
                         .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: 6)
                 )
 
-                HStack(spacing: 0) {
-                    Text(selectedMode == .login ? "auth.prompt.no_account".localized : "auth.prompt.has_account".localized)
+                HStack(spacing: 4) {
+                    Text((selectedMode == .login ? "auth.prompt.no_account".localized : "auth.prompt.has_account".localized).trimmingCharacters(in: .whitespaces))
                         .font(.body)
                         .foregroundStyle(.secondary)
                     Button(selectedMode == .login ? "auth.sign_up".localized : "auth.log_in".localized) {

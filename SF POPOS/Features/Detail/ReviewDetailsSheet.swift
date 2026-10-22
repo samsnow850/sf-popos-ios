@@ -111,9 +111,15 @@ struct ReviewDetailsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("button.done".localized) {
+                    Button {
                         dismiss()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
                     }
+                    .tint(.primary)
+                    .accessibilityLabel(Text("button.done".localized))
                 }
             }
         }

@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "खाता हटाया जा रहा है…";
 "account.delete_account.email_provider" = "ईमेल और पासवर्ड";
 "account.delete_account.enter_password" = "पुष्टि करने के लिए अपना पासवर्ड दर्ज करें";
-"account.delete_account.message" = "क्या आप वाकई अपना खाता हटाना चाहते हैं? इसे वापस नहीं लाया जा सकता। आपका पूरा डेटा, जिसमें आपकी पसंदीदा जगहें शामिल हैं, डेटाबेस से हटा दिया जाएगा।";
+"account.delete_account.message" = "Are you sure you want to delete your account? This action cannot be undone. All of your data, including your profile, favorites, and saved places, will be permanently deleted.";
 "account.delete_account.no_providers" = "इस खाते के लिए कोई साइन-इन तरीका नहीं मिला।";
 "account.delete_account.reauth_hint" = "हटाने की पुष्टि के लिए Google या Apple से फिर से साइन इन करें।";
 "account.delete_account.sheet_title" = "खाता हटाएं?";

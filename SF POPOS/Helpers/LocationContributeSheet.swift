@@ -181,23 +181,19 @@ struct LocationContributeSheet: View {
                                 Label {
                                     Text("Keep editing")
                                 } icon: {
-                                    Image.whitePencil
+                                    Image(systemName: "pencil")
                                 }
                             }
                         } label: {
                             Text("button.cancel".localized)
-                                .foregroundStyle(.white)
                         }
-                        .tint(.white)
                         .disabled(isSubmitting)
                     } else {
                         Button {
                             onDismiss()
                         } label: {
                             Text("button.cancel".localized)
-                                .foregroundStyle(.white)
                         }
-                        .tint(.white)
                         .disabled(isSubmitting)
                     }
                 }

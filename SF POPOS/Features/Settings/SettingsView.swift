@@ -37,7 +37,7 @@ struct SettingsView: View {
             }
         )
     }
-    
+
     /// Name for settings header; falls back to email when Firestore name is empty.
     private var settingsSignedInDisplayName: String {
         let trimmed = authManager.userProfile?.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -59,7 +59,7 @@ struct SettingsView: View {
     private var appBuildNumber: String {
         (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "—"
     }
-    
+
     private func adminDestinationTitle(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).foregroundStyle(.primary)
@@ -141,7 +141,7 @@ struct SettingsView: View {
                             .textCase(nil)
                     }
                 }
-                
+
                 // Preferences — order: appearance, default map, language, accent color, tab bar haptics, notifications.
                 Section {
                     Picker(selection: $themeManager.selectedTheme) {
@@ -277,17 +277,32 @@ struct SettingsView: View {
                 // Offline photos — download every POPOS photo for use without a connection.
                 OfflinePhotosSettingsSection()
 
-                // About the App Section
+                // About Section
                 Section {
                     NavigationLink(destination: AboutPOPOSView()) {
                         Label {
-                            Text("settings.about_popos".localized)
+                            Text("settings.about_the_app".localized)
                         } icon: {
-                            Image(systemName: "leaf")
+                            Image(systemName: "info.circle")
                                 .foregroundStyle(Color.primary)
                         }
                     }
-                    
+
+                    NavigationLink(destination: AboutMeView()) {
+                        Label {
+                            Text("settings.about_the_developer".localized)
+                        } icon: {
+                            Image(systemName: "person.circle")
+                                .foregroundStyle(Color.primary)
+                        }
+                    }
+                } header: {
+                    Text("settings.about".localized)
+                        .textCase(nil)
+                }
+
+                // Help & Support Section
+                Section {
                     NavigationLink(destination: FAQView()) {
                         Label {
                             Text("settings.faq".localized)
@@ -296,7 +311,7 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.primary)
                         }
                     }
-                    
+
                     NavigationLink(destination: WhatsNewView()) {
                         Label {
                             Text("settings.changelog".localized)
@@ -305,38 +320,26 @@ struct SettingsView: View {
                                 .foregroundStyle(Color.primary)
                         }
                     }
-                    
-                    NavigationLink(destination: AboutMeView()) {
-                        Label {
-                            Text("settings.about_me".localized)
-                        } icon: {
-                            Image(systemName: "hand.wave")
-                                .foregroundStyle(Color.primary)
-                        }
-                    }
-                } header: {
-                    Text("settings.about_app".localized)
-                        .textCase(nil)
-                }
-                
-                // External Links Section
-                Section {
+
                     settingsExternalLinkButton(
                         title: "settings.contact_us".localized,
                         systemImage: "envelope"
                     ) {
                         supportEmailTopic = .general
                     }
+                } header: {
+                    Text("settings.help_and_support".localized)
+                        .textCase(nil)
+                }
 
+                // Rate App Section
+                Section {
                     settingsExternalLinkButton(
                         title: "settings.rate_us".localized,
                         systemImage: "star"
                     ) {
                         rateApp()
                     }
-                } header: {
-                    Text("settings.links".localized)
-                        .textCase(nil)
                 }
 
                 Section {
@@ -365,7 +368,7 @@ struct SettingsView: View {
                     Text("settings.legal".localized)
                         .textCase(nil)
                 }
-                
+
                 // Reset Section
                 Section {
                     Button(action: {
@@ -380,7 +383,7 @@ struct SettingsView: View {
                             .foregroundColor(.red)
                     }
                 }
-                
+
                 // Admin Section
                 if authManager.isAdmin {
                     Section {
@@ -423,7 +426,7 @@ struct SettingsView: View {
                         Text("settings.admin.footer".localized)
                     }
                 }
-                
+
                 // Version Section
                 Section {
                     HStack {
@@ -501,7 +504,7 @@ struct SettingsView: View {
                     primaryButtonTitle: "Continue",
                     secondaryButtonTitle: "Ask Me Later"
                 )
-                
+
                 NotificationOnBoarding(config: config) {
                     /// App Logo
                     Image(systemName: "building.2")
@@ -516,12 +519,12 @@ struct SettingsView: View {
                     if isApproved {
                         // Register for remote notifications to get device token
                         UIApplication.shared.registerForRemoteNotifications()
-                        
+
                         // Send test notification after a brief delay
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                             notificationManager.sendTestNotification()
                         }
-                        
+
                         // Check and show alerts
                         notificationManager.checkNotificationStatus(previousStatus: false, currentStatus: true, isFromSettings: true)
                     } else {
@@ -541,7 +544,7 @@ struct SettingsView: View {
             }
         }
     }
-    
+
     /// Opens the App Store write-review page (not in-app Safari, no StoreKit review sheet).
     private func rateApp() {
         guard let appStoreURL = URL(string: "https://apps.apple.com/app/id6749281919?action=write-review") else { return }
@@ -572,31 +575,31 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
     }
-    
+
     private func performFactoryReset() {
         // Log out user if authenticated
         if authManager.isAuthenticated {
             authManager.signOut()
         }
-        
+
         // Clear all UserDefaults data
         let domain = Bundle.main.bundleIdentifier!
         UserDefaults.standard.removePersistentDomain(forName: domain)
         UserDefaults.standard.synchronize()
-        
+
         // Reset managers
         FavoritesManager.shared.clearAllFavorites()
         VisitedManager.shared.clearAllVisited()
-        
+
         // Reset theme to default
         themeManager.selectedTheme = "System"
-        
+
         // Reset language to system
         languageManager.currentLanguage = "system"
-        
+
         // Reset onboarding
         onboardingManager.resetOnboarding()
-        
+
         // Clear notification badge and requests
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -608,7 +611,7 @@ struct SettingsView: View {
             POPOSImageMetadataService.shared.clearCachedCatalog()
             POPOSImageMetadataService.shared.refresh()
         }
-        
+
         // Show completion alert
         showResetCompleteAlert = true
     }

@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "Аккаунт жойылуда…";
 "account.delete_account.email_provider" = "Электрондық пошта мен құпия сөз";
 "account.delete_account.enter_password" = "Растау үшін құпия сөзіңізді енгізіңіз";
-"account.delete_account.message" = "This will permanently delete your account and all associated data. This action cannot be undone. The Firebase extension will automatically delete your data from Firestore, Realtime Database, and Cloud Storage.";
+"account.delete_account.message" = "Are you sure you want to delete your account? This action cannot be undone. All of your data, including your profile, favorites, and saved places, will be permanently deleted.";
 "account.delete_account.no_providers" = "Бұл тіркелгі үшін кіру әдістері табылмады.";
 "account.delete_account.reauth_hint" = "Жоюды растау үшін Google немесе Apple арқылы қайта кіріңіз.";
 "account.delete_account.sheet_title" = "Тіркелгіні жою керек пе?";

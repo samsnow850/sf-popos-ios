@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "正在刪除帳戶…";
 "account.delete_account.email_provider" = "電子郵件與密碼";
 "account.delete_account.enter_password" = "請輸入密碼以確認";
-"account.delete_account.message" = "您確定要刪除帳戶嗎？此操作無法復原。您的所有資料（包括收藏與按讚紀錄）都將從資料庫中刪除。";
+"account.delete_account.message" = "確定要刪除您的帳號嗎？此操作無法復原。您的所有資料，包括個人檔案、收藏和儲存的地點，都將被永久刪除。";
 "account.delete_account.no_providers" = "未找到此帳戶的登入方式。";
 "account.delete_account.reauth_hint" = "請使用 Google 或 Apple 重新登入以確認刪除。";
 "account.delete_account.sheet_title" = "刪除帳戶？";

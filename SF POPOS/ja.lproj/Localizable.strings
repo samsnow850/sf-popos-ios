@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "アカウントを削除しています…";
 "account.delete_account.email_provider" = "メールアドレスとパスワード";
 "account.delete_account.enter_password" = "確認のためパスワードを入力してください";
-"account.delete_account.message" = "これにより、アカウントとすべての関連データが永久に削除されます。この操作は元に戻せません。Firebase拡張機能が、Firestore、Realtime Database、Cloud Storageから自動的にデータを削除します。";
+"account.delete_account.message" = "アカウントを削除してもよろしいですか？この操作は元に戻せません。プロフィール、お気に入り、保存した場所を含むすべてのデータが完全に削除されます。";
 "account.delete_account.no_providers" = "このアカウントのサインイン方法が見つかりませんでした。";
 "account.delete_account.reauth_hint" = "削除を確認するには、GoogleまたはAppleで再サインインしてください。";
 "account.delete_account.sheet_title" = "アカウントを削除しますか？";

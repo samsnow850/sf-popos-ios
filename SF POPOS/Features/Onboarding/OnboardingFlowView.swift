@@ -35,6 +35,7 @@ struct OnboardingFlowView: View {
     @State private var selectedURL: URL?
     @State private var authEntry: AuthFlowSheet.Entry = .signUp
     @State private var showAuthSheet = false
+    @State private var isLocationRequestPending = false
 
     /// Steps that show the progress bar (everything after the welcome page).
     private let progressSteps: [Step] = [.interests, .location, .building, .plan, .notifications, .account]
@@ -72,10 +73,10 @@ struct OnboardingFlowView: View {
             }
         }
         .onChange(of: locationManager.authorizationStatus) { _, status in
-            // The system dialog was answered while the location step is showing.
-            if step == .location, status != .notDetermined {
-                advance()
-            }
+            // Only a response to this page’s explicit request should advance it.
+            guard isLocationRequestPending, status != .notDetermined else { return }
+            isLocationRequestPending = false
+            if step == .location { advance() }
         }
     }
 
@@ -155,9 +156,9 @@ struct OnboardingFlowView: View {
             OnboardingPermissionStep(
                 systemImage: "location.fill",
                 title: "onboarding.location.title".localized,
-                message: "onboarding.location.message".localized,
+                message: locationMessage,
                 privacyNote: "onboarding.location_privacy".localized,
-                allowTitle: "onboarding.location.allow".localized,
+                allowTitle: locationActionTitle,
                 allowID: "onboardingAllowLocation",
                 onAllow: requestLocation,
                 onSkip: advance
@@ -213,6 +214,7 @@ struct OnboardingFlowView: View {
     }
 
     private func go(to newStep: Step) {
+        if newStep != .location { isLocationRequestPending = false }
         isGoingForward = newStep.rawValue > step.rawValue
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.42)) {
             step = newStep
@@ -224,7 +226,7 @@ struct OnboardingFlowView: View {
         case .welcome:
             go(to: .interests)
         case .interests:
-            go(to: isLocationDetermined ? .building : .location)
+            go(to: .location)
         case .location:
             go(to: .building)
         case .building:
@@ -263,8 +265,26 @@ struct OnboardingFlowView: View {
 
     // MARK: Location + plan
 
-    private var isLocationDetermined: Bool {
-        locationManager.authorizationStatus != .notDetermined
+    private var locationMessage: String {
+        switch locationManager.authorizationStatus {
+        case .denied:
+            return "onboarding.location.denied".localized
+        case .restricted:
+            return "onboarding.location.restricted".localized
+        default:
+            return "onboarding.location.message".localized
+        }
+    }
+
+    private var locationActionTitle: String {
+        switch locationManager.authorizationStatus {
+        case .notDetermined:
+            return "onboarding.location.allow".localized
+        case .denied:
+            return "onboarding.location.settings".localized
+        default:
+            return "button.continue".localized
+        }
     }
 
     private var isLocationAuthorized: Bool {
@@ -273,10 +293,19 @@ struct OnboardingFlowView: View {
     }
 
     private func requestLocation() {
-        if isLocationDetermined {
-            advance()
-        } else {
+        switch locationManager.authorizationStatus {
+        case .notDetermined:
+            guard !isLocationRequestPending else { return }
+            isLocationRequestPending = true
             locationManager.requestLocationPermission()
+        case .authorizedWhenInUse, .authorizedAlways, .restricted:
+            advance()
+        case .denied:
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        @unknown default:
+            advance()
         }
     }
 

@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "Excluindo conta…";
 "account.delete_account.email_provider" = "E-mail e senha";
 "account.delete_account.enter_password" = "Digite sua senha para confirmar";
-"account.delete_account.message" = "This will permanently delete your account and all associated data. This action cannot be undone. The Firebase extension will automatically delete your data from Firestore, Realtime Database, and Cloud Storage.";
+"account.delete_account.message" = "Tem certeza de que deseja excluir sua conta? Esta ação não pode ser desfeita. Todos os seus dados, incluindo perfil, favoritos e locais salvos, serão excluídos permanentemente.";
 "account.delete_account.no_providers" = "Nenhum método de login foi encontrado para esta conta.";
 "account.delete_account.reauth_hint" = "Entre novamente com o Google ou Apple para confirmar a exclusão.";
 "account.delete_account.sheet_title" = "Excluir conta?";

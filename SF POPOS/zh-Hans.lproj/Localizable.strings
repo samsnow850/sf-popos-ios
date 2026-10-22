@@ -65,7 +65,7 @@
 "account.delete_account.deleting" = "正在删除账户…";
 "account.delete_account.email_provider" = "电子邮箱和密码";
 "account.delete_account.enter_password" = "请输入密码以确认";
-"account.delete_account.message" = "这将永久删除您的账户和所有相关数据。此操作无法撤销。Firebase扩展将自动从Firestore、Realtime Database和Cloud Storage中删除您的数据。";
+"account.delete_account.message" = "确定要删除您的账号吗？此操作无法撤销。您的所有数据，包括个人资料、收藏和保存的地点，都将被永久删除。";
 "account.delete_account.no_providers" = "未找到此账号的登录方式。";
 "account.delete_account.reauth_hint" = "请使用 Google 或 Apple 重新登录以确认删除。";
 "account.delete_account.sheet_title" = "删除账号？";

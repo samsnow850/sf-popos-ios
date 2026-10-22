@@ -84,6 +84,65 @@ final class SF_POPOSUITests: XCTestCase {
     }
 
     @MainActor
+    private func launchLocationOnboarding(_ app: XCUIApplication) {
+        app.launchArguments = ["-hasCompletedOnboarding", "NO", "-AppleLanguages", "(en)"]
+        app.launch()
+        let next = app.buttons["onboardingContinue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 15))
+        next.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        next.tap()
+        XCTAssertTrue(app.buttons["onboardingAllowLocation"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLocationPermissionDenialAndReturningOnboarding() throws {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .location)
+        launchLocationOnboarding(app)
+        let allow = app.buttons["onboardingAllowLocation"]
+        XCTAssertEqual(allow.label, "Enable Location")
+        allow.tap()
+        let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Don’t Allow"]
+        XCTAssertTrue(deny.waitForExistence(timeout: 5))
+        deny.tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+        app.terminate()
+
+        launchLocationOnboarding(app)
+        XCTAssertEqual(allow.label, "Open Settings")
+        allow.tap()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 5))
+        app.activate()
+        XCTAssertTrue(allow.waitForExistence(timeout: 5))
+        XCTAssertEqual(allow.label, "Open Settings")
+        // Returning from Settings must leave step 2 visible.
+        XCTAssertTrue(app.buttons["onboardingNotNow"].exists)
+        app.buttons["onboardingNotNow"].tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLocationPermissionGrantAndReturningOnboarding() throws {
+        let app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .location)
+        launchLocationOnboarding(app)
+        let allow = app.buttons["onboardingAllowLocation"]
+        allow.tap()
+        let grant = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        XCTAssertTrue(grant.waitForExistence(timeout: 5))
+        grant.tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+        app.terminate()
+
+        launchLocationOnboarding(app)
+        XCTAssertEqual(allow.label, "Continue")
+        allow.tap()
+        XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
