@@ -245,7 +245,7 @@ struct PlaceContributionDetailView: View {
                                         .font(.title3)
                                         .symbolRenderingMode(.palette)
                                         .foregroundStyle(
-                                            selectedPaths.contains(item.path) ? Color.white : Color.white,
+                                            selectedPaths.contains(item.path) ? Color(uiColor: .systemBackground) : Color.white,
                                             selectedPaths.contains(item.path) ? Color.accentColor : Color.black.opacity(0.45)
                                         )
                                 }

@@ -504,7 +504,7 @@
 "faq.answer.suggest_features.suffix" = " and share them.";
 "faq.answer.surprise" = "The dice button on the Home tab picks a random POPOS that's open right now. It's a fun way to discover somewhere new.";
 "faq.answer.update_frequency" = "We update SF POPOS regularly with new places, photos, and features. See what's changed in Settings > Changelog.";
-"faq.answer.visited" = "Tap Mark Visited on a place's details page. In the Favorites tab, tap the filter button to show all saved places, only favorites, or only visited places.";
+"faq.answer.visited" = "Tap Mark Visited on a place's details page. In Favorites, use the tabs to browse all your places, favorites, places to visit, or visited spaces. You can also search your saved places.";
 "faq.answer.widgets" = "Yes. Widgets can show places that are open now and your saved places. Touch and hold your Home Screen, tap Edit > Add Widget, then search for SF POPOS.";
 "faq.question.account" = "Do I need an account?";
 "faq.question.add_favorites" = "How do I add a place to my favorites?";
@@ -1453,6 +1453,7 @@
 /* Onboarding flow (welcome → interests → plan → account) */
 "onboarding.interests.title" = "What are you into?";
 "onboarding.interests.subtitle" = "Pick any that appeal and we'll build your plan around them.";
+"onboarding.interests.skip" = "Skip";
 "onboarding.interest.views" = "Views & rooftops";
 "onboarding.interest.gardens" = "Gardens & greenery";
 "onboarding.interest.indoor" = "Indoor & cozy";
@@ -1477,10 +1478,15 @@
 "onboarding.plan.subtitle.city" = "The best spaces in San Francisco, picked for what you like.";
 "onboarding.plan.open_now" = "Open now";
 "onboarding.plan.away" = "%@ away";
+"onboarding.plan.favorites_alert.title" = "Add to Favorites?";
+"onboarding.plan.favorites_alert.message" = "Would you like to add the suggested locations to your favorites?";
+"onboarding.plan.favorites_alert.add" = "Add to Favorites";
+"onboarding.plan.favorites_alert.skip" = "Not Now";
 "onboarding.notifications.title" = "Stay in the loop";
 "onboarding.notifications.message" = "Get a heads-up about new spaces, updated hours, and important app news.";
 "onboarding.notifications.allow" = "Turn On Notifications";
 "onboarding.account.title" = "Save your plan";
+"onboarding.account.title.general" = "Create an account";
 "onboarding.account.message" = "Create a free account to keep your favorites and visited spaces in sync across devices.";
 "onboarding.account.email" = "Continue with Email";
 "onboarding.account.skip" = "Continue Without an Account";
@@ -1547,3 +1553,13 @@
 
 "settings.offline_notification.continuing" = "Download continuing while you use the app. If you close the app, the download will pause.";
 "settings.offline_notification.finished" = "Download finished. Your offline photos are ready.";
+
+/* Discovery and saved-place browsing */
+"home.discover.open" = "Open for exploring";
+"home.discover.plan" = "Plan your next visit";
+"home.discover.subtitle" = "A few places to start. Somewhere new comes first.";
+"home.discover.all" = "All spaces";
+"home.discover.results" = "Matching spaces";
+"place.save" = "Save place";
+"place.remove_saved" = "Remove from favorites";
+"place.saved" = "Saved";

@@ -157,10 +157,15 @@ struct LocationDetailView: View {
     @State private var showContributeAuthSheet = false
     @State private var showMapChoiceAlert = false
     @Environment(\.dismiss) var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
-    // Check if device is iPad
+    // Check if device is iPad or wide foldable (such as unfolded iPhone Duo)
     private var isIPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    private var usesWideLayout: Bool {
+        horizontalSizeClass == .regular || isIPad
     }
     
     // Image height - larger on iPad for better visibility
@@ -533,9 +538,10 @@ struct LocationDetailView: View {
                                 
                                 HStack(spacing: 6) {
                                     ForEach(0..<imageRequests.count, id: \.self) { index in
+                                        let isCurrent = (index == currentImageIndex)
                                         Capsule()
-                                            .fill(index == currentImageIndex ? Color.white : Color.white.opacity(0.3))
-                                            .frame(width: index == currentImageIndex ? 24 : 8, height: 4)
+                                            .fill(isCurrent ? Color.white : Color.white.opacity(0.3))
+                                            .frame(width: isCurrent ? 24 : 8, height: 4)
                                             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentImageIndex)
                                     }
                                 }
@@ -778,6 +784,8 @@ struct LocationDetailView: View {
                             .frame(height: 60)
                     }
                 }
+                .frame(maxWidth: usesWideLayout ? 720 : .infinity)
+                .frame(maxWidth: .infinity)
             }
             
             // Fixed Bottom Bar - positioned at absolute bottom
@@ -796,9 +804,11 @@ struct LocationDetailView: View {
                         .foregroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
+                .frame(maxWidth: usesWideLayout ? 720 : .infinity)
                 .padding(.horizontal, 20)
                 .padding(.top, 12)
                 .padding(.bottom, 34) // Extra padding for safe area
+                .frame(maxWidth: .infinity)
                 .background(
                     Color(.systemBackground)
                         .shadow(color: Color.black.opacity(0.1), radius: 10, y: -5)

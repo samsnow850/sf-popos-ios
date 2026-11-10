@@ -101,24 +101,6 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         application.shortcutItems = [mapShortcut, favoritesShortcut, contactShortcut]
     }
     
-    func applicationDidBecomeActive(_ application: UIApplication) {
-        // Clear badge when app becomes active (user opens the app)
-        NotificationManager.shared.clearBadge()
-        
-        // Track that the app was opened
-        NotificationManager.shared.updateLastAppOpenTime()
-
-        AuthManager.shared.validateSignedInAccount { _ in }
-        LocationOverrideManager.shared.fetchOverrides()
-        POPOSImageMetadataService.shared.refresh()
-        
-        // Check if user has been inactive and schedule re-engagement notification if needed
-        // This runs in the background so it doesn't block the UI
-        DispatchQueue.global(qos: .utility).async {
-            NotificationManager.shared.checkAndScheduleReEngagementNotification()
-        }
-    }
-    
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         // Once the device is registered for push notifications, Apple will send the token here.
         // This is where you would forward the token to your push server.

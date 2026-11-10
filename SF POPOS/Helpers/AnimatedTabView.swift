@@ -79,7 +79,16 @@ fileprivate struct ExtractImageViewsFromTabView<Value: AnimatedTabSelectionProto
         return view
     }
     
-    func updateUIView(_ uiView: UIView, context: Context) {  }
+    func updateUIView(_ uiView: UIView, context: Context) {
+        // Re-extract image views when screen size or trait collections transition
+        // (such as folding/unfolding between the 5.4" outer and 7.6" inner displays on iPhone Duo).
+        DispatchQueue.main.async {
+            guard let compostingGroup = uiView.superview?.superview,
+                  let tabHostingController = compostingGroup.subviews.last,
+                  let tabController = tabHostingController.subviews.first?.next as? UITabBarController else { return }
+            extractImageViews(tabController.tabBar)
+        }
+    }
     
     private func extractImageViews(_ tabBar: UITabBar) {
         let imageViews = tabBar.subviews(type: UIImageView.self)

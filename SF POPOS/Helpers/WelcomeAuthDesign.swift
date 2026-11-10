@@ -77,11 +77,11 @@ struct WelcomeAuthContinueButton: View {
             Group {
                 if isLoading {
                     ProgressView()
-                        .tint(.white)
+                        .tint(Color(uiColor: .systemBackground))
                 } else {
                     Text(title)
                         .font(.title3.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
                 }
             }
             .frame(maxWidth: .infinity)

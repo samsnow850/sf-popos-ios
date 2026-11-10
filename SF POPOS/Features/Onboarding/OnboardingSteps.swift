@@ -88,7 +88,7 @@ struct OnboardingInterestsStep: View {
             }
         } footer: {
             OnboardingCTAButton(
-                title: "button.continue".localized,
+                title: selection.isEmpty ? "onboarding.interests.skip".localized : "button.continue".localized,
                 accessibilityID: "onboardingContinue",
                 action: onContinue
             )
@@ -113,17 +113,17 @@ struct OnboardingInterestsStep: View {
                 HStack {
                     Image(systemName: interest.systemImage)
                         .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(isSelected ? Color.white : Color.accentColor)
+                        .foregroundStyle(isSelected ? Color(uiColor: .systemBackground) : Color.accentColor)
                         .frame(height: 28)
                     Spacer()
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(isSelected ? Color.white : Color.secondary.opacity(0.5))
+                        .foregroundStyle(isSelected ? Color(uiColor: .systemBackground) : Color.secondary.opacity(0.5))
                 }
 
                 Text(interest.titleKey.localized)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .foregroundStyle(isSelected ? Color(uiColor: .systemBackground) : Color.primary)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -431,6 +431,7 @@ private struct OnboardingPlanCard: View {
 // MARK: - Account (last)
 
 struct OnboardingAccountStep: View {
+    var title: String = "onboarding.account.title".localized
     let onApple: () -> Void
     let onGoogle: () -> Void
     let onEmail: () -> Void
@@ -444,7 +445,7 @@ struct OnboardingAccountStep: View {
     var body: some View {
         // Title and artwork sit in the middle; every action is grouped at the bottom, in thumb reach.
         OnboardingStepLayout(
-            title: "onboarding.account.title".localized,
+            title: title,
             subtitle: "onboarding.account.message".localized,
             centersContent: true
         ) {

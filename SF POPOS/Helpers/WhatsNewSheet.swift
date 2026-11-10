@@ -29,11 +29,12 @@ enum WhatsNewPresentation {
         UserDefaults.standard.removeObject(forKey: lastVersionShownKey)
     }
 
-    static let releaseDate = "October 23, 2026"
+    static let releaseDate = "November 9, 2026"
 
     static let highlights: [String] = [
-        "Added a dedicated About the Developer page",
-        "Added a dedicated About the App page"
+        "Support for iPhone Duo",
+        "Updated homepage",
+        "Updated favorites"
     ]
 }
 

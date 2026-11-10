@@ -69,6 +69,7 @@ struct OnboardingPlan {
     let isNearby: Bool
 }
 
+@MainActor
 enum OnboardingPlanBuilder {
     static let planSize = 4
 
@@ -134,7 +135,11 @@ enum OnboardingPlanBuilder {
 
     private static var visibleLocations: [POPOSLocation] {
         LocationDataManager.shared.allLocations.filter {
-            !LocationOverrides.isHidden($0) && !isPermanentlyClosed($0) && $0.latitude != nil && $0.longitude != nil
+            !LocationOverrides.isHidden($0) &&
+                !isPermanentlyClosed($0) &&
+                $0.latitude != nil &&
+                $0.longitude != nil &&
+                POPOSImageCatalogStore.showsImages(for: $0)
         }
     }
 }

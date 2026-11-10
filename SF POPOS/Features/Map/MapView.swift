@@ -100,8 +100,13 @@ struct MapView: View {
     @State private var hasAccessibilityFilter: Bool = false
     @State private var isOpenNowFilter: Bool = false
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+
+    private var usesWideLayout: Bool {
+        horizontalSizeClass == .regular
+    }
 
     var locations: [POPOSLocation] {
         _ = overrideManager.lastUpdated
@@ -233,11 +238,6 @@ struct MapView: View {
                hasArtFilter || 
                hasAccessibilityFilter || 
                isOpenNowFilter
-    }
-    
-    // Check if device is iPad
-    private var isIPad: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad
     }
     
     var body: some View {
@@ -404,24 +404,27 @@ struct MapView: View {
 
     @ViewBuilder
     private func mapBottomCarousel(size: CGSize) -> some View {
+        let cardTargetWidth: CGFloat = usesWideLayout ? min(520, max(360, size.width * 0.6)) : min(size.width, 400)
+        let pageSize = CGSize(width: cardTargetWidth, height: size.height)
+
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(mapLocations) { location in
-                    mapCarouselCard(for: location, pageSize: size)
+                    mapCarouselCard(for: location, pageSize: pageSize)
                 }
             }
             .scrollTargetLayout()
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-        .scrollTargetBehavior(.paging)
+        .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $selectedLocationID, anchor: .center)
     }
 
     @ViewBuilder
     private func mapCarouselCard(for location: POPOSLocation, pageSize: CGSize) -> some View {
-        let horizontalGutter: CGFloat = 22
-        let cardWidth = max(0, pageSize.width - horizontalGutter * 2)
+        let horizontalGutter: CGFloat = usesWideLayout ? 16 : 22
+        let cardWidth = min(usesWideLayout ? 480 : 420, max(0, pageSize.width - horizontalGutter * 2))
 
         HStack {
             Spacer(minLength: 0)
@@ -442,15 +445,15 @@ struct MapView: View {
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
 
-                        Text(location.address)
+                        Text(location.address.components(separatedBy: ",").first ?? location.address)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .lineLimit(2)
+                            .lineLimit(1)
 
-                        if let type = location.type, !type.isEmpty {
-                            Text(type)
-                                .font(.caption)
-                                .foregroundStyle(.tertiary)
+                        TimelineView(.periodic(from: .now, by: 60)) { context in
+                            Text(POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: context.date).localizedSummary(at: context.date))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
                     }
@@ -552,7 +555,7 @@ struct LocationMapCard: View {
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(Color.accentColor)
-                    .foregroundColor(.white)
+                    .foregroundColor(Color(uiColor: .systemBackground))
                     .cornerRadius(10)
             }
         }

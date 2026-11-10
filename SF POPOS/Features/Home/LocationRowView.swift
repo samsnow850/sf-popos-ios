@@ -13,7 +13,6 @@ struct LocationRowView: View {
     let location: POPOSLocation
     @ObservedObject var locationManager: LocationManager
     @ObservedObject private var favoritesManager = FavoritesManager.shared
-    @ObservedObject private var visitedManager = VisitedManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     /// Observed so cards fill in as soon as cloud image metadata arrives.
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
@@ -52,14 +51,14 @@ struct LocationRowView: View {
             ZStack {
                 if imageRequest.isEmpty {
                     LocationImagePlaceholderView()
-                        .frame(height: 200)
+                        .frame(height: 180)
                         .cornerRadius(12, corners: [.topLeft, .topRight])
                 } else {
                     POPOSPhotoView(
                         request: imageRequest,
                         accessibilityDescription: "popos.image.accessibility".localized(with: location.localizedName)
                     )
-                    .frame(height: 200)
+                    .frame(height: 180)
                     .clipped()
                     .cornerRadius(12, corners: [.topLeft, .topRight])
                 }
@@ -76,19 +75,22 @@ struct LocationRowView: View {
                             Image(systemName: favoritesManager.isFavorite(location) ? "heart.fill" : "heart")
                                 .font(.system(size: 24, weight: .semibold))
                                 .foregroundColor(favoritesManager.isFavorite(location) ? .red : .white)
-                                .shadow(color: Color.black.opacity(0.3), radius: 2, x: 0, y: 1)
+                                .frame(width: 44, height: 44)
+                                .background(.black.opacity(0.45), in: Circle())
                         }
                         .buttonStyle(PlainButtonStyle())
-                        .padding(12)
+                        .accessibilityLabel((favoritesManager.isFavorite(location) ? "place.remove_saved" : "place.save").localized)
+                        .accessibilityValue(favoritesManager.isFavorite(location) ? "place.saved".localized : "")
+                        .padding(10)
                     }
                     Spacer()
                 }
             }
 
             // Content below image with lighter background
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 10) {
                 // Name and Status in same row
-                HStack(alignment: .center, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     Text(location.localizedName)
                         .font(.headline)
                         .foregroundColor(.primary)
@@ -120,9 +122,9 @@ struct LocationRowView: View {
                 }
 
                 // Address, Distance, Hours
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
                     // Address
-                    Text(location.address)
+                    Text(location.address.components(separatedBy: ",").first ?? location.address)
                         .font(.subheadline)
                         .foregroundColor(.primary)
 
@@ -193,13 +195,43 @@ struct LocationRowView: View {
         let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date)
         let unknown = !isPermanentlyClosed && status.isOpen == nil
         return Text(isPermanentlyClosed ? "status.permanently_closed".localized : (unknown ? "status.hours_unknown".localized : (status.isOpen == true ? "status.open".localized : "status.closed".localized)))
-            .font(.subheadline.weight(.semibold))
-            .foregroundColor(unknown ? .primary : .white)
+            .font(.caption.weight(.semibold))
+            .foregroundColor(unknown ? .secondary : (status.isOpen == true && !isPermanentlyClosed ? .green : .secondary))
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(unknown ? Color(.secondarySystemBackground) : (isPermanentlyClosed ? Color.red : (status.isOpen == true ? Color.green : Color.red)))
+            .background(status.isOpen == true && !isPermanentlyClosed ? Color.green.opacity(0.12) : Color(.secondarySystemBackground))
             .cornerRadius(8)
             .fixedSize(horizontal: false, vertical: true)
     }
 
+}
+
+/// Small discovery preview; the full card remains available in the catalog below.
+struct HomeDiscoveryCard: View {
+    let location: POPOSLocation
+    let date: Date
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            POPOSPhotoView(request: .card(for: location), accessibilityDescription: "popos.image.accessibility".localized(with: location.localizedName))
+                .frame(height: 125)
+                .clipped()
+            VStack(alignment: .leading, spacing: 6) {
+                Text(location.localizedName)
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date).localizedSummary(at: date))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .frame(minHeight: 30, alignment: .top)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .contentShape(Rectangle())
+    }
 }

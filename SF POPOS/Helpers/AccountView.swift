@@ -365,7 +365,6 @@ struct AccountView: View {
                         showDeleteAccountSheet = false
                     }
                 )
-                .ignoresSafeArea()
                 .presentationBackground(.clear)
                 .persistentSystemOverlays(.hidden)
             }

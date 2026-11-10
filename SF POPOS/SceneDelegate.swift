@@ -22,6 +22,22 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     
     func sceneDidBecomeActive(_ scene: UIScene) {
+        // Clear badge when app becomes active (user opens the app)
+        NotificationManager.shared.clearBadge()
+
+        // Track that the app was opened
+        NotificationManager.shared.updateLastAppOpenTime()
+
+        AuthManager.shared.validateSignedInAccount { _ in }
+        LocationOverrideManager.shared.fetchOverrides()
+        POPOSImageMetadataService.shared.refresh()
+
+        // Check if user has been inactive and schedule re-engagement notification if needed
+        // This runs in the background so it doesn't block the UI
+        DispatchQueue.global(qos: .utility).async {
+            NotificationManager.shared.checkAndScheduleReEngagementNotification()
+        }
+
         // Handle saved shortcut item when scene becomes active
         if let shortcutItem = savedShortCutItem {
             savedShortCutItem = nil

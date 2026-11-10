@@ -11,6 +11,21 @@ import SwiftUI
 struct WhatsNewView: View {
     var body: some View {
         List {
+            // v3.2
+            Section {
+                ChangelogVersionView(
+                    version: "v3.2",
+                    date: "November 9, 2026",
+                    newFeatures: [
+                        "Support for iPhone Duo",
+                        "Updated homepage",
+                        "Updated favorites"
+                    ]
+                )
+            } header: {
+                Text("v3.2")
+            }
+
             // v3.1
             Section {
                 ChangelogVersionView(

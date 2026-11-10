@@ -13,6 +13,8 @@ import UserNotifications
 import FirebaseFirestore
 
 struct ContentView: View {
+    @State private var discoveryDate = Date()
+    @ObservedObject private var visitedManager = VisitedManager.shared
     @State private var searchText = ""
     @State private var homeTitle = HomeGreeting.current()
     @Environment(\.scenePhase) private var scenePhase
@@ -136,9 +138,10 @@ struct ContentView: View {
                !searchText.isEmpty
     }
     
-    // Check if device is iPad
-    private var isIPad: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var usesWideLayout: Bool {
+        horizontalSizeClass == .regular
     }
     
     // Clear all filters to default values
@@ -165,6 +168,66 @@ struct ContentView: View {
         try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
     }
     
+    private var openSuggestions: [POPOSLocation] {
+        filteredLocations.filter {
+            !isPermanentlyClosed($0) && POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: $0), at: discoveryDate).isOpen == true
+        }
+    }
+
+    private var suggestedLocations: [POPOSLocation] {
+        let candidates = openSuggestions.isEmpty ? filteredLocations.filter { !isPermanentlyClosed($0) } : openSuggestions
+        let unvisited = candidates.filter { !visitedManager.isVisited($0) }
+        let visited = candidates.filter { visitedManager.isVisited($0) }
+        return Array((unvisited + visited).prefix(5))
+    }
+
+    private var discoverySection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !hasActiveFilters && !suggestedLocations.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text((openSuggestions.isEmpty ? "home.discover.plan" : "home.discover.open").localized)
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    Text("home.discover.subtitle".localized)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 16)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(suggestedLocations) { location in
+                            Button { selectedLocation = location } label: {
+                                HomeDiscoveryCard(location: location, date: discoveryDate)
+                            }
+                            .buttonStyle(.plain)
+                            .frame(width: 250)
+                            .accessibilityIdentifier("home-featured-\(location.id.uuidString)")
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+
+            HStack(alignment: .firstTextBaseline) {
+                Text((hasActiveFilters ? "home.discover.results" : "home.discover.all").localized)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text(filteredLocations.count, format: .number)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if hasActiveFilters {
+                    Button("button.clear_all_filters".localized) { clearAllFilters() }
+                        .font(.subheadline)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+        }
+        .padding(.vertical, 8)
+    }
+
     // Extract iPad layout to reduce complexity
     private var iPadLayout: some View {
         ScrollViewReader { proxy in
@@ -175,6 +238,8 @@ struct ContentView: View {
                             selectedAmenities: $selectedAmenityFilters
                         )
                         .padding(.top, 4)
+
+                        discoverySection
 
                         // Locations Grid or Empty State
                     if filteredLocations.isEmpty && hasActiveFilters {
@@ -235,6 +300,11 @@ struct ContentView: View {
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .id("top")
+
+                discoverySection
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
 
                 // Locations Section or Empty State
                 Section {
@@ -303,7 +373,7 @@ struct ContentView: View {
             }) {
                 Text("button.clear_all_filters".localized)
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(Color(uiColor: .systemBackground))
                     .frame(maxWidth: .infinity)
                     .padding()
                     .background(Color.accentColor)
@@ -341,7 +411,7 @@ struct ContentView: View {
     private var homeStack: some View {
         NavigationStack {
             Group {
-                if isIPad {
+                if usesWideLayout {
                     iPadLayout
                 } else {
                     iPhoneLayout
@@ -349,9 +419,10 @@ struct ContentView: View {
             }
             .navigationTitle(homeTitle)
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear(perform: refreshHomeTitle)
+            .onAppear { refreshHomeTitle(); discoveryDate = Date() }
+            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { discoveryDate = $0 }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { refreshHomeTitle() }
+                if phase == .active { refreshHomeTitle(); discoveryDate = Date() }
             }
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
                 refreshHomeTitle()
@@ -515,7 +586,7 @@ struct DiscoveryQuickFilterBar: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .foregroundStyle(isSelected ? Color(uiColor: .systemBackground) : Color.primary)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 38)
                 .background(

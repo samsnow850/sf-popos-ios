@@ -16,9 +16,9 @@ struct OnboardingFlowView: View {
         case welcome
         case interests
         case location
+        case notifications
         case building
         case plan
-        case notifications
         case account
     }
 
@@ -36,9 +36,17 @@ struct OnboardingFlowView: View {
     @State private var authEntry: AuthFlowSheet.Entry = .signUp
     @State private var showAuthSheet = false
     @State private var isLocationRequestPending = false
+    @State private var showAddFavoritesAlert = false
+    @State private var pendingFavoritesAlert = false
 
     /// Steps that show the progress bar (everything after the welcome page).
-    private let progressSteps: [Step] = [.interests, .location, .building, .plan, .notifications, .account]
+    private var activeProgressSteps: [Step] {
+        if interests.isEmpty {
+            return [.interests, .location, .notifications, .account]
+        } else {
+            return [.interests, .location, .notifications, .building, .plan, .account]
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -59,6 +67,19 @@ struct OnboardingFlowView: View {
         .fullScreenCover(isPresented: $showAuthSheet) {
             AuthFlowSheet(entry: authEntry)
         }
+        .alert("onboarding.plan.favorites_alert.title".localized, isPresented: $showAddFavoritesAlert) {
+            Button("onboarding.plan.favorites_alert.add".localized) {
+                for item in plan.items {
+                    FavoritesManager.shared.addFavorite(item.location)
+                }
+                finish()
+            }
+            Button("onboarding.plan.favorites_alert.skip".localized, role: .cancel) {
+                finish()
+            }
+        } message: {
+            Text("onboarding.plan.favorites_alert.message".localized)
+        }
         .task {
             notificationStatus = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
         }
@@ -67,9 +88,21 @@ struct OnboardingFlowView: View {
             if authManager.isAuthenticated { finish() }
         }
         .onChange(of: authManager.isAuthenticated) { _, isSignedIn in
-            if isSignedIn {
+            guard isSignedIn else { return }
+            if showAuthSheet {
+                pendingFavoritesAlert = !plan.items.isEmpty && !interests.isEmpty
                 showAuthSheet = false
-                finish()
+                if !pendingFavoritesAlert {
+                    finish()
+                }
+            } else {
+                handleAccountCompletion()
+            }
+        }
+        .onChange(of: showAuthSheet) { _, isPresented in
+            if !isPresented && pendingFavoritesAlert {
+                pendingFavoritesAlert = false
+                showAddFavoritesAlert = true
             }
         }
         .onChange(of: locationManager.authorizationStatus) { _, status in
@@ -117,9 +150,10 @@ struct OnboardingFlowView: View {
             .accessibilityLabel("button.back".localized)
 
             HStack(spacing: 6) {
-                ForEach(progressSteps, id: \.rawValue) { progressStep in
+                let currentIdx = activeProgressSteps.firstIndex(of: step) ?? 0
+                ForEach(Array(activeProgressSteps.enumerated()), id: \.offset) { index, _ in
                     Capsule()
-                        .fill(progressStep.rawValue <= step.rawValue ? Color.accentColor : Color.secondary.opacity(0.25))
+                        .fill(index <= currentIdx ? Color.accentColor : Color.secondary.opacity(0.25))
                         .frame(height: 5)
                 }
             }
@@ -127,8 +161,8 @@ struct OnboardingFlowView: View {
             .accessibilityElement()
             .accessibilityLabel(
                 "onboarding.progress".localized(
-                    with: (progressSteps.firstIndex(of: step) ?? 0) + 1,
-                    progressSteps.count
+                    with: (activeProgressSteps.firstIndex(of: step) ?? 0) + 1,
+                    activeProgressSteps.count
                 )
             )
 
@@ -164,17 +198,6 @@ struct OnboardingFlowView: View {
                 onSkip: advance
             )
 
-        case .building:
-            OnboardingBuildingStep(
-                usesLocation: isLocationAuthorized,
-                spaceCount: OnboardingPlanBuilder.totalSpaceCount,
-                prepare: buildPlan,
-                onFinished: advance
-            )
-
-        case .plan:
-            OnboardingPlanStep(plan: plan, onContinue: advance)
-
         case .notifications:
             OnboardingPermissionStep(
                 systemImage: "bell.badge.fill",
@@ -187,13 +210,25 @@ struct OnboardingFlowView: View {
                 onSkip: advance
             )
 
+        case .building:
+            OnboardingBuildingStep(
+                usesLocation: isLocationAuthorized,
+                spaceCount: OnboardingPlanBuilder.totalSpaceCount,
+                prepare: buildPlan,
+                onFinished: advance
+            )
+
+        case .plan:
+            OnboardingPlanStep(plan: plan, onContinue: advance)
+
         case .account:
             OnboardingAccountStep(
+                title: interests.isEmpty ? "onboarding.account.title.general".localized : "onboarding.account.title".localized,
                 onApple: runAppleSignIn,
                 onGoogle: runGoogleSignIn,
                 onEmail: { presentAuth(.signUp) },
                 onLogIn: { presentAuth(.signIn) },
-                onSkip: finish,
+                onSkip: handleAccountCompletion,
                 onOpenLegal: { selectedURL = $0 }
             )
         }
@@ -228,15 +263,15 @@ struct OnboardingFlowView: View {
         case .interests:
             go(to: .location)
         case .location:
-            go(to: .building)
+            go(to: notificationStatus == .notDetermined ? .notifications : (interests.isEmpty ? .account : .building))
+        case .notifications:
+            go(to: interests.isEmpty ? .account : .building)
         case .building:
             go(to: .plan)
         case .plan:
-            go(to: notificationStatus == .notDetermined ? .notifications : .account)
-        case .notifications:
             go(to: .account)
         case .account:
-            finish()
+            handleAccountCompletion()
         }
     }
 
@@ -248,12 +283,24 @@ struct OnboardingFlowView: View {
             go(to: .welcome)
         case .location:
             go(to: .interests)
-        case .plan:
-            go(to: .interests)
         case .notifications:
-            go(to: .plan)
+            go(to: .location)
+        case .plan:
+            go(to: notificationStatus == .notDetermined ? .notifications : .location)
         case .account:
-            go(to: notificationStatus == .notDetermined ? .notifications : .plan)
+            if interests.isEmpty {
+                go(to: notificationStatus == .notDetermined ? .notifications : .location)
+            } else {
+                go(to: .plan)
+            }
+        }
+    }
+
+    private func handleAccountCompletion() {
+        if !plan.items.isEmpty && !interests.isEmpty {
+            showAddFavoritesAlert = true
+        } else {
+            finish()
         }
     }
 

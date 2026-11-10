@@ -26,9 +26,10 @@ struct SearchView: View {
         return LocationOverrides.publicCatalog()
     }
     
-    // Check if device is iPad
-    private var isIPad: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var usesWideLayout: Bool {
+        horizontalSizeClass == .regular
     }
     
     var filteredLocations: [POPOSLocation] {
@@ -161,7 +162,7 @@ struct SearchView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if isIPad {
+                if usesWideLayout {
                     iPadLayout
                 } else {
                     iPhoneLayout

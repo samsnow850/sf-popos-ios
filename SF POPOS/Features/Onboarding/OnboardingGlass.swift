@@ -13,10 +13,10 @@ extension View {
     func onboardingPrimaryButtonStyle() -> some View {
         if #available(iOS 26.0, *) {
             self.buttonStyle(.glassProminent)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color(uiColor: .systemBackground))
         } else {
             self.buttonStyle(.borderedProminent)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color(uiColor: .systemBackground))
         }
     }
 

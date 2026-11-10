@@ -86,7 +86,7 @@ struct SurpriseMeOverlay: View {
             Button(action: onDismiss) {
                 Text("button.ok".localized)
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))

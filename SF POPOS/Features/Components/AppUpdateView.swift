@@ -83,7 +83,6 @@ struct AppUpdateView: View {
         .presentationCornerRadius(isiOS26 ? nil : 30)
         .interactiveDismissDisabled(forcedUpdate)
         .presentationBackground(.background)
-        .ignoresSafeArea(.all, edges: isiOS26 ? .all : [])
     }
     
     var isiOS26: Bool {

@@ -74,7 +74,6 @@ struct AnimatedDeleteButton<Content: View, Label: View>: View {
                 content: { content },
                 action: action
             )
-            .ignoresSafeArea()
             .presentationBackground(.clear)
             .persistentSystemOverlays(.hidden)
         }
@@ -100,6 +99,7 @@ fileprivate struct DeleteButtonView<Content: View>: View {
         ZStack(alignment: .bottom) {
             Rectangle()
                 .fill(.black.opacity(animate ? 0.4 : 0))
+                .ignoresSafeArea()
 
             VStack(spacing: 10) {
                 content
@@ -147,8 +147,8 @@ fileprivate struct DeleteButtonView<Content: View>: View {
             .visualEffect { content, proxy in
                 content
                     .offset(
-                        x: animate ? 0 : sourceLocation.midX - (proxy.size.width / 2),
-                        y: animate ? -10 : sourceLocation.midY - (proxy.size.height / 2)
+                        x: animate ? 0 : sourceLocation.midX - proxy.frame(in: .global).minX - (proxy.size.width / 2),
+                        y: animate ? -10 : sourceLocation.midY - proxy.frame(in: .global).minY - (proxy.size.height / 2)
                     )
             }
             .frame(

@@ -85,7 +85,7 @@ struct NativeButtonStyle: ButtonStyle {
 // MARK: - Alert tint
 
 extension View {
-    /// Isolates alert and confirmation-dialog tint from the app-wide blue accent.
+    /// Isolates alert and confirmation-dialog tint from the app-wide accent.
     /// Standard actions use black in light mode and white in dark mode.
     /// Destructive buttons keep their native red styling.
     func neutralAlerts<Presentations: View>(@ViewBuilder _ presentations: (Color) -> Presentations) -> some View {

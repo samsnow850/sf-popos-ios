@@ -21,6 +21,7 @@ private struct DebugTestResult: Identifiable {
 }
 
 struct AdminDebugView: View {
+    @Environment(\.displayScale) private var displayScale
     @ObservedObject private var authManager = AuthManager.shared
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var languageManager = LanguageManager.shared
@@ -254,7 +255,7 @@ struct AdminDebugView: View {
             debugRow("settings.admin.debug.presentation_sizing".localized, presentationSizingLabel, icon: "rectangle.bottomhalf.inset.filled")
             debugRow("settings.admin.debug.theme".localized, themeManager.selectedTheme, icon: "circle.lefthalf.filled")
             debugRow("settings.admin.debug.language".localized, languageManager.currentLanguage, icon: "character.bubble")
-            debugRow("Display scale", String(format: "%.1fx", UIScreen.main.scale), icon: "viewfinder")
+            debugRow("Display scale", String(format: "%.1fx", displayScale), icon: "viewfinder")
         } header: {
             Text("settings.admin.debug.section.environment".localized)
                 .textCase(nil)

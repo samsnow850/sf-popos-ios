@@ -13,33 +13,19 @@ import UIKit
 private enum FavoritesListFilter: CaseIterable, Hashable {
     case all
     case favoritesOnly
+    case toVisit
     case visitedOnly
 
     var localizedTitle: String {
         switch self {
         case .all: return "favorites.filter.all".localized
         case .favoritesOnly: return "favorites.filter.favorites".localized
+        case .toVisit: return "favorites.segment.unvisited".localized
         case .visitedOnly: return "favorites.filter.visited".localized
         }
     }
 
-    /// Labels in the toolbar filter menu.
-    var menuLabel: String {
-        switch self {
-        case .all: return "favorites.segment.all".localized
-        case .favoritesOnly: return "favorites.segment.favorites".localized
-        case .visitedOnly: return "favorites.segment.visited".localized
-        }
-    }
 
-    /// Apple native SF Symbol icon for each filter option.
-    var iconName: String {
-        switch self {
-        case .all: return "square.grid.2x2"
-        case .favoritesOnly: return "heart"
-        case .visitedOnly: return "checkmark.circle"
-        }
-    }
 }
 
 struct FavoritesView: View {
@@ -50,10 +36,13 @@ struct FavoritesView: View {
     @StateObject private var locationManager = LocationManager()
     @State private var selectedLocation: POPOSLocation?
     @State private var scrollAnchorID: UUID?
+    @State private var savedSearchText = ""
     @State private var favoritesListFilter: FavoritesListFilter = .all
 
-    private var isIPad: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private var usesWideLayout: Bool {
+        horizontalSizeClass == .regular
     }
 
     var favoriteLocations: [POPOSLocation] {
@@ -61,8 +50,13 @@ struct FavoritesView: View {
         return favoritesManager.getVisibleFavoriteLocations()
     }
 
+    private var visitedLocations: [POPOSLocation] {
+        _ = overrideManager.lastUpdated
+        return visitedManager.getVisitedLocations().filter { !LocationOverrides.isHidden($0) }
+    }
+
     private var hasFavoritesOrVisits: Bool {
-        !favoriteLocations.isEmpty || !visitedManager.getVisitedLocations().isEmpty
+        !favoriteLocations.isEmpty || !visitedLocations.isEmpty
     }
 
     private var allTabLocations: [POPOSLocation] {
@@ -70,7 +64,7 @@ struct FavoritesView: View {
         for location in favoriteLocations {
             byID[location.id] = location
         }
-        for location in visitedManager.getVisitedLocations() {
+        for location in visitedLocations {
             byID[location.id] = location
         }
         return byID.values.sorted {
@@ -87,10 +81,13 @@ struct FavoritesView: View {
             locations = allTabLocations
         case .favoritesOnly:
             locations = favoriteLocations
+        case .toVisit:
+            locations = favoriteLocations.filter { !visitedManager.isVisited($0) }
         case .visitedOnly:
-            locations = visitedManager.getVisitedLocations()
+            locations = visitedLocations
         }
-        return locations.withPhotosFirst()
+        let query = savedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return locations.filter { query.isEmpty || $0.localizedName.localizedCaseInsensitiveContains(query) || $0.address.localizedCaseInsensitiveContains(query) }.withPhotosFirst()
     }
 
     var body: some View {
@@ -100,7 +97,7 @@ struct FavoritesView: View {
                     favoritesEmptyNoItemsView
                 } else if displayedFavoriteLocations.isEmpty {
                     favoritesEmptyFilterView
-                } else if isIPad {
+                } else if usesWideLayout {
                     favoritesGridView(locations: displayedFavoriteLocations)
                 } else {
                     favoritesListView(locations: displayedFavoriteLocations)
@@ -113,28 +110,15 @@ struct FavoritesView: View {
                     NavigationLink {
                         SavedCollectionsView()
                     } label: {
-                        Image(systemName: "square.stack.3d.up")
+                        Label("collections.title".localized, systemImage: "square.stack.3d.up")
                             .foregroundColor(.primary)
                     }
                     .accessibilityLabel(Text("collections.title".localized))
                 }
-                if hasFavoritesOrVisits {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Menu {
-                            Picker("favorites.title".localized, selection: $favoritesListFilter) {
-                                ForEach(FavoritesListFilter.allCases, id: \.self) { filter in
-                                    Label(filter.menuLabel, systemImage: filter.iconName)
-                                        .tag(filter)
-                                }
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                                .foregroundColor(.primary)
-                        }
-                        .tint(.primary)
-                        .accessibilityLabel(Text("favorites.filter.accessibility".localized))
-                    }
-                }
+            }
+            .searchable(text: $savedSearchText)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if hasFavoritesOrVisits { savedFilters }
             }
             .navigationDestination(isPresented: Binding(
                 get: { selectedLocation != nil },
@@ -173,6 +157,42 @@ struct FavoritesView: View {
                 }
             }
         }
+    }
+
+    private func count(for filter: FavoritesListFilter) -> Int {
+        switch filter {
+        case .all: return allTabLocations.count
+        case .favoritesOnly: return favoriteLocations.count
+        case .toVisit: return favoriteLocations.filter { !visitedManager.isVisited($0) }.count
+        case .visitedOnly: return visitedLocations.count
+        }
+    }
+
+    private var savedFilters: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(FavoritesListFilter.allCases, id: \.self) { filter in
+                    Button { favoritesListFilter = filter } label: {
+                        HStack(spacing: 6) {
+                            Text(filter.localizedTitle)
+                            Text(count(for: filter), format: .number)
+                                .monospacedDigit()
+                                .opacity(0.7)
+                        }
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(favoritesListFilter == filter ? Color.accentColor.opacity(0.14) : Color(.secondarySystemBackground), in: Capsule())
+                        .foregroundStyle(favoritesListFilter == filter ? Color.accentColor : Color.primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(favoritesListFilter == filter ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+        }
+        .background(.bar)
     }
 
     private var favoritesEmptyNoItemsView: some View {
@@ -234,6 +254,7 @@ struct FavoritesView: View {
 
             Button("favorites.filter.all".localized) {
                 favoritesListFilter = .all
+                savedSearchText = ""
             }
             .buttonStyle(.bordered)
         }

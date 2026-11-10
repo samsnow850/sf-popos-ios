@@ -24,7 +24,8 @@ struct SF_POPOSApp: App {
         UserDefaults.standard.removeObject(forKey: "accentColorPreference")
         // Alert actions stay neutral even though the rest of the app uses blue.
         UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = .label
-        UISwitch.appearance().onTintColor = .systemBlue
+        UISwitch.appearance().onTintColor = .label
+        UISwitch.appearance().thumbTintColor = .systemBackground
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
             OnboardingManager.shared.completeOnboarding()
@@ -57,14 +58,14 @@ struct SF_POPOSApp: App {
     }
 }
 
-// Apply native iOS blue consistently in both appearances.
+// Keep the monochrome accent readable in both appearances.
 private struct AppTintRoot<Content: View>: View {
     @ViewBuilder let content: () -> Content
     
     var body: some View {
         content()
-            .tint(Color(uiColor: .systemBlue))
-            .accentColor(Color(uiColor: .systemBlue))
+            .tint(Color("AccentColor"))
+            .accentColor(Color("AccentColor"))
     }
 }
 

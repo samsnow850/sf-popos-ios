@@ -32,6 +32,21 @@ final class SF_POPOSUITests: XCTestCase {
     }
 
     @MainActor
+    func testHomeDiscoveryOpensPlaceDetails() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.2"]
+        app.launch()
+        let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
+        suggestion.tap()
+        let directions = app.buttons["Directions"]
+        XCTAssertTrue(directions.waitForExistence(timeout: 5))
+        XCTAssertTrue(directions.isHittable)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testSurpriseMeRollsTheDice() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-ui-testing"]
@@ -45,7 +60,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testReturningFromDetailsKeepsBrowsePosition() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "2.7"]
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.2"]
         app.launch()
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "location-card-"))
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 12))
@@ -67,7 +82,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testSearchEmptyResultsCanBeReset() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "2.7"]
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.2"]
         app.launch()
         let searchTab = app.tabBars.buttons["Search"]
         XCTAssertTrue(searchTab.waitForExistence(timeout: 12))

@@ -1,0 +1,149 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "about_developer.bio": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’m 18 and currently studying Computer Science & Engineering at the University of Nevada, Reno. I was born in Petropavl, Kazakhstan, grew up in San Francisco, and build apps through Snow Studios. I love creating useful, simple products that people actually enjoy using."
+          }
+        }
+      }
+    },
+    "about_developer.connect.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact"
+          }
+        }
+      }
+    },
+    "about_developer.apps.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simple, useful apps for everyday life."
+          }
+        }
+      }
+    },
+    "about_developer.badge.mobile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mobile Apps"
+          }
+        }
+      }
+    },
+    "about_developer.connect.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let’s Connect"
+          }
+        }
+      }
+    },
+    "about_developer.connect.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interested in my work or want to collaborate?"
+          }
+        }
+      }
+    },
+    "about_developer.apps.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My Apps"
+          }
+        }
+      }
+    },
+    "about_developer.website.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Website"
+          }
+        }
+      }
+    },
+    "settings.about_the_developer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About the Developer"
+          }
+        }
+      }
+    },
+    "about_developer.greeting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hi, I'm Sam"
+          }
+        }
+      }
+    },
+    "about_developer.badge.cse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Computer Science & Engineering"
+          }
+        }
+      }
+    },
+    "about_developer.badge.unr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "University of Nevada, Reno"
+          }
+        }
+      }
+    },
+    "about_developer.action.get": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
