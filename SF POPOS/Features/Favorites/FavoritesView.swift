@@ -221,7 +221,7 @@ struct FavoritesView: View {
                     object: nil
                 )
             } label: {
-                Label("about_popos.feature.nearby".localized, systemImage: "location")
+                Label("button.browse_spaces".localized, systemImage: "square.grid.2x2")
                     .font(.headline)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 4)

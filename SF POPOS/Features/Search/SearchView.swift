@@ -77,6 +77,7 @@ struct SearchView: View {
                 scrollAnchorID = nil
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Color(uiColor: .systemBackground))
             .accessibilityIdentifier("search-reset-results")
         }
         .padding(.bottom, 24)

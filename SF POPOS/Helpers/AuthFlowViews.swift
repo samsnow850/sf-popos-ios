@@ -161,6 +161,7 @@ private struct EmailPasswordAuthForm: View {
     @State private var confirmPassword = ""
     @State private var showPassword = false
     @State private var showConfirmPassword = false
+    @State private var selectedLegalURL: URL?
     @State private var showForgotPassword = false
     @State private var localError: String?
 
@@ -389,6 +390,19 @@ private struct EmailPasswordAuthForm: View {
                 .padding(.top, 22)
                 .padding(.bottom, 28)
 
+                VStack(spacing: 8) {
+                    Text("auth.legal_note".localized)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 16) { legalLinks }
+                        VStack(spacing: 12) { legalLinks }
+                    }
+                    .font(.footnote)
+                }
+                .padding(.bottom, 20)
+
                 Spacer(minLength: 8)
             }
             .padding(.horizontal, 20)
@@ -396,6 +410,7 @@ private struct EmailPasswordAuthForm: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationBarHidden(true)
+        .inAppSafariSheet(url: $selectedLegalURL)
         .fullScreenCover(isPresented: $showForgotPassword) {
             ForgotPasswordSheet(initialEmail: email)
         }
@@ -407,6 +422,12 @@ private struct EmailPasswordAuthForm: View {
         .onAppear {
             localError = nil
         }
+    }
+
+    @ViewBuilder
+    private var legalLinks: some View {
+        Button("button.privacy_policy".localized) { selectedLegalURL = LegalWebURLs.privacy }
+        Button("button.terms_conditions".localized) { selectedLegalURL = LegalWebURLs.terms }
     }
 
     private var continueEnabled: Bool {
@@ -464,7 +485,7 @@ private struct EmailPasswordAuthForm: View {
         authManager.errorMessage = nil
         localError = nil
         guard let vc = AuthPresentationBridge.topViewController() else {
-            authManager.errorMessage = "auth.error.root_view_controller".localized
+            authManager.errorMessage = "auth.error.unavailable".localized
             return
         }
         authManager.signInWithGoogle(presentingViewController: vc) { _ in }
@@ -474,7 +495,7 @@ private struct EmailPasswordAuthForm: View {
         authManager.errorMessage = nil
         localError = nil
         guard let vc = AuthPresentationBridge.topViewController() else {
-            authManager.errorMessage = "auth.error.root_view_controller".localized
+            authManager.errorMessage = "auth.error.unavailable".localized
             return
         }
         authManager.signInWithApple(presentingViewController: vc) { _ in }

@@ -48,6 +48,20 @@ final class POPOSDiscoveryTests: XCTestCase {
         XCTAssertTrue(fallback?.reasons.first?.contains("relaxed") == true)
     }
 
+    func testAccessFilterRequiresPositiveEntranceEvidence() {
+        func location(_ notes: String?, description: String = "A public plaza") -> POPOSLocation {
+            POPOSLocation(name: "Access example", address: "1 Main", description: description, imageName: "", distance: "", hours: "Open 24/7", accessibility: notes)
+        }
+        for notes in ["Direct", "Indirect", "Unknown", "Not wheelchair accessible", "No step-free entrance", "Wheelchair accessible parking lot", "Wheelchair accessibility unknown"] {
+            XCTAssertFalse(hasAccessibility(location(notes)), notes)
+        }
+        XCTAssertFalse(hasAccessibility(location(nil, description: "Wheelchair access is not available.")))
+        for notes in ["Wheelchair accessible entrance, Wheelchair accessible parking lot", "Step-free entrance via lobby", "Wheelchair accessible"] {
+            XCTAssertTrue(hasAccessibility(location(notes)), notes)
+            XCTAssertTrue(POPOSDiscoveryEngine.tags(for: location(notes)).contains(.accessible))
+        }
+    }
+
     private var fixedDate: Date {
         Calendar(identifier: .gregorian).date(from: DateComponents(timeZone: TimeZone(secondsFromGMT: 0), year: 2026, month: 8, day: 24, hour: 12))!
     }

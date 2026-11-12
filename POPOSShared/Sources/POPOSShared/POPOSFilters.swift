@@ -348,13 +348,20 @@ public func hasArt(_ location: POPOSLocation) -> Bool {
            description.contains("installation")
 }
 
+/// A positive access filter requires explicit entrance/route evidence, not a mention in prose.
 public func hasAccessibility(_ location: POPOSLocation) -> Bool {
-    if let accessibility = location.accessibility, !accessibility.isEmpty {
+    let notes = (location.accessibility ?? "")
+        .lowercased()
+        .replacingOccurrences(of: "-", with: " ")
+        .replacingOccurrences(of: "‑", with: " ")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    // Do not turn negative or qualified information into an unconditional positive badge.
+    if notes.range(of: #"\b(no|not|non|without|unknown|unconfirmed|inaccessible|unavailable|limited|partial|uncertain)\b"#, options: .regularExpression) != nil {
+        return false
+    }
+    if LocationOverrides.override(for: location.name)?.discoveryTags.contains(.accessible) == true {
         return true
     }
-    // Also check description for accessibility mentions
-    let description = location.description.lowercased()
-    return description.contains("accessible") ||
-           description.contains("accessibility") ||
-           description.contains("wheelchair")
+    if notes == "wheelchair accessible" || notes == "step free" { return true }
+    return ["wheelchair accessible entrance", "wheelchair accessible route", "step free entrance", "step free access", "step free route"].contains(where: notes.contains)
 }

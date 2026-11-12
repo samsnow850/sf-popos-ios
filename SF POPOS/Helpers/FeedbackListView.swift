@@ -64,6 +64,7 @@ struct FeedbackListView: View {
                             loadFeedback()
                         }
                         .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if filteredFeedbacks.isEmpty {

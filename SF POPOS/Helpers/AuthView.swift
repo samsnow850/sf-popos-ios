@@ -68,13 +68,13 @@ struct AuthView: View {
     private func handleGoogleSignIn() {
         // Find the current window scene
         guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
-            authManager.errorMessage = "auth.error.window_scene".localized
+            authManager.errorMessage = "auth.error.unavailable".localized
             return
         }
         
         // Get the root view controller from the window scene
         guard let rootViewController = windowScene.windows.first(where: { $0.isKeyWindow })?.rootViewController else {
-            authManager.errorMessage = "auth.error.root_view_controller".localized
+            authManager.errorMessage = "auth.error.unavailable".localized
             return
         }
         

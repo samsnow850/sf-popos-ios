@@ -46,6 +46,7 @@ struct SmartSurpriseSheet: View {
                 Text(value.reasons.joined(separator: " · ")).foregroundStyle(.secondary)
                 VerificationLabel(location: value.location)
                 Button { POPOSDirectionsHelper.openAppleMaps(for: value.location) } label: { Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                .foregroundStyle(Color(uiColor: .systemBackground))
                 Button { dismiss(); onViewDetails(value.location) } label: { Text("View details").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
                 Button("Try another") { if let category { choose(category) } }.frame(maxWidth: .infinity)
             }.padding()

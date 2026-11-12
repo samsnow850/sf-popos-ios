@@ -10,6 +10,7 @@ import SwiftUI
 import POPOSShared
 
 struct LocationRowView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let location: POPOSLocation
     @ObservedObject var locationManager: LocationManager
     @ObservedObject private var favoritesManager = FavoritesManager.shared
@@ -43,6 +44,18 @@ struct LocationRowView: View {
         return Array(priority.filter {
             matchesAmenityListFilter(location, $0)
         }.prefix(2))
+    }
+
+    private var identityLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    }
+
+    private var amenitiesLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 8))
     }
 
     var body: some View {
@@ -90,12 +103,12 @@ struct LocationRowView: View {
             // Content below image with lighter background
             VStack(alignment: .leading, spacing: 10) {
                 // Name and Status in same row
-                HStack(alignment: .top, spacing: 12) {
+                identityLayout {
                     Text(location.localizedName)
                         .font(.headline)
                         .foregroundColor(.primary)
 
-                    Spacer()
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
 
                     HStack(spacing: 8) {
                         // Rating display - compact, next to title
@@ -146,12 +159,12 @@ struct LocationRowView: View {
                     hoursSummary(at: statusDate)
 
                     if !highlightedAmenities.isEmpty {
-                        HStack(spacing: 8) {
+                        amenitiesLayout {
                             ForEach(highlightedAmenities, id: \.self) { amenity in
                                 Label(amenity.localizedTitle, systemImage: amenity.systemImageName)
                                     .font(.caption.weight(.medium))
                                     .foregroundStyle(.secondary)
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
                                     .background(Color(.secondarySystemBackground))
@@ -220,11 +233,11 @@ struct HomeDiscoveryCard: View {
                 Text(location.localizedName)
                     .font(.headline)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date).localizedSummary(at: date))
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 30, alignment: .top)
             }
             .padding(12)

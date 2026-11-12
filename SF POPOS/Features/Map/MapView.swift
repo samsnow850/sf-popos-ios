@@ -298,12 +298,25 @@ struct MapView: View {
                 }
 
                 if mapLocations.isEmpty {
-                    VStack {
-                        Text("home.no_locations".localized)
-                            .padding()
-                            .background(Color(.systemBackground))
-                            .cornerRadius(8)
+                    VStack(spacing: 12) {
+                        Text("home.no_locations".localized).font(.headline)
+                        Text("map.empty.message".localized).foregroundStyle(.secondary)
+                        Button("button.clear_all_filters".localized) {
+                            neighborhoodFilter = .all
+                            selectedAmenityFilters = []
+                            hasArtFilter = false
+                            hasAccessibilityFilter = false
+                            isOpenNowFilter = false
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(Color(uiColor: .systemBackground))
+                        .accessibilityIdentifier("map-reset-results")
                     }
+                    .multilineTextAlignment(.center)
+                    .padding(20)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 24)
+                    .padding(.top, 72)
                 }
             }
             .navigationBarHidden(true)
@@ -356,8 +369,9 @@ struct MapView: View {
             .onAppear {
                 NotificationManager.shared.sendMapWelcomeNotificationIfNeeded()
 
-                locationManager.requestLocationPermission()
-                locationManager.requestLocation()
+                if locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways {
+                    locationManager.requestLocation()
+                }
 
                 if selectedLocationID == nil, mapLocations.first != nil {
                     suppressInitialCameraFocus = true
@@ -395,6 +409,11 @@ struct MapView: View {
                 .animation(mapCarouselAnimation, value: isSelected)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(location.localizedName)
+        .accessibilityValue(POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: Date()).localizedSummary(at: Date()))
+        .accessibilityHint("map.select_place_hint".localized)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("map-pin-\(location.id.uuidString)")
         .background {
             if isSelected {
                 MapCarouselPulseRingView(tint: colorScheme == .dark ? .white : .gray, size: 76)

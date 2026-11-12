@@ -61,6 +61,7 @@ struct AppUpdateView: View {
                             .padding(.vertical, 4)
                     }
                     .buttonStyle(.borderedProminent)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
                     .buttonBorderShape(.capsule)
                 }
                 

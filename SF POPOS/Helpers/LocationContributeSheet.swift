@@ -149,7 +149,7 @@ struct LocationContributeSheet: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(MonochromeProminentButtonStyle())
                     .buttonBorderShape(.roundedRectangle(radius: 16))
                     .tint(accent)
                     .disabled(!canOpenReview)
@@ -262,7 +262,8 @@ struct LocationContributeSheet: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 42)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(MonochromeProminentButtonStyle())
+            .foregroundStyle(Color(uiColor: .systemBackground))
             .buttonBorderShape(.roundedRectangle(radius: 16))
             .tint(accent)
         }

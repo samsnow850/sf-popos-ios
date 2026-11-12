@@ -647,8 +647,8 @@ struct LocationDetailView: View {
                                         DetailAmenityChip(title: "detail.restrooms".localized)
                                     }
 
-                                    if let accessibility = location.accessibility, !accessibility.isEmpty {
-                                        DetailAmenityChip(title: "detail.accessible".localized)
+                                    if hasAccessibility(location) {
+                                        DetailAmenityChip(title: "detail.access_reported".localized)
                                     }
                                 }
                             }
@@ -659,6 +659,23 @@ struct LocationDetailView: View {
                                 .padding(.horizontal, 20)
                         }
                         
+                        if let accessNotes = location.accessibility?.trimmingCharacters(in: .whitespacesAndNewlines), !accessNotes.isEmpty {
+                            VStack(alignment: .leading, spacing: 10) {
+                                DetailSectionHeader(title: "detail.access_notes".localized)
+                                Text(accessNotes)
+                                    .font(.callout)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if !hasAccessibility(location) {
+                                    Text("detail.access_unverified".localized)
+                                        .font(.footnote)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 8)
+                            Divider().padding(.horizontal, 20)
+                        }
+
                         // Hours Section (at bottom)
                         Group {
                             VStack(alignment: .leading, spacing: 0) {

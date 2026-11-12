@@ -54,7 +54,7 @@ final class AppleSignInCoordinator: NSObject, ASAuthorizationControllerDelegate,
             onComplete(.failure(NSError(
                 domain: "AppleSignIn",
                 code: -1,
-                userInfo: [NSLocalizedDescriptionKey: "auth.error.apple_invalid_credential".localized]
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized]
             )))
             return
         }

@@ -79,13 +79,13 @@ struct ContributionReviewChangesSheet: View {
                                 .opacity(isConfirming ? 0 : 1)
                             if isConfirming {
                                 ProgressView()
-                                    .tint(.white)
+                                    .tint(.secondary)
                             }
                         }
                         .frame(maxWidth: .infinity)
                         .frame(height: 48)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(MonochromeProminentButtonStyle())
                     .buttonBorderShape(.roundedRectangle(radius: 16))
                     .tint(accent)
                     .disabled(isConfirming || diffs.isEmpty)

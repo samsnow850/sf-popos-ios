@@ -95,3 +95,22 @@ extension View {
         }
     }
 }
+
+/// Explicit colors keep monochrome actions readable in enabled, disabled, and busy states.
+struct MonochromeProminentButtonStyle: ButtonStyle {
+    var capsule = false
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(isEnabled ? (colorScheme == .dark ? Color.black : Color.white) : Color(uiColor: .secondaryLabel))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(
+                isEnabled ? (colorScheme == .dark ? Color.white : Color.black) : Color(uiColor: .secondarySystemFill),
+                in: RoundedRectangle(cornerRadius: capsule ? 1000 : 16, style: .continuous)
+            )
+            .opacity(configuration.isPressed && isEnabled ? 0.8 : 1)
+    }
+}

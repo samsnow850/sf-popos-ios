@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import UIKit
 import POPOSShared
 
 struct LocationReportSheet: View {
@@ -21,32 +22,53 @@ struct LocationReportSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                reportNavigationBar
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("report.subtitle".localized)
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-
-                        issuePicker
-                            .padding(.top, -6)
-                        notesSection
-                        privacyNotice
-                        errorMessage
-                        submitButton
-                            .padding(.top, -3)
+            Form {
+                Section {
+                    ForEach(LocationReportIssueKey.allKeys, id: \.self) { key in
+                        Toggle(isOn: binding(for: key)) {
+                            Label {
+                                Text(issueLabel(for: key))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } icon: {
+                                Image(systemName: issueIcon(for: key))
+                                    .foregroundStyle(.primary)
+                            }
+                        }
+                        .tint(Color("AccentColor"))
+                        .accessibilityLabel(issueLabel(for: key))
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 16)
-                    .padding(.bottom, 12)
+                } header: {
+                    Text("report.subtitle".localized)
+                        .textCase(nil)
+                } footer: {
+                    Text("report.select_issue_hint".localized)
                 }
-                .scrollDismissesKeyboard(.interactively)
+
+                Section {
+                    notesSection
+                }
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+
+                Section {
+                    privacyNotice
+                    errorMessage
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
-            .background(Color(.systemBackground))
-            .toolbar(.hidden, for: .navigationBar)
+            .listSectionSpacing(.compact)
+            .scrollDismissesKeyboard(.interactively)
+            .navigationTitle("report.title".localized)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    cancelControl
+                        .disabled(isSubmitting)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    submitButton
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("button.done".localized) {
@@ -55,49 +77,42 @@ struct LocationReportSheet: View {
                 }
             }
         }
+        .interactiveDismissDisabled()
         .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
     }
 
-    private var reportNavigationBar: some View {
-        ZStack {
-            Text("report.title".localized)
-                .font(.headline)
-
-            HStack {
-                Button("button.cancel".localized) {
-                    onDismiss()
-                }
-                .font(.body)
-                .foregroundStyle(reportGreen)
-                .disabled(isSubmitting)
-
-                Spacer()
-            }
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 68)
+    private var hasChanges: Bool {
+        hasSelectedIssue || !notes.isEmpty
     }
 
-    private var issuePicker: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(LocationReportIssueKey.allKeys.enumerated()), id: \.element) { index, key in
-                IssueToggleRow(
-                    title: issueLabel(for: key),
-                    systemImage: issueIcon(for: key),
-                    isOn: binding(for: key),
-                    tint: reportGreen
-                )
-
-                if index < LocationReportIssueKey.allKeys.count - 1 {
-                    Divider()
-                        .padding(.leading, 62)
+    @ViewBuilder
+    private var cancelControl: some View {
+        if hasChanges {
+            Menu {
+                Text("report.discard_confirmation".localized)
+                Divider()
+                Button(role: .destructive, action: onDismiss) {
+                    Label {
+                        Text("report.discard".localized)
+                    } icon: {
+                        discardIcon
+                    }
                 }
+                Button {} label: {
+                    Label("report.keep_editing".localized, systemImage: "pencil")
+                }
+            } label: {
+                Text("button.cancel".localized)
             }
+        } else {
+            Button("button.cancel".localized, action: onDismiss)
         }
-        .background(Color(.systemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .shadow(color: .black.opacity(0.08), radius: 14, y: 5)
+    }
+
+    private var discardIcon: Image {
+        let symbol = UIImage(systemName: "trash")?.withTintColor(.systemRed, renderingMode: .alwaysOriginal)
+        return symbol.map { Image(uiImage: $0) } ?? Image(systemName: "trash")
     }
 
     private var notesSection: some View {
@@ -110,7 +125,7 @@ struct LocationReportSheet: View {
                 .lineLimit(3...6)
                 .focused($notesAreFocused)
                 .padding(14)
-                .frame(height: 82, alignment: .topLeading)
+                .frame(minHeight: 82, alignment: .topLeading)
                 .background(Color(.systemBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay {
@@ -147,23 +162,17 @@ struct LocationReportSheet: View {
 
     private var submitButton: some View {
         Button(action: submitReport) {
-            ZStack {
-                Text("report.submit".localized)
-                    .font(.headline)
-                    .opacity(isSubmitting ? 0 : 1)
-
+            HStack(spacing: 6) {
                 if isSubmitting {
                     ProgressView()
-                        .tint(Color(.systemBackground))
                 }
+                Text((isSubmitting ? "report.sending_short" : "report.submit_short").localized)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 42)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.roundedRectangle(radius: 16))
         .tint(reportGreen)
-        .disabled(isSubmitting)
+        .disabled(isSubmitting || !hasSelectedIssue)
+        .accessibilityLabel((isSubmitting ? "report.submitting" : "report.submit").localized)
+        .accessibilityIdentifier("report-submit")
     }
 
     private var hasSelectedIssue: Bool {
@@ -232,38 +241,6 @@ struct LocationReportSheet: View {
                 }
             }
         }
-    }
-}
-
-private struct IssueToggleRow: View {
-    let title: String
-    let systemImage: String
-    @Binding var isOn: Bool
-    let tint: Color
-
-    var body: some View {
-        Toggle(isOn: $isOn) {
-            HStack(spacing: 10) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(tint)
-                    .frame(width: 36, height: 36)
-                    .background(tint.opacity(0.11))
-                    .clipShape(Circle())
-
-                Text(title)
-                    .font(.system(size: 14.5))
-                    .foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.88)
-            }
-        }
-        .toggleStyle(.switch)
-        .tint(Color("AccentColor"))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .accessibilityLabel(title)
     }
 }
 

@@ -17,7 +17,11 @@ enum WhatsNewPresentation {
 
     static var shouldShow: Bool {
         guard isEnabled else { return false }
-        let last = UserDefaults.standard.string(forKey: lastVersionShownKey) ?? ""
+        guard let last = UserDefaults.standard.string(forKey: lastVersionShownKey), !last.isEmpty else {
+            // A fresh install has no previous release to compare with.
+            markShown()
+            return false
+        }
         return last != currentAppVersion
     }
 
@@ -29,12 +33,29 @@ enum WhatsNewPresentation {
         UserDefaults.standard.removeObject(forKey: lastVersionShownKey)
     }
 
-    static let releaseDate = "November 9, 2026"
+    static let releaseDate = "November 12, 2026"
 
     static let highlights: [String] = [
-        "Support for iPhone Duo",
-        "Updated homepage",
-        "Updated favorites"
+        "Improved text sizing and access details",
+        "Simpler filters and issue reporting",
+        "Accessibility and dark mode improvements"
+    ]
+
+    static let newFeatures: [String] = [
+        "Reset filters directly from Home and Map"
+    ]
+
+    static let uiImprovements: [String] = [
+        "Native controls for reporting issues",
+        "Discard confirmation protects unfinished reports",
+        "Improved layouts for larger text",
+        "Clearer access details and account screens"
+    ]
+
+    static let bugFixes: [String] = [
+        "Fixed sorting and filter reset behavior",
+        "Fixed dark mode and disabled button contrast",
+        "Improved map accessibility and permission handling"
     ]
 }
 
@@ -47,6 +68,7 @@ private struct WhatsNewSheetHeightKey: PreferenceKey {
 }
 
 struct WhatsNewSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @State private var contentHeight: CGFloat = 280
 
     var body: some View {
@@ -66,8 +88,21 @@ struct WhatsNewSheet: View {
     private var whatsNewContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("App updated")
-                    .font(.title2.bold())
+                HStack(alignment: .top) {
+                    Text("App updated")
+                        .font(.title2.bold())
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .background(Color(.tertiarySystemFill), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.primary)
+                    .accessibilityLabel("button.close".localized)
+                    .accessibilityIdentifier("whats-new-close")
+                }
                 Text(WhatsNewPresentation.releaseDate)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -89,6 +124,7 @@ struct WhatsNewSheet: View {
                     }
                 }
             }
+
         }
         .padding(.horizontal, 20)
         // Enough room to clear the drag indicator without making the sheet feel empty.

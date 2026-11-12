@@ -34,7 +34,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testHomeDiscoveryOpensPlaceDetails() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.2"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
         app.launch()
         let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
         XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
@@ -47,20 +47,20 @@ final class SF_POPOSUITests: XCTestCase {
     }
 
     @MainActor
-    func testSurpriseMeRollsTheDice() throws {
+    func testSurpriseMeOpensAPlace() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
         app.launch()
         let surprise = app.buttons["home-surprise-button"]
-        XCTAssertTrue(surprise.waitForExistence(timeout: 8))
+        XCTAssertTrue(surprise.waitForExistence(timeout: 12))
         surprise.tap()
-        XCTAssertTrue(app.otherElements["surprise-me-overlay"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Directions"].waitForExistence(timeout: 5))
     }
 
     @MainActor
     func testReturningFromDetailsKeepsBrowsePosition() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.2"]
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
         app.launch()
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "location-card-"))
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 12))
@@ -82,7 +82,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testSearchEmptyResultsCanBeReset() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.2"]
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
         app.launch()
         let searchTab = app.tabBars.buttons["Search"]
         XCTAssertTrue(searchTab.waitForExistence(timeout: 12))
@@ -155,6 +155,85 @@ final class SF_POPOSUITests: XCTestCase {
         XCTAssertEqual(allow.label, "Continue")
         allow.tap()
         XCTAssertTrue(allow.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testWelcomeContinueStartsOnboarding() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-hasCompletedOnboarding", "NO", "-lastWhatsNewVersionShown", "3.3", "-AppleLanguages", "(en)"]
+        app.launch()
+        let next = app.buttons["onboardingContinue"]
+        XCTAssertTrue(next.waitForExistence(timeout: 15))
+        XCTAssertEqual(next.label, "Continue")
+        XCTAssertFalse(app.buttons["onboardingExploreNow"].exists)
+        XCTAssertFalse(app.buttons["Find my first spaces"].exists)
+        next.tap()
+        XCTAssertTrue(app.buttons["Views & rooftops"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["home-filter-button"].exists)
+    }
+
+    @MainActor
+    func testFilterResetWithoutFooter() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3", "-AppleLanguages", "(en)"]
+        app.launch()
+        let filters = app.buttons["home-filter-button"]
+        XCTAssertTrue(filters.waitForExistence(timeout: 12))
+        filters.tap()
+        let reset = app.buttons["filter-reset"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["filter-show-results"].exists)
+        XCTAssertFalse(reset.isEnabled)
+        let district = app.buttons["Financial District"]
+        if !district.isHittable { app.swipeUp() }
+        district.tap()
+        XCTAssertTrue(reset.isEnabled)
+        reset.tap()
+        XCTAssertFalse(reset.isEnabled)
+        app.buttons["filter-close"].tap()
+        XCTAssertTrue(filters.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testReportRequiresIssueAndKeepsFullIssueLabel() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3", "-AppleLanguages", "(en)"]
+        app.launch()
+        let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
+        suggestion.tap()
+        let report = app.buttons["Report an issue"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        report.tap()
+        let submit = app.buttons["report-submit"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 5))
+        XCTAssertFalse(submit.isEnabled)
+        XCTAssertTrue(app.staticTexts["Select at least one issue before sending your report."].exists)
+        let issue = app.switches["Place was closed during my visit"].firstMatch
+        XCTAssertTrue(issue.waitForExistence(timeout: 5))
+        // Native Form rows expose both a labeled wrapper and the switch control.
+        let nativeSwitch = issue.switches.firstMatch
+        let control = nativeSwitch.exists ? nativeSwitch : issue
+        control.tap()
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: submit)], timeout: 3) == .completed)
+        control.tap()
+        XCTAssertTrue(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: submit)], timeout: 3) == .completed)
+    }
+
+    @MainActor
+    func testMapPinsHavePlaceNames() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
+        app.launch()
+        let map = app.tabBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 12))
+        map.tap()
+        let pins = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "map-pin-"))
+        XCTAssertTrue(pins.firstMatch.waitForExistence(timeout: 8))
+        for pin in pins.allElementsBoundByIndex {
+            XCTAssertFalse(pin.label.isEmpty)
+            XCTAssertNotEqual(pin.label, "Map Pin")
+        }
     }
 
     @MainActor

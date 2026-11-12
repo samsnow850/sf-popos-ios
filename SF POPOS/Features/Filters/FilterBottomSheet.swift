@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct FilterBottomSheet: View {
     @Binding var sortOption: SortOption
@@ -17,6 +18,29 @@ struct FilterBottomSheet: View {
     @Binding var showOpenNowOnly: Bool
     @Binding var show24HoursOnly: Bool
     @ObservedObject var locationManager: LocationManager
+
+    private var activeFilterCount: Int {
+        (areaFilter == .all ? 0 : 1) + selectedAmenityFilters.count +
+        (visitedFilter == .all ? 0 : 1) + (photoFilter == .all ? 0 : 1) +
+        (showOpenNowOnly ? 1 : 0) + (show24HoursOnly ? 1 : 0)
+    }
+
+    private var locationActionTitle: String {
+        switch locationManager.authorizationStatus {
+        case .denied, .restricted: return "filter.location_settings".localized
+        case .authorizedAlways, .authorizedWhenInUse: return "filter.refresh_location".localized
+        default: return "filter.enable_location".localized
+        }
+    }
+
+    private func resetFilters() {
+        areaFilter = .all
+        selectedAmenityFilters = []
+        visitedFilter = .all
+        photoFilter = .all
+        showOpenNowOnly = false
+        show24HoursOnly = false
+    }
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
@@ -45,11 +69,18 @@ struct FilterBottomSheet: View {
                         HStack {
                             Image(systemName: "info.circle")
                                 .foregroundColor(.orange)
-                            Text("filter.location_permission_needed".localized)
+                            Text("filter.distance_fallback".localized)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
                         .padding(.top, 4)
+                        Button(locationActionTitle) {
+                            if locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted {
+                                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                            } else {
+                                locationManager.requestLocation()
+                            }
+                        }
                     }
                 }
 
@@ -73,7 +104,7 @@ struct FilterBottomSheet: View {
                 }
 
                 // Amenities (multi-select, AND)
-                Section(header: Text("filter.amenities".localized)) {
+                Section(header: Text("filter.amenities".localized), footer: Text("filter.amenities_hint".localized)) {
                     ForEach(AmenityListFilterOption.allCases, id: \.self) { option in
                         let isSelected = selectedAmenityFilters.contains(option)
                         Button(action: {
@@ -169,6 +200,11 @@ struct FilterBottomSheet: View {
             .navigationTitle("filter.title".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("filter.reset".localized, action: resetFilters)
+                        .disabled(activeFilterCount == 0)
+                        .accessibilityIdentifier("filter-reset")
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         dismiss()
@@ -177,7 +213,8 @@ struct FilterBottomSheet: View {
                             .font(.body.weight(.semibold))
                             .foregroundColor(.primary)
                     }
-                    .accessibilityLabel(Text("button.done".localized))
+                    .accessibilityLabel(Text("button.close".localized))
+                    .accessibilityIdentifier("filter-close")
                 }
             }
         }
@@ -193,6 +230,20 @@ struct MapFilterBottomSheet: View {
     @Binding var hasArtFilter: Bool
     @Binding var hasAccessibilityFilter: Bool
     @Binding var isOpenNowFilter: Bool
+
+    private var activeFilterCount: Int {
+        (neighborhoodFilter == .all ? 0 : 1) + selectedAmenityFilters.count +
+        (hasArtFilter ? 1 : 0) + (hasAccessibilityFilter ? 1 : 0) + (isOpenNowFilter ? 1 : 0)
+    }
+
+    private func resetFilters() {
+        neighborhoodFilter = .all
+        selectedAmenityFilters = []
+        hasArtFilter = false
+        hasAccessibilityFilter = false
+        isOpenNowFilter = false
+    }
+
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
@@ -217,7 +268,7 @@ struct MapFilterBottomSheet: View {
                     }
                 }
 
-                Section(header: Text("filter.amenities".localized)) {
+                Section(header: Text("filter.amenities".localized), footer: Text("filter.amenities_hint".localized)) {
                     ForEach(AmenityListFilterOption.allCases, id: \.self) { option in
                         let isSelected = selectedAmenityFilters.contains(option)
                         Button(action: {
@@ -260,7 +311,7 @@ struct MapFilterBottomSheet: View {
                         HStack {
                             Image(systemName: "figure.roll")
                                 .foregroundColor(.purple)
-                            Text("detail.accessible".localized)
+                            Text("detail.access_reported".localized)
                         }
                     }
                     .tint(Color("AccentColor"))
@@ -284,6 +335,11 @@ struct MapFilterBottomSheet: View {
             .navigationTitle("filter.title".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("filter.reset".localized, action: resetFilters)
+                        .disabled(activeFilterCount == 0)
+                        .accessibilityIdentifier("filter-reset")
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         dismiss()
@@ -292,7 +348,8 @@ struct MapFilterBottomSheet: View {
                             .font(.body.weight(.semibold))
                             .foregroundColor(.primary)
                     }
-                    .accessibilityLabel(Text("button.done".localized))
+                    .accessibilityLabel(Text("button.close".localized))
+                    .accessibilityIdentifier("filter-close")
                 }
             }
         }

@@ -13,6 +13,7 @@ import UserNotifications
 import FirebaseFirestore
 
 struct ContentView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var discoveryDate = Date()
     @ObservedObject private var visitedManager = VisitedManager.shared
     @State private var searchText = ""
@@ -124,7 +125,7 @@ struct ContentView: View {
             }
         }
         
-        return locations.withPhotosFirst()
+        return locations
     }
     
     // Check if any filters are active
@@ -138,6 +139,7 @@ struct ContentView: View {
                !searchText.isEmpty
     }
     
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var usesWideLayout: Bool {
@@ -146,7 +148,6 @@ struct ContentView: View {
     
     // Clear all filters to default values
     private func clearAllFilters() {
-        sortOption = .distance
         areaFilter = .all
         selectedAmenityFilters = []
         visitedFilter = .all
@@ -176,8 +177,9 @@ struct ContentView: View {
 
     private var suggestedLocations: [POPOSLocation] {
         let candidates = openSuggestions.isEmpty ? filteredLocations.filter { !isPermanentlyClosed($0) } : openSuggestions
-        let unvisited = candidates.filter { !visitedManager.isVisited($0) }
-        let visited = candidates.filter { visitedManager.isVisited($0) }
+        let photoLedCandidates = candidates.withPhotosFirst()
+        let unvisited = photoLedCandidates.filter { !visitedManager.isVisited($0) }
+        let visited = photoLedCandidates.filter { visitedManager.isVisited($0) }
         return Array((unvisited + visited).prefix(5))
     }
 
@@ -187,25 +189,32 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text((openSuggestions.isEmpty ? "home.discover.plan" : "home.discover.open").localized)
                         .font(.title2.bold())
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text("home.discover.subtitle".localized)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, 16)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 12) {
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(spacing: 16) {
                         ForEach(suggestedLocations) { location in
-                            Button { selectedLocation = location } label: {
-                                HomeDiscoveryCard(location: location, date: discoveryDate)
-                            }
-                            .buttonStyle(.plain)
-                            .frame(width: 250)
-                            .accessibilityIdentifier("home-featured-\(location.id.uuidString)")
+                            featuredPlaceButton(location)
                         }
                     }
                     .padding(.horizontal, 16)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: 12) {
+                            ForEach(suggestedLocations) { location in
+                                featuredPlaceButton(location)
+                                    .frame(width: 250)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
                 }
             }
 
@@ -226,6 +235,14 @@ struct ContentView: View {
             .padding(.top, 8)
         }
         .padding(.vertical, 8)
+    }
+
+    private func featuredPlaceButton(_ location: POPOSLocation) -> some View {
+        Button { selectedLocation = location } label: {
+            HomeDiscoveryCard(location: location, date: discoveryDate)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home-featured-\(location.id.uuidString)")
     }
 
     // Extract iPad layout to reduce complexity
@@ -444,6 +461,8 @@ struct ContentView: View {
                         Image(systemName: "slider.horizontal.3")
                             .foregroundColor(.primary)
                     }
+                    .accessibilityLabel("filter.title".localized)
+                    .accessibilityIdentifier("home-filter-button")
                 }
             }
             .navigationDestination(isPresented: Binding(
@@ -520,8 +539,8 @@ struct ContentView: View {
             !isPermanentlyClosed(location) && isLocationOpenNow(location)
         }
         
-        // Let the dice tumble for a beat before the result lands.
-        let delay = Double.random(in: 2.2...3.5)
+        // Keep the dice transition brief; the local result is already available.
+        let delay = reduceMotion ? 0.0 : 0.55
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             if openLocations.isEmpty {
                 showNoLocationsMessage = true

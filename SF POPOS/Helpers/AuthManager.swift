@@ -180,7 +180,7 @@ class AuthManager: ObservableObject {
             let error = NSError(
                 domain: "AuthManager",
                 code: -1,
-                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_client_id".localized]
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized]
             )
             completion(.failure(error))
             return
@@ -197,7 +197,7 @@ class AuthManager: ObservableObject {
                 let error = NSError(
                     domain: "AuthManager",
                     code: -1,
-                    userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_token".localized]
+                    userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized]
                 )
                 DispatchQueue.main.async { completion(.failure(error)) }
                 return
@@ -575,7 +575,7 @@ class AuthManager: ObservableObject {
             let error = NSError(
                 domain: "AuthManager",
                 code: -1,
-                userInfo: [NSLocalizedDescriptionKey: "auth.error.no_client_id".localized]
+                userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized]
             )
             completion(.failure(error))
             return
@@ -593,7 +593,7 @@ class AuthManager: ObservableObject {
                     let error = NSError(
                         domain: "AuthManager",
                         code: -1,
-                        userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_token".localized]
+                        userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized]
                     )
                     completion(.failure(error))
                     return
@@ -1027,7 +1027,7 @@ class AuthManager: ObservableObject {
         errorMessage = nil
         
         guard let clientID = FirebaseApp.app()?.options.clientID else {
-            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.no_client_id".localized])
+            let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized])
             errorMessage = error.localizedDescription
             isLoading = false
             completion(.failure(error))
@@ -1066,7 +1066,7 @@ class AuthManager: ObservableObject {
                 
                 guard let user = result?.user,
                       let idToken = user.idToken?.tokenString else {
-                    let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.failed_get_token".localized])
+                    let error = NSError(domain: "AuthManager", code: -1, userInfo: [NSLocalizedDescriptionKey: "auth.error.unavailable".localized])
                     self?.errorMessage = error.localizedDescription
                     completion(.failure(error))
                     return

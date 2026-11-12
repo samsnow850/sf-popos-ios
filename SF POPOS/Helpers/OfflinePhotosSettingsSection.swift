@@ -558,7 +558,7 @@ struct OfflineGuideView: View {
             .fontWeight(.semibold)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(MonochromeProminentButtonStyle(capsule: true))
         .controlSize(.large)
         .disabled(!pack.canStartDownload)
     }

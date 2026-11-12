@@ -12,6 +12,7 @@ struct SurpriseMeOverlay: View {
     let showNoLocationsMessage: Bool
     let onDismiss: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var diceRotation: Double = 0
 
     var body: some View {
@@ -55,6 +56,7 @@ struct SurpriseMeOverlay: View {
                 .accessibilityHidden(true)
                 .onAppear {
                     diceRotation = 0
+                    guard !reduceMotion else { return }
                     // One long, continuous tumble: the roll never visibly restarts
                     // no matter how long the pick takes.
                     withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {

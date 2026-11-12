@@ -59,6 +59,8 @@ public enum POPOSDiscoveryEngine {
         if blob.contains("food") || blob.contains("café") || blob.contains("cafe") { tags.insert(.food); tags.insert(.lunch) }
         if blob.contains("restroom") { tags.insert(.restrooms) }
         if blob.contains("seat") || blob.contains("chair") || blob.contains("bench") { tags.insert(.seating) }
+        if hasAccessibility(location) { tags.insert(.accessible) }
+        else { tags.remove(.accessible) }
         return tags
     }
 

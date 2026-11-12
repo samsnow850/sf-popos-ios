@@ -1563,3 +1563,29 @@
 "place.save" = "Save place";
 "place.remove_saved" = "Remove from favorites";
 "place.saved" = "Saved";
+
+/* Experience audit improvements */
+"report.select_issue_hint" = "Select at least one issue before sending your report.";
+"report.submitting" = "Sending report…";
+"auth.legal_note" = "Review how we handle your information and the terms for using SF POPOS.";
+"filter.reset" = "Reset filters";
+"filter.amenities_hint" = "Places must have all the amenities you select.";
+"filter.distance_fallback" = "Showing A–Z until your location is available.";
+"filter.enable_location" = "Enable location";
+"filter.location_settings" = "Open location settings";
+"map.select_place_hint" = "Select this place to see its preview.";
+"map.empty.message" = "Try fewer filters to see more spaces.";
+"detail.access_notes" = "Access details";
+"detail.access_reported" = "Wheelchair access reported";
+"detail.access_unverified" = "Step-free access has not been confirmed.";
+"button.browse_spaces" = "Browse spaces";
+"auth.error.unavailable" = "Sign-in could not start. Please close this screen and try again. If it keeps happening, contact support from Settings.";
+"filter.refresh_location" = "Update location";
+"button.close" = "Close";
+
+"report.submit_short" = "Submit";
+"report.sending_short" = "Sending…";
+
+"report.discard_confirmation" = "Are you sure you want to discard these changes?";
+"report.discard" = "Discard";
+"report.keep_editing" = "Keep Editing";
