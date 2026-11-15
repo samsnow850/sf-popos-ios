@@ -157,6 +157,7 @@ struct LocationDetailView: View {
     @State private var showContributeAuthSheet = false
     @State private var showMapChoiceAlert = false
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
     // Check if device is iPad or wide foldable (such as unfolded iPhone Duo)
@@ -817,7 +818,7 @@ struct LocationDetailView: View {
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(Color("AccentColor"))
+                        .background(colorScheme == .dark ? Color.black : Color("AccentColor"))
                         .foregroundColor(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
