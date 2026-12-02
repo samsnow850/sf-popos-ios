@@ -2,7 +2,7 @@
 //  SeasonalAppIconManager.swift
 //  SF POPOS
 //
-//  Switches the home-screen icon for seasonal themes (Halloween in October).
+//  Switches the Home Screen icon for Halloween and Christmas.
 //
 
 import POPOSShared
@@ -10,11 +10,16 @@ import UIKit
 
 enum SeasonalAppIconManager {
     static let halloweenIconName = "HauntedIcon"
+    static let christmasIconName = "ChristmasIcon"
 
-    /// `HauntedIcon` during October in San Francisco time; otherwise the default icon (`nil`).
+    /// Halloween in October and Christmas in December, using San Francisco time.
     static func desiredAlternateIconName(at date: Date = Date()) -> String? {
         let month = POPOSHoursStatus.sanFranciscoCalendar.component(.month, from: date)
-        return month == 10 ? halloweenIconName : nil
+        switch month {
+        case 10: return halloweenIconName
+        case 12: return christmasIconName
+        default: return nil
+        }
     }
 
     /// Applies the seasonal icon when it differs from the current alternate icon.

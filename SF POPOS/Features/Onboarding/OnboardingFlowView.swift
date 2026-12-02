@@ -7,6 +7,7 @@
 //
 
 import CoreLocation
+import FirebaseAnalytics
 import SwiftUI
 import UIKit
 import UserNotifications
@@ -59,6 +60,7 @@ struct OnboardingFlowView: View {
                 }
 
                 stepContent
+                    .analyticsScreen(name: "onboarding_\(step)", class: "OnboardingFlowView")
                     .id(step)
                     .transition(stepTransition)
             }

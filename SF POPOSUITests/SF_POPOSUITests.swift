@@ -34,7 +34,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testHomeDiscoveryOpensPlaceDetails() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.7"]
         app.launch()
         let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
         XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
@@ -47,20 +47,54 @@ final class SF_POPOSUITests: XCTestCase {
     }
 
     @MainActor
-    func testSurpriseMeOpensAPlace() throws {
+    func testPlaceDetailOpensHoursAndReviewsSheets() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.7", "-AppleLanguages", "(en)"]
         app.launch()
-        let surprise = app.buttons["home-surprise-button"]
-        XCTAssertTrue(surprise.waitForExistence(timeout: 12))
-        surprise.tap()
-        XCTAssertTrue(app.buttons["Directions"].waitForExistence(timeout: 5))
+
+        let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
+        suggestion.tap()
+
+        let hours = app.buttons["place-hours-summary"]
+        XCTAssertTrue(hours.waitForExistence(timeout: 5))
+        hours.tap()
+        let closeHours = app.buttons["place-hours-close"]
+        XCTAssertTrue(closeHours.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Hours"].exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Monday")).firstMatch.exists)
+        closeHours.tap()
+
+        let reviews = app.buttons["place-reviews-summary"]
+        XCTAssertTrue(reviews.waitForExistence(timeout: 5))
+        reviews.tap()
+        XCTAssertTrue(app.buttons["place-reviews-close"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Rating & Reviews"].exists)
+    }
+
+    @MainActor
+    func testPlaceDetailShowsMapLibreZoomControls() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.7", "-AppleLanguages", "(en)"]
+        app.launch()
+
+        let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
+        suggestion.tap()
+
+        let zoomIn = app.buttons["Zoom In"]
+        for _ in 0..<8 where !zoomIn.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(zoomIn.isHittable)
+        zoomIn.tap()
+        XCTAssertTrue(app.buttons["Zoom Out"].isHittable)
     }
 
     @MainActor
     func testReturningFromDetailsKeepsBrowsePosition() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.7"]
         app.launch()
         let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "location-card-"))
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 12))
@@ -82,11 +116,11 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testSearchEmptyResultsCanBeReset() throws {
         let app = XCUIApplication()
-        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
+        app.launchArguments += ["-ui-testing", "-lastWhatsNewVersionShown", "3.7"]
         app.launch()
-        let searchTab = app.tabBars.buttons["Search"]
-        XCTAssertTrue(searchTab.waitForExistence(timeout: 12))
-        searchTab.tap()
+        // Search lives at the top of Home: pull down to reveal the search bar.
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 12))
+        app.swipeDown()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -160,7 +194,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testWelcomeContinueStartsOnboarding() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-hasCompletedOnboarding", "NO", "-lastWhatsNewVersionShown", "3.3", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-hasCompletedOnboarding", "NO", "-lastWhatsNewVersionShown", "3.7", "-AppleLanguages", "(en)"]
         app.launch()
         let next = app.buttons["onboardingContinue"]
         XCTAssertTrue(next.waitForExistence(timeout: 15))
@@ -175,7 +209,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testFilterResetWithoutFooter() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.7", "-AppleLanguages", "(en)"]
         app.launch()
         let filters = app.buttons["home-filter-button"]
         XCTAssertTrue(filters.waitForExistence(timeout: 12))
@@ -197,7 +231,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testReportRequiresIssueAndKeepsFullIssueLabel() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.7", "-AppleLanguages", "(en)"]
         app.launch()
         let suggestion = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home-featured-")).firstMatch
         XCTAssertTrue(suggestion.waitForExistence(timeout: 12))
@@ -223,7 +257,7 @@ final class SF_POPOSUITests: XCTestCase {
     @MainActor
     func testMapPinsHavePlaceNames() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.3"]
+        app.launchArguments = ["-ui-testing", "-lastWhatsNewVersionShown", "3.7"]
         app.launch()
         let map = app.tabBars.buttons["Map"]
         XCTAssertTrue(map.waitForExistence(timeout: 12))

@@ -8,11 +8,11 @@
 import SwiftUI
 import UIKit
 
-/// Applies tab bar minimize-on-scroll behavior (iOS 26+) so the tab bar minimizes when scrolling down.
+/// 3.5: the tab bar stays full size while scrolling (it no longer minimizes on iOS 26+).
 private struct TabBarMinimizeBehaviorModifier: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content.tabBarMinimizeBehavior(.onScrollDown)
+            content.tabBarMinimizeBehavior(.never)
         } else {
             content
         }
@@ -66,10 +66,9 @@ fileprivate struct ExtractImageViewsFromTabView<Value: AnimatedTabSelectionProto
                 guard let tabHostingController = compostingGroup.subviews.last else { return }
                 guard let tabController = tabHostingController.subviews.first?.next as? UITabBarController else { return }
                 
-                // iOS 26+: allow the system tab bar to minimize/expand while scrolling.
-                // (Matches the behavior described by UITabBarController.MinimizeBehavior.)
+                // iOS 26+: keep the system tab bar full size while scrolling (3.5).
                 if #available(iOS 26.0, *) {
-                    tabController.tabBarMinimizeBehavior = .onScrollDown
+                    tabController.tabBarMinimizeBehavior = .never
                 }
                 
                 extractImageViews(tabController.tabBar)

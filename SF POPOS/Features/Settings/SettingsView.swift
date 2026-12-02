@@ -6,6 +6,8 @@
 //  Extracted from ContentView.swift.
 //
 
+import FirebaseAnalytics
+import FirebaseAuth
 import SwiftUI
 import UIKit
 
@@ -22,6 +24,8 @@ struct SettingsView: View {
     @State private var supportEmailTopic: SupportEmailTopic?
     @State private var showFactoryResetAlert = false
     @State private var showResetCompleteAlert = false
+    @State private var showDeleteAccountSheet = false
+    @State private var deleteAccountProviders: [String] = []
     @State private var actualNotificationStatus = false
     @State private var showNotificationOverlay = false
     @State private var refreshID = UUID()
@@ -239,6 +243,7 @@ struct SettingsView: View {
                                             // Already authorized, just update
                                             actualNotificationStatus = true
                                             notificationsEnabled = true
+                                            PushNotificationManager.shared.syncAuthorization()
                                         }
                                     }
                                 }
@@ -247,6 +252,7 @@ struct SettingsView: View {
                                 // But we can track their preference
                                 actualNotificationStatus = false
                                 notificationsEnabled = false
+                                PushNotificationManager.shared.syncAuthorization()
                                 notificationManager.checkNotificationStatus(previousStatus: true, currentStatus: false, isFromSettings: true)
                             }
                         }
@@ -264,7 +270,7 @@ struct SettingsView: View {
                         if !newValue {
                             UNUserNotificationCenter.current().getNotificationSettings { settings in
                                 DispatchQueue.main.async {
-                                    actualNotificationStatus = settings.authorizationStatus == .authorized
+                                    actualNotificationStatus = settings.authorizationStatus == .authorized && notificationsEnabled
                                 }
                             }
                         }
@@ -382,6 +388,23 @@ struct SettingsView: View {
                         }
                             .foregroundColor(.red)
                     }
+
+                    // Same confirmation + re-authentication flow as Account → Delete Account.
+                    if authManager.isAuthenticated {
+                        Button(action: presentDeleteAccount) {
+                            Label {
+                                Text("account.delete_account".localized)
+                            } icon: {
+                                Image(systemName: "person.crop.circle.badge.minus")
+                                    .foregroundStyle(Color.red)
+                            }
+                                .foregroundColor(.red)
+                        }
+                        .accessibilityIdentifier("settings-delete-account")
+                    }
+                } header: {
+                    Text("settings.reset".localized)
+                        .textCase(nil)
                 }
 
                 // Admin Section
@@ -408,6 +431,22 @@ struct SettingsView: View {
                                 adminDestinationTitle("settings.admin.contributions".localized, subtitle: "Review community updates")
                             } icon: {
                                 Image(systemName: "photo.badge.plus")
+                                    .foregroundStyle(Color.primary)
+                            }
+                        }
+                        NavigationLink(destination: AdminUpdateCheckInsView()) {
+                            Label {
+                                adminDestinationTitle("Update Check-ins", subtitle: "Review post-update ratings and sentiment")
+                            } icon: {
+                                Image(systemName: "chart.pie")
+                                    .foregroundStyle(Color.primary)
+                            }
+                        }
+                        NavigationLink(destination: AdminAuditLogView()) {
+                            Label {
+                                adminDestinationTitle("Audit Log", subtitle: "See changes made by admins")
+                            } icon: {
+                                Image(systemName: "clock.arrow.circlepath")
                                     .foregroundStyle(Color.primary)
                             }
                         }
@@ -471,14 +510,22 @@ struct SettingsView: View {
             }
             .inAppSafariSheet(url: $selectedURL)
             .supportEmailComposer(topic: $supportEmailTopic)
+            .sheet(isPresented: $showDeleteAccountSheet) {
+                UnifiedDeleteAccountSheetView(
+                    providers: deleteAccountProviders,
+                    userEmail: authManager.user?.email?.trimmingCharacters(in: .whitespacesAndNewlines),
+                    onAccountDeleted: { showDeleteAccountSheet = false }
+                )
+            }
             .fullScreenCover(isPresented: $showAuthSheet) {
                 AuthFlowSheet(entry: .signIn)
             }
+            .analyticsScreen(name: "settings", class: "SettingsView")
             .onAppear {
                 // Check actual notification permission status
                 UNUserNotificationCenter.current().getNotificationSettings { settings in
                     DispatchQueue.main.async {
-                        actualNotificationStatus = settings.authorizationStatus == .authorized
+                        actualNotificationStatus = settings.authorizationStatus == .authorized && notificationsEnabled
                     }
                 }
             }
@@ -535,7 +582,7 @@ struct SettingsView: View {
                     // Refresh notification status
                     UNUserNotificationCenter.current().getNotificationSettings { settings in
                         DispatchQueue.main.async {
-                            actualNotificationStatus = settings.authorizationStatus == .authorized
+                            actualNotificationStatus = settings.authorizationStatus == .authorized && notificationsEnabled
                         }
                     }
                 } onSecondaryButtonTap: {
@@ -574,6 +621,21 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// Same provider list Account → Delete Account builds before showing the confirmation sheet.
+    private func presentDeleteAccount() {
+        var providerIDs = authManager.orderedLinkedProviderIDs
+        if providerIDs.isEmpty, let user = authManager.user {
+            for provider in user.providerData where provider.providerID != "firebase" && !providerIDs.contains(provider.providerID) {
+                providerIDs.append(provider.providerID)
+            }
+        }
+        if providerIDs.isEmpty, authManager.user?.email != nil {
+            providerIDs.append(EmailAuthProviderID)
+        }
+        deleteAccountProviders = providerIDs
+        showDeleteAccountSheet = true
     }
 
     private func performFactoryReset() {

@@ -98,7 +98,6 @@ struct ContributionReviewChangesSheet: View {
                 }
                 .padding(20)
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
             .background(Color(.systemGroupedBackground))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

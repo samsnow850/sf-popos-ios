@@ -156,7 +156,6 @@ struct LocationContributeSheet: View {
                 }
                 .padding(20)
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
             .background(Color(.systemGroupedBackground))
             .navigationTitle("contribute.title".localized)
             .navigationBarTitleDisplayMode(.inline)

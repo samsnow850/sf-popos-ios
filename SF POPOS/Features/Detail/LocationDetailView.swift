@@ -6,6 +6,7 @@
 //  Extracted from ContentView.swift.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 import UIKit
 import POPOSShared
@@ -140,9 +141,14 @@ struct LocationDetailView: View {
     @State private var showPhotoViewer = false
     /// One entry per carousel slide. Rebuilt when cloud metadata or admin overrides change.
     @State private var imageRequests: [POPOSImageRequest] = []
-    @State private var isHoursExpanded = false
+    @State private var showHours = false
     @State private var showReviewDetails = false
     @State private var showsNavBarTitle = false
+    @State private var detailTab: DetailTab = .overview
+    @State private var websiteURL: URL?
+    @State private var showStandardInfo = false
+    @StateObject private var locationManager = LocationManager()
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var visitedManager = VisitedManager.shared
@@ -231,52 +237,16 @@ struct LocationDetailView: View {
         self._imageRequests = State(initialValue: POPOSImageRequest.detailCarousel(for: resolved))
     }
     
-    // Check if hours are 24/7
-    private var is24Hours: Bool {
-        POPOSHoursStatus.dayValues(effectiveHours).allSatisfy { $0 == .open24Hours }
+    private var weekHours: [PlaceHoursDay] {
+        PlaceHoursDay.week(hours: effectiveHours, permanentlyClosed: isPermanentlyClosed)
     }
 
-    // Get current day name
-    private var currentDayName: String {
-        let calendar = POPOSHoursStatus.sanFranciscoCalendar
-        let weekday = calendar.component(.weekday, from: Date())
-        // Keep English names for dictionary keys
-        let dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-        return dayNames[weekday - 1] // weekday is 1-7, array is 0-6
-    }
-    
-    // Helper to localize day names for display
-    private func localizeDayName(_ englishDayName: String) -> String {
-        let dayMap: [String: String] = [
-            "Sunday": "day.sunday".localized,
-            "Monday": "day.monday".localized,
-            "Tuesday": "day.tuesday".localized,
-            "Wednesday": "day.wednesday".localized,
-            "Thursday": "day.thursday".localized,
-            "Friday": "day.friday".localized,
-            "Saturday": "day.saturday".localized
-        ]
-        return dayMap[englishDayName] ?? englishDayName
-    }
-    
-    private var todayHoursText: String {
-        let days = parseHoursByDay()
-        return "status.today".localized(with: days[currentDayName] ?? "status.hours_unknown".localized)
-    }
-
-    private func parseHoursByDay() -> [String: String] {
-        let values = POPOSHoursStatus.dayValues(effectiveHours)
-        let schedule = POPOSWeeklyHoursSchedule.allClosed
-        return Dictionary(uniqueKeysWithValues: POPOSWeeklyHoursSchedule.dayNames.enumerated().map { index, name in
-            let text: String
-            switch values[index] {
-            case .closed?: text = "status.closed".localized
-            case .open24Hours?: text = "status.open_24_7".localized
-            case .timeRange?: text = localizeHours(schedule.displayString(for: values[index]!))
-            case nil: text = "status.hours_unknown".localized
-            }
-            return (name, text)
-        })
+    private var statusColor: Color {
+        switch currentStatus.isOpen {
+        case true?: palette.open
+        case false?: palette.closed
+        case nil: palette.secondary
+        }
     }
 
     private var showsFoodServiceChip: Bool {
@@ -298,51 +268,202 @@ struct LocationDetailView: View {
         }
     }
 
-    private var identityStatusPill: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            let status = POPOSHoursStatus.evaluate(effectiveHours, at: context.date)
-            let text = isPermanentlyClosed ? "status.permanently_closed".localized : status.localizedSummary(at: context.date)
-            Label(text, systemImage: status.isOpen == nil && !isPermanentlyClosed ? "clock.badge.questionmark" : "clock")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(status.isOpen == nil && !isPermanentlyClosed ? Color.primary : .white)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(isPermanentlyClosed ? Color.red : (status.isOpen == nil ? Color(.secondarySystemBackground) : (status.isOpen == true ? Color.green : Color.red)))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    // MARK: - 3.5 detail design (matches the Expo app)
+
+    private enum DetailTab: CaseIterable, Hashable {
+        case overview, reviews, photos
+
+        var title: String {
+            switch self {
+            case .overview: return "detail.v35.tab.overview".localized
+            case .reviews: return "detail.v35.tab.reviews".localized
+            case .photos: return "detail.v35.tab.photos".localized
+            }
         }
     }
+
+    private struct Palette {
+        let isDark: Bool
+        var bg: Color { isDark ? Color(red: 0x11 / 255, green: 0x12 / 255, blue: 0x14 / 255) : Color(red: 0xF4 / 255, green: 0xF5 / 255, blue: 0xF7 / 255) }
+        var surface: Color { isDark ? Color(red: 0x1D / 255, green: 0x1F / 255, blue: 0x23 / 255) : .white }
+        var surfaceElevated: Color { isDark ? Color(red: 0x27 / 255, green: 0x2A / 255, blue: 0x30 / 255) : Color(red: 0xEA / 255, green: 0xEC / 255, blue: 0xEF / 255) }
+        var border: Color { isDark ? Color(red: 0x2B / 255, green: 0x2E / 255, blue: 0x35 / 255) : Color(red: 0xE5 / 255, green: 0xE7 / 255, blue: 0xEB / 255) }
+        var text: Color { isDark ? Color(red: 0xF9 / 255, green: 0xFA / 255, blue: 0xFB / 255) : Color(red: 0x11 / 255, green: 0x18 / 255, blue: 0x27 / 255) }
+        var secondary: Color { isDark ? Color(red: 0x9C / 255, green: 0xA3 / 255, blue: 0xAF / 255) : Color(red: 0x6B / 255, green: 0x72 / 255, blue: 0x80 / 255) }
+        var pill: Color { isDark ? Color.white.opacity(0.14) : Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255).opacity(0.08) }
+        var open: Color { isDark ? Color(red: 0x4A / 255, green: 0xDE / 255, blue: 0x80 / 255) : Color(red: 0x16 / 255, green: 0xA3 / 255, blue: 0x4A / 255) }
+        var closed: Color { isDark ? Color(red: 0xF8 / 255, green: 0x71 / 255, blue: 0x71 / 255) : Color(red: 0xDC / 255, green: 0x26 / 255, blue: 0x26 / 255) }
+        var ticketBg: Color { isDark ? Color(red: 0x2B / 255, green: 0x35 / 255, blue: 0x48 / 255) : Color(red: 0xDB / 255, green: 0xEA / 255, blue: 0xFE / 255) }
+        var ticketFg: Color { isDark ? Color(red: 0x93 / 255, green: 0xC5 / 255, blue: 0xFD / 255) : Color(red: 0x1D / 255, green: 0x4E / 255, blue: 0xD8 / 255) }
+        var blue: Color { Color(red: 0x1A / 255, green: 0x73 / 255, blue: 0xE8 / 255) }
+    }
+
+    private var palette: Palette { Palette(isDark: colorScheme == .dark) }
+
+    private var heroHeight: CGFloat { usesWideLayout ? 460 : 310 }
+    private var neighborhoodTitle: String { getAreaForLocation(location).localizedTitle }
+    private var spaceTypeTitle: String {
+        let type = (location.localizedType ?? "").trimmingCharacters(in: .whitespaces)
+        return type.isEmpty ? "POPOS" : type
+    }
+
+    private var distanceText: String? {
+        guard locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
+              let user = locationManager.location,
+              let meters = calculateDistance(from: user, to: location) else { return nil }
+        return formatDistance(meters)
+    }
+
+    private var currentStatus: (isOpen: Bool?, text: String, label: String) {
+        let status = POPOSHoursStatus.evaluate(effectiveHours, at: Date())
+        if isPermanentlyClosed {
+            return (false, permanentlyClosedMessage, "status.permanently_closed".localized)
+        }
+        let label = status.isOpen == nil ? "status.hours_unknown".localized : (status.isOpen == true ? "status.open".localized : "status.closed".localized)
+        return (status.isOpen, status.localizedSummary(at: Date()), label)
+    }
+
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12, content: content)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
+    }
+
+    private func cardTitle(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 17, weight: .bold))
+            .foregroundStyle(palette.text)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func detailTag(_ text: String, symbol: String, tint: Color? = nil) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(tint ?? palette.text)
+            Text(text)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(palette.text)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 6)
+        .background(palette.pill, in: Capsule())
+    }
+
+    // MARK: Hero
 
     @ViewBuilder
-    private var identityRatingPill: some View {
-        if let rating = displayRating, let reviewCount = displayReviewCount, rating > 0, reviewCount > 0 {
-            Button {
-                showReviewDetails = true
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "star.fill")
-                        .foregroundStyle(.yellow)
-                    Text(String(format: "%.1f", rating))
-                        .fontWeight(.semibold)
-                    Text("(\(reviewCount))")
-                        .foregroundStyle(.secondary)
+    private func detailHero(topInset: CGFloat) -> some View {
+        let height = heroHeight + topInset
+        ZStack(alignment: .bottom) {
+            if imageRequests.isEmpty {
+                ZStack {
+                    LocationImagePlaceholderView(iconSize: 52)
+                        .padding(.top, topInset)
+                    LinearGradient(
+                        colors: [palette.surfaceElevated.opacity(0), palette.bg],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 150)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
                 }
-                .font(.footnote)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color(.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .frame(height: height)
+            } else {
+                TabView(selection: $currentImageIndex) {
+                    ForEach(Array(imageRequests.enumerated()), id: \.offset) { index, request in
+                        POPOSPhotoView(
+                            request: request,
+                            placeholderIconSize: 56,
+                            accessibilityDescription: "popos.image.accessibility.numbered".localized(
+                                with: location.localizedName, index + 1, imageRequests.count
+                            )
+                        )
+                        .frame(height: height)
+                        .clipped()
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            currentImageIndex = index
+                            showPhotoViewer = true
+                        }
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            currentImageIndex = index
+                            showPhotoViewer = true
+                        }
+                        .tag(index)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(height: height)
+                .id(imageRequests.count)
+
+                // Soft scrim so the toolbar buttons stay readable over any photo.
+                LinearGradient(colors: [.black.opacity(0.42), .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 110 + topInset)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+
+                // Photo melts into the page.
+                LinearGradient(
+                    stops: [
+                        .init(color: palette.bg.opacity(0), location: 0),
+                        .init(color: palette.bg.opacity(0.72), location: 0.58),
+                        .init(color: palette.bg, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 150)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .allowsHitTesting(false)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("\(rating), \(reviewCount)"))
+
+            // Distance pill + page dots.
+            HStack {
+                if let distanceText {
+                    HStack(spacing: 6) {
+                        Image(systemName: "location.fill").font(.system(size: 11, weight: .semibold))
+                        Text(distanceText).font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color(red: 24 / 255, green: 26 / 255, blue: 30 / 255).opacity(0.72), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5))
+                }
+                Spacer()
+                if imageRequests.count > 1 {
+                    HStack(spacing: 5) {
+                        ForEach(0..<imageRequests.count, id: \.self) { index in
+                            Capsule()
+                                .fill(index == currentImageIndex ? Color.white : Color.white.opacity(0.45))
+                                .frame(width: index == currentImageIndex ? 16 : 6, height: 6)
+                        }
+                    }
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentImageIndex)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text("popos.image.page_indicator".localized(with: currentImageIndex + 1, imageRequests.count)))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
         }
+        .frame(height: height)
+        .clipped()
     }
 
-    private var identitySection: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    // MARK: Header, summary cards, action circles
+
+    private var detailHeader: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Text(location.localizedName)
-                .font(.system(.largeTitle, weight: .bold))
-                .foregroundStyle(.primary)
+                .font(.system(size: 30, weight: .heavy))
+                .foregroundStyle(palette.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .background(
                     GeometryReader { titleGeo in
@@ -353,490 +474,525 @@ struct LocationDetailView: View {
                     }
                 )
 
-            Label {
-                Text(location.address)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.primary.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "mappin")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.tint)
-            }
-            .padding(.top, 10)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    identityStatusPill
-                    VerificationLabel(location: location)
-                    identityRatingPill
+            DetailWrappingLayout(spacing: 8) {
+                detailTag(spaceTypeTitle, symbol: "leaf")
+                if hasAccessibility(location) {
+                    detailTag("detail.access_reported".localized, symbol: "figure.roll", tint: colorScheme == .dark ? Color(red: 0.38, green: 0.65, blue: 0.98) : Color(red: 0.15, green: 0.39, blue: 0.92))
                 }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        identityStatusPill
-                        identityRatingPill
-                    }
-                    VerificationLabel(location: location)
-                }
-            }
-            .padding(.top, 14)
-
-            if let notes = locationEntranceNotes(location) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Label("detail.getting_inside".localized, systemImage: "door.left.hand.open")
-                        .font(.subheadline.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(notes)
-                        .font(.callout)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(.secondarySystemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .padding(.top, 14)
+                detailTag(neighborhoodTitle, symbol: "square.3.layers.3d")
             }
 
-            VStack(spacing: 10) {
-                HStack(spacing: 10) {
-                    Button {
-                        withAnimation {
-                            favoritesManager.toggleFavorite(location)
-                        }
-                    } label: {
-                        Label("action.favorite".localized, systemImage: favoritesManager.isFavorite(location) ? "heart.fill" : "heart")
-                    }
-                    .buttonStyle(NativeButtonStyle(
-                        isActive: favoritesManager.isFavorite(location),
-                        activeColor: .red
-                    ))
-
-                    Button {
-                        withAnimation {
-                            visitedManager.toggleVisited(location)
-                        }
-                    } label: {
-                        Label(visitedManager.isVisited(location) ? "action.visited".localized : "action.mark_visited".localized, systemImage: visitedManager.isVisited(location) ? "checkmark.circle.fill" : "checkmark.circle")
-                    }
-                    .buttonStyle(NativeButtonStyle(
-                        isActive: visitedManager.isVisited(location),
-                        activeColor: .green
-                    ))
-                }
-
-                AddToCollectionMenu(location: location)
-            }
-            .padding(.top, 20)
+            VerificationLabel(location: location)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 26)
-        .padding(.bottom, 20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(Color(.systemBackground))
-                .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
-        )
-        .padding(.horizontal, 12)
-        .padding(.top, isPermanentlyClosed ? 16 : -18)
     }
-    
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    // Image Carousel
-                    ZStack {
-                        if imageRequests.isEmpty {
-                            LocationImagePlaceholderView(iconSize: 56)
-                                .frame(height: imageHeight)
-                                .clipped()
-                        } else {
-                            TabView(selection: Binding(
-                                get: { currentImageIndex },
-                                set: { newValue in
-                                    currentImageIndex = newValue
-                                }
-                            )) {
-                                ForEach(Array(imageRequests.enumerated()), id: \.offset) { index, request in
-                                    POPOSPhotoView(
-                                        request: request,
-                                        placeholderIconSize: 56,
-                                        accessibilityDescription: "popos.image.accessibility.numbered".localized(
-                                            with: location.localizedName, index + 1, imageRequests.count
-                                        )
-                                    )
-                                    .frame(height: imageHeight)
-                                    .clipped()
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        currentImageIndex = index
-                                        showPhotoViewer = true
-                                    }
-                                    .accessibilityAddTraits(.isButton)
-                                    .accessibilityAction {
-                                        currentImageIndex = index
-                                        showPhotoViewer = true
-                                    }
-                                    .tag(index)
-                                }
-                            }
-                            .frame(height: imageHeight)
-                            .tabViewStyle(.page(indexDisplayMode: .never))
-                            .id(imageRequests.count) // Force refresh when the photo set changes
-                            
-                            // Navigation buttons - centered vertically
-                            HStack {
-                                Button(action: {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
-                                        if currentImageIndex > 0 {
-                                            currentImageIndex -= 1
-                                        } else {
-                                            currentImageIndex = imageRequests.count - 1
-                                        }
-                                    }
-                                }) {
-                                    Image(systemName: "chevron.left")
-                                        .font(.system(size: 18, weight: .semibold))
-                                        .foregroundColor(.white)
-                                        .frame(width: 40, height: 40)
-                                        .background(Color.black.opacity(0.5))
-                                        .clipShape(Circle())
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                                .padding(.leading, 12)
-                                
-                                Spacer()
-                                
-                                Button(action: {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
-                                        if currentImageIndex < imageRequests.count - 1 {
-                                            currentImageIndex += 1
-                                        } else {
-                                            currentImageIndex = 0
-                                        }
-                                    }
-                                }) {
-                                    Image(systemName: "chevron.right")
-                                        .font(.system(size: 18, weight: .semibold))
-                                        .foregroundColor(.white)
-                                        .frame(width: 40, height: 40)
-                                        .background(Color.black.opacity(0.5))
-                                        .clipShape(Circle())
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                                .padding(.trailing, 12)
-                            }
-                            .frame(height: imageHeight)
-                            .allowsHitTesting(true)
-                            
-                            // Page indicator at bottom
-                            VStack {
-                                Spacer()
-                                
-                                HStack(spacing: 6) {
-                                    ForEach(0..<imageRequests.count, id: \.self) { index in
-                                        let isCurrent = (index == currentImageIndex)
-                                        Capsule()
-                                            .fill(isCurrent ? Color.white : Color.white.opacity(0.3))
-                                            .frame(width: isCurrent ? 24 : 8, height: 4)
-                                            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentImageIndex)
-                                    }
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .accessibilityElement()
-                                .accessibilityLabel(Text("popos.image.page_indicator".localized(
-                                    with: currentImageIndex + 1, imageRequests.count
-                                )))
-                            }
-                            .frame(height: imageHeight)
-                        }
-                    }
-                    
-                    // Permanently Closed Banner
-                    if isPermanentlyClosed {
-                        VStack(spacing: 0) {
-                            HStack {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(.white)
-                                    .font(.headline)
-                                Text(permanentlyClosedMessage)
-                                    .font(.subheadline)
-                                    .fontWeight(.medium)
-                                    .foregroundColor(.white)
-                                Spacer()
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 14)
-                            .background(Color.red)
-                        }
-                    }
-                    
-                    VStack(alignment: .leading, spacing: 16) {
-                        identitySection
 
-                        if LocationOverrides.override(for: location.name)?.photosUnderReview == true {
-                            Label {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text("photos.review.title".localized).font(.subheadline.weight(.semibold))
-                                    Text("photos.review.notice".localized).font(.subheadline)
-                                }
-                            } icon: {
-                                Image(systemName: "exclamationmark.triangle")
-                                    .foregroundStyle(Color.primary)
-                            }
-                            .padding(16)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                            .padding(.horizontal, 20)
-                            .accessibilityElement(children: .combine)
-                        }
-
-                        Divider()
-                            .padding(.horizontal, 20)
-                        
-                        // About Section
-                        let descriptionToShow = !location.localizedDescription.isEmpty ? location.localizedDescription : (location.fullDescription ?? location.description)
-                        if !descriptionToShow.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                DetailSectionHeader(title: "detail.about_space".localized)
-
-                                Text(descriptionToShow)
-                                    .font(.callout)
-                                    .foregroundStyle(.primary.opacity(0.85))
-                                    .lineSpacing(4)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 8)
-                            
-                            Divider()
-                                .padding(.horizontal, 20)
-                        }
-                        
-                        // Amenities Section - only show if there are amenities
-                        let hasAmenities = (location.type != nil && !location.type!.isEmpty) ||
-                                         (location.amenities != nil && !location.amenities!.isEmpty) ||
-                                         (location.foodService != nil && !location.foodService!.isEmpty && location.foodService!.lowercased() != "no") ||
-                                         (location.restrooms != nil && !location.restrooms!.isEmpty && location.restrooms!.lowercased() != "no") ||
-                                         (location.accessibility != nil && !location.accessibility!.isEmpty)
-                        
-                        if hasAmenities {
-                            VStack(alignment: .leading, spacing: 12) {
-                                DetailSectionHeader(title: "detail.amenities".localized)
-
-                                DetailWrappingLayout(spacing: 8) {
-                                    if let localizedType = location.localizedType, !localizedType.isEmpty {
-                                        DetailAmenityChip(title: localizedType)
-                                    }
-
-                                    if let amenities = location.amenities, !amenities.isEmpty {
-                                        ForEach(amenities.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !isCoveredByServiceChip($0) }, id: \.self) { amenity in
-                                            DetailAmenityChip(title: localizedDetailAmenityTitle(String(amenity)))
-                                        }
-                                    }
-
-                                    if let foodService = location.foodService, !foodService.isEmpty && foodService.lowercased() != "no" {
-                                        DetailAmenityChip(title: "detail.food_service".localized)
-                                    }
-
-                                    if let restrooms = location.restrooms, !restrooms.isEmpty && restrooms.lowercased() != "no" {
-                                        DetailAmenityChip(title: "detail.restrooms".localized)
-                                    }
-
-                                    if hasAccessibility(location) {
-                                        DetailAmenityChip(title: "detail.access_reported".localized)
-                                    }
-                                }
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 8)
-                            
-                            Divider()
-                                .padding(.horizontal, 20)
-                        }
-                        
-                        if let accessNotes = location.accessibility?.trimmingCharacters(in: .whitespacesAndNewlines), !accessNotes.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                DetailSectionHeader(title: "detail.access_notes".localized)
-                                Text(accessNotes)
-                                    .font(.callout)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if !hasAccessibility(location) {
-                                    Text("detail.access_unverified".localized)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 8)
-                            Divider().padding(.horizontal, 20)
-                        }
-
-                        // Hours Section (at bottom)
-                        Group {
-                            VStack(alignment: .leading, spacing: 0) {
-                                if POPOSHoursStatus.dayValues(effectiveHours).allSatisfy({ $0 == nil }) {
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        DetailSectionHeader(title: "detail.hours".localized)
-                                        Text("status.hours_unknown".localized)
-                                            .font(.callout)
-                                            .foregroundStyle(.secondary)
-                                        if !effectiveHours.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                            Text(localizeHours(effectiveHours))
-                                                .font(.callout)
-                                        }
-                                    }
-                                    .padding(.horizontal, 20)
-                                    .padding(.vertical, 8)
-                                } else if is24Hours {
-                                    // Non-clickable 24/7 hours
-                                    VStack(alignment: .leading, spacing: 10) {
-                                        DetailSectionHeader(title: "detail.hours".localized)
-
-                                        Text(localizeHours(effectiveHours))
-                                            .font(.callout)
-                                            .foregroundStyle(.primary.opacity(0.85))
-                                    }
-                                    .padding(.horizontal, 20)
-                                    .padding(.vertical, 8)
-                                } else {
-                                    // Clickable expandable hours
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        Button(action: {
-                                            withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                                isHoursExpanded.toggle()
-                                            }
-                                        }) {
-                                            HStack {
-                                                DetailSectionHeader(title: "detail.hours".localized)
-                                                
-                                                Spacer()
-                                                
-                                                Image(systemName: isHoursExpanded ? "chevron.up" : "chevron.down")
-                                                    .font(.caption.weight(.semibold))
-                                                    .foregroundColor(.secondary)
-                                            }
-                                            .padding(.horizontal, 20)
-                                            .padding(.vertical, 12)
-                                        }
-                                        .buttonStyle(PlainButtonStyle())
-                                        
-                                        if isHoursExpanded {
-                                            let dayHours = parseHoursByDay()
-                                            // English names for dictionary keys
-                                            let englishDayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-                                            
-                                            VStack(alignment: .leading, spacing: 8) {
-                                                ForEach(englishDayNames, id: \.self) { englishDay in
-                                                    let isCurrentDay = englishDay == currentDayName
-                                                    let localizedDay = localizeDayName(englishDay)
-                                                    
-                                                    HStack(spacing: 12) {
-                                                        Text(localizedDay)
-                                                            .font(.subheadline)
-                                                            .fontWeight(isCurrentDay ? .semibold : .medium)
-                                                            .foregroundColor(.primary)
-                                                            .frame(width: 110, alignment: .leading)
-                                                        
-                                                        Text(dayHours[englishDay] ?? localizeHours(effectiveHours))
-                                                            .font(.subheadline)
-                                                            .foregroundColor(isCurrentDay ? .primary : .secondary)
-                                                        
-                                                        Spacer()
-                                                    }
-                                                    .padding(.horizontal, 16)
-                                                    .padding(.vertical, 10)
-                                                    .background(
-                                                        isCurrentDay ? Color.primary.opacity(0.1) : Color.clear
-                                                    )
-                                                    .cornerRadius(10)
-                                                }
-                                            }
-                                            .padding(.horizontal, 4)
-                                            .padding(.vertical, 8)
-                                            .padding(.bottom, 12)
-                                        } else {
-                                            Text(todayHoursText)
-                                                .font(.callout)
-                                                .foregroundStyle(.primary.opacity(0.85))
-                                                .padding(.horizontal, 20)
-                                                .padding(.bottom, 12)
-                                        }
-                                    }
-                                }
-                            }
-                            
-                            Divider()
-                                .padding(.horizontal, 20)
-                        }
-                        
-                        // Map Section
-                        if let latitude = location.latitude, let longitude = location.longitude {
-                            VStack(alignment: .leading, spacing: 12) {
-                                DetailSectionHeader(title: "detail.location".localized)
-                                    .padding(.horizontal, 20)
-                                    .padding(.top, 8)
-                                
-                                LocationDetailMapView(
-                                    latitude: latitude,
-                                    longitude: longitude,
-                                    name: location.localizedName
-                                )
-                                .frame(height: 250)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .padding(.horizontal, 20)
-                            }
-                            .padding(.vertical, 8)
-                            
-                            Divider()
-                                .padding(.horizontal, 20)
-                        }
-                        
-                        // Add bottom padding for fixed bottom bar
-                        Color.clear
-                            .frame(height: 60)
-                    }
-                }
-                .frame(maxWidth: usesWideLayout ? 720 : .infinity)
-                .frame(maxWidth: .infinity)
+    private var summaryCards: some View {
+        let status = currentStatus
+        return glassGroup {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { summaryButtons(status: status) }
+                VStack(spacing: 12) { summaryButtons(status: status) }
             }
-            
-            // Fixed Bottom Bar - positioned at absolute bottom
-            VStack {
-                Spacer()
-                
-                // Directions only (share moved to navigation bar trailing, like Android)
-                Button(action: {
-                    presentDirections()
-                }) {
-                    Label("button.directions".localized, systemImage: "location.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                        .background(Color("AccentColor"))
-                        .foregroundColor(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .frame(maxWidth: usesWideLayout ? 720 : .infinity)
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 34) // Extra padding for safe area
-                .frame(maxWidth: .infinity)
-                .background(
-                    Color(.systemBackground)
-                        .shadow(color: Color.black.opacity(0.1), radius: 10, y: -5)
-                )
-            }
-            .ignoresSafeArea(edges: .bottom)
-            
         }
+    }
+
+    @ViewBuilder
+    private func summaryButtons(status: (isOpen: Bool?, text: String, label: String)) -> some View {
+        Button {
+            showReviewDetails = true
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                if let rating = displayRating, let count = displayReviewCount, rating > 0, count > 0 {
+                    HStack(spacing: 6) {
+                        Text(String(format: "%.1f", rating))
+                            .font(.system(size: 22, weight: .heavy))
+                            .foregroundStyle(palette.text)
+                        PlaceReviewStars(rating: rating, size: 12).accessibilityHidden(true)
+                    }
+                    Text("detail.v35.reviews_count".localized(with: count))
+                        .font(.system(size: 13))
+                        .foregroundStyle(palette.secondary)
+                } else {
+                    Text("detail.v35.new".localized)
+                        .font(.system(size: 22, weight: .heavy))
+                        .foregroundStyle(palette.text)
+                    Text("detail.v35.no_ratings".localized)
+                        .font(.system(size: 13))
+                        .foregroundStyle(palette.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .modifier(DetailButtonGlass(shape: RoundedRectangle(cornerRadius: 18), fallback: palette.surface, border: palette.border))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("place-reviews-summary")
+
+        Button {
+            showHours = true
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(status.label)
+                    .font(.system(size: 22, weight: .heavy))
+                    .foregroundStyle(statusColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(status.text)
+                    .font(.system(size: 13))
+                    .foregroundStyle(palette.secondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .modifier(DetailButtonGlass(shape: RoundedRectangle(cornerRadius: 18), fallback: palette.surface, border: palette.border))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("place-hours-summary")
+    }
+
+    private func actionCircle(symbol: String, title: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(tint ?? palette.text)
+                    .frame(width: 56, height: 56)
+                    .modifier(DetailButtonGlass(shape: Circle(), fallback: palette.surface, border: palette.border, tint: tint))
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func glassGroup<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: 12, content: content)
+        } else {
+            content()
+        }
+    }
+
+    private var actionCircles: some View {
+        let favorite = favoritesManager.isFavorite(location)
+        let visited = visitedManager.isVisited(location)
+        return glassGroup {
+            HStack(alignment: .top, spacing: 12) {
+                actionCircle(
+                    symbol: favorite ? "heart.fill" : "heart",
+                    title: favorite ? "detail.v35.favorited".localized : "action.favorite".localized,
+                    tint: favorite ? Color(red: 1, green: 0.23, blue: 0.19) : nil
+                ) { withAnimation { favoritesManager.toggleFavorite(location) } }
+
+                actionCircle(
+                    symbol: visited ? "checkmark.circle.fill" : "checkmark.circle",
+                    title: visited ? "action.visited".localized : "action.mark_visited".localized,
+                    tint: visited ? Color(red: 0.09, green: 0.64, blue: 0.29) : nil
+                ) { withAnimation { visitedManager.toggleVisited(location) } }
+
+                actionCircle(symbol: "globe", title: "about_developer.website.action".localized) {
+                    websiteURL = PlaceWebsite.url(for: location, snapshot: livePlaceRating)
+                }
+        }
+        }
+    }
+
+    // MARK: Tab panels
+
+    @ViewBuilder
+    private var overviewPanel: some View {
+        let imageCount = imageRequests.count
+
+        // Public entry
+        card {
+            HStack {
+                cardTitle("detail.v35.public_entry".localized)
+                Spacer()
+                Button {
+                    showStandardInfo = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("detail.v35.standard".localized).font(.system(size: 12))
+                        Image(systemName: "info.circle").font(.system(size: 12))
+                    }
+                    .foregroundStyle(palette.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            HStack(spacing: 12) {
+                Image(systemName: "ticket")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(palette.ticketFg)
+                    .frame(width: 40, height: 40)
+                    .background(palette.ticketBg, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(location.localizedName)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(palette.text)
+                        .lineLimit(2)
+                    Text("detail.v35.public_access".localized)
+                        .font(.system(size: 13))
+                        .foregroundStyle(palette.secondary)
+                }
+                Spacer(minLength: 8)
+                Text("detail.v35.free".localized)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(palette.open)
+            }
+            if imageCount > 0 {
+                HStack(spacing: 10) {
+                    ForEach(Array(imageRequests.prefix(2).enumerated()), id: \.offset) { index, request in
+                        Button {
+                            detailTab = .photos
+                        } label: {
+                            POPOSPhotoView(request: request, placeholderIconSize: 28, showsPlaceholderSubtitle: false)
+                                .frame(height: 96)
+                                .frame(maxWidth: .infinity)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("popos.image.accessibility.numbered".localized(with: location.localizedName, index + 1, imageCount)))
+                    }
+                }
+            }
+        }
+
+        // About + address
+        let descriptionToShow = !location.localizedDescription.isEmpty ? location.localizedDescription : (location.fullDescription ?? location.description)
+        card {
+            cardTitle("detail.about_space".localized)
+            if !descriptionToShow.isEmpty {
+                Text(descriptionToShow)
+                    .font(.system(size: 15))
+                    .foregroundStyle(palette.secondary)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Rectangle().fill(palette.border).frame(height: 1)
+            metaRow("mappin.and.ellipse", location.address)
+            metaRow("clock", localizeHours(effectiveHours).replacingOccurrences(of: "\n", with: " · "))
+        }
+
+        // How to get there
+        if let notes = locationEntranceNotes(location) {
+            card {
+                HStack(spacing: 8) {
+                    Image(systemName: "figure.walk").foregroundStyle(palette.open)
+                    cardTitle("detail.v35.how_to_get_there".localized)
+                }
+                Text(notes)
+                    .font(.system(size: 15))
+                    .foregroundStyle(palette.secondary)
+                    .lineSpacing(4)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+
+        // Amenities
+        if hasAnyAmenity {
+            card {
+                cardTitle("detail.amenities".localized)
+                DetailWrappingLayout(spacing: 8) {
+                    if let type = location.localizedType, !type.isEmpty {
+                        amenityPill(type, symbol: "leaf")
+                    }
+                    if let amenities = location.amenities, !amenities.isEmpty {
+                        ForEach(amenities.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !isCoveredByServiceChip($0) }, id: \.self) { amenity in
+                            amenityPill(localizedDetailAmenityTitle(amenity), symbol: PlaceAmenities.symbol(forAmenity: amenity) ?? "sparkle")
+                        }
+                    }
+                    if showsFoodServiceChip { amenityPill("detail.food_service".localized, symbol: "fork.knife") }
+                    if showsRestroomsChip { amenityPill("detail.restrooms".localized, symbol: "toilet") }
+                    if hasAccessibility(location) { amenityPill("detail.access_reported".localized, symbol: "figure.roll") }
+                }
+            }
+        }
+
+        if location.amenities?.split(separator: ",").contains(where: {
+            $0.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("seating") == .orderedSame
+        }) == true || LocationOverrides.override(for: location.name)?.discoveryTags.contains(.seating) == true {
+            card {
+                cardTitle("Seating & Capacity")
+                Text("Public seating available")
+                    .font(.subheadline)
+                    .foregroundStyle(palette.secondary)
+            }
+        }
+
+        // Access notes
+        if let accessNotes = location.accessibility?.trimmingCharacters(in: .whitespacesAndNewlines), !accessNotes.isEmpty {
+            card {
+                cardTitle("detail.access_notes".localized)
+                Text(accessNotes)
+                    .font(.system(size: 15))
+                    .foregroundStyle(palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !hasAccessibility(location) {
+                    Text("detail.access_unverified".localized)
+                        .font(.system(size: 13))
+                        .foregroundStyle(palette.secondary)
+                }
+            }
+        }
+
+        // Opening hours (weekly)
+        card {
+            Button {
+                showHours = true
+            } label: {
+                HStack {
+                    cardTitle("detail.v35.opening_hours".localized)
+                    Spacer()
+                    Text(currentStatus.label)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(statusColor)
+                    Image(systemName: "chevron.up")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            VStack(spacing: 0) {
+                ForEach(weekHours) { day in
+                    PlaceHoursRow(day: day, todayColor: statusColor)
+                        .font(.subheadline)
+                        .padding(.vertical, 8)
+                }
+            }
+        }
+
+        // Location map
+        if let latitude = location.latitude, let longitude = location.longitude {
+            card {
+                cardTitle("detail.location".localized)
+                LocationDetailMapView(
+                    locationID: location.id,
+                    latitude: latitude,
+                    longitude: longitude,
+                    name: location.localizedName,
+                    isOpen: currentStatus.isOpen == true
+                )
+                .frame(height: 220)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+        }
+    }
+
+    private var hasAnyAmenity: Bool {
+        (location.type?.isEmpty == false) || (location.amenities?.isEmpty == false) || showsFoodServiceChip || showsRestroomsChip || hasAccessibility(location)
+    }
+
+    private func metaRow(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 15))
+                .foregroundStyle(palette.secondary)
+                .frame(width: 20)
+            Text(text)
+                .font(.system(size: 15))
+                .foregroundStyle(palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func amenityPill(_ title: String, symbol: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 13))
+            Text(title).font(.system(size: 14, weight: .medium)).lineLimit(1)
+        }
+        .foregroundStyle(palette.text)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(palette.surfaceElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var reviewsPanel: some View {
+        card {
+            if let rating = displayRating, let count = displayReviewCount, rating > 0, count > 0 {
+                HStack {
+                    HStack(spacing: 8) {
+                        Text(String(format: "%.1f", rating))
+                            .font(.system(size: 22, weight: .heavy))
+                            .foregroundStyle(palette.text)
+                        PlaceReviewStars(rating: rating, size: 15).accessibilityHidden(true)
+                    }
+                    Spacer()
+                    Text("detail.v35.reviews_count".localized(with: count))
+                        .font(.system(size: 13))
+                        .foregroundStyle(palette.secondary)
+                }
+            } else {
+                Text("detail.v35.no_reviews".localized)
+                    .font(.system(size: 15))
+                    .foregroundStyle(palette.secondary)
+            }
+        }
+        ForEach(livePlaceRating?.reviews ?? []) { review in
+            ReviewSnippetCard(review: review)
+        }
+        Button {
+            showReviewDetails = true
+        } label: {
+            Label("detail.rating_reviews".localized, systemImage: "text.bubble")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.text)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .modifier(DetailButtonGlass(shape: Capsule(), fallback: palette.surface, border: palette.border))
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var photosPanel: some View {
+        if imageRequests.isEmpty {
+            LocationImagePlaceholderView(iconSize: 40)
+                .frame(height: 190)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        } else {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(Array(imageRequests.enumerated()), id: \.offset) { index, request in
+                    Button {
+                        currentImageIndex = index
+                        showPhotoViewer = true
+                    } label: {
+                        POPOSPhotoView(request: request, placeholderIconSize: 32, showsPlaceholderSubtitle: false)
+                            .frame(height: 130)
+                            .frame(maxWidth: .infinity)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("popos.image.accessibility.numbered".localized(with: location.localizedName, index + 1, imageRequests.count)))
+                }
+            }
+        }
+    }
+
+    // MARK: Assembled screen
+
+    private var detailContent: some View {
+        GeometryReader { proxy in
+            let topInset = proxy.safeAreaInsets.top
+            ZStack(alignment: .bottom) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        detailHero(topInset: topInset)
+
+                        VStack(alignment: .leading, spacing: 14) {
+                            if isPermanentlyClosed {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "exclamationmark.triangle.fill")
+                                    Text(permanentlyClosedMessage).fontWeight(.medium)
+                                    Spacer(minLength: 0)
+                                }
+                                .font(.subheadline)
+                                .foregroundStyle(.white)
+                                .padding(14)
+                                .background(Color.red, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            }
+
+                            detailHeader
+
+                            if LocationOverrides.override(for: location.name)?.photosUnderReview == true {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("photos.review.title".localized).font(.subheadline.weight(.semibold))
+                                        Text("photos.review.notice".localized).font(.subheadline)
+                                    }
+                                } icon: {
+                                    Image(systemName: "exclamationmark.triangle")
+                                }
+                                .foregroundStyle(palette.text)
+                                .padding(16)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .accessibilityElement(children: .combine)
+                            }
+
+                            summaryCards
+                            actionCircles
+
+                            Picker("", selection: $detailTab) {
+                                ForEach(DetailTab.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }
+                            .pickerStyle(.segmented)
+
+                            switch detailTab {
+                            case .overview: overviewPanel
+                            case .reviews: reviewsPanel
+                            case .photos: photosPanel
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, -12)
+                        .padding(.bottom, 120)
+                        .frame(maxWidth: usesWideLayout ? 720 : .infinity)
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .modifier(HideTopScrollEdgeEffect(hidden: !showsNavBarTitle))
+                .modifier(DetailScrollOffsetTracker(titleRevealOffset: heroHeight + 28, isRevealed: $showsNavBarTitle))
+                .ignoresSafeArea(edges: .top)
+                .background(palette.bg.ignoresSafeArea())
+
+                // Sticky directions button.
+                LinearGradient(
+                    stops: [
+                        .init(color: palette.bg.opacity(0), location: 0),
+                        .init(color: palette.bg.opacity(0.78), location: 0.4),
+                        .init(color: palette.bg, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 120)
+                .allowsHitTesting(false)
+                .ignoresSafeArea(edges: .bottom)
+
+                directionsButton
+                    .frame(maxWidth: usesWideLayout ? 720 : .infinity)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var directionsButton: some View {
+        let label = Label("button.directions".localized, systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+        if #available(iOS 26.0, *) {
+            Button(action: presentDirections) { label.padding(.vertical, 8) }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .tint(palette.blue)
+        } else {
+            Button(action: presentDirections) {
+                label
+                    .foregroundStyle(.white)
+                    .frame(minHeight: 54)
+                    .background(palette.blue, in: Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    var body: some View {
+        detailContent
         .coordinateSpace(name: "locationDetailViewport")
-        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(showsNavBarTitle ? .automatic : .hidden, for: .navigationBar)
+        .toolbarColorScheme(!showsNavBarTitle && !imageRequests.isEmpty ? .dark : nil, for: .navigationBar)
         .hideTabBarWhenVisible()
         .toolbar(.hidden, for: .tabBar)
             .toolbar {
@@ -899,7 +1055,8 @@ struct LocationDetailView: View {
             .onPreferenceChange(LocationDetailTitleOffsetKey.self) { titleMaxY in
                 // The viewport starts below the navigation bar, including in modal presentations.
                 // Reveal the compact name once the full title has scrolled behind the header.
-                showsNavBarTitle = titleMaxY <= 0
+                // iOS 18+ uses the scroll-offset tracker; this covers iOS 17.
+                if #unavailable(iOS 18.0) { showsNavBarTitle = titleMaxY <= 0 }
             }
         .fullScreenCover(isPresented: $showPhotoViewer) {
             ContributionPhotoLightboxView(
@@ -909,15 +1066,23 @@ struct LocationDetailView: View {
                 onDismiss: { showPhotoViewer = false }
             )
         }
+        .inAppSafariSheet(url: $websiteURL)
+        .alert("detail.v35.standard".localized, isPresented: $showStandardInfo) {
+            Button("button.ok".localized, role: .cancel) { }
+        } message: {
+            Text("detail.v35.standard.message".localized)
+        }
+        .sheet(isPresented: $showHours) {
+            PlaceHoursSheet(placeName: location.localizedName, days: weekHours, todayColor: statusColor)
+        }
         .sheet(isPresented: $showReviewDetails) {
-            if let rating = displayRating, let reviewCount = displayReviewCount {
-                ReviewDetailsSheet(
-                    rating: rating,
-                    reviewCount: reviewCount,
-                    reviews: livePlaceRating?.reviews ?? [],
-                    googleMapsUri: livePlaceRating?.googleMapsUri
-                )
-            }
+            ReviewDetailsSheet(
+                rating: displayRating ?? 0,
+                reviewCount: displayReviewCount ?? 0,
+                placeName: location.localizedName,
+                reviews: livePlaceRating?.reviews ?? [],
+                googleMapsUri: livePlaceRating?.googleMapsUri
+            )
         }
         .sheet(isPresented: $showReportSheet) {
             LocationReportSheet(
@@ -974,8 +1139,12 @@ struct LocationDetailView: View {
                     Text("map.choose.message".localized)
                 }
         }
+        .analyticsScreen(name: "place_detail", class: "LocationDetailView")
         .onAppear {
             refreshImageRequests()
+            if locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways {
+                locationManager.requestLocation()
+            }
         }
         .onChange(of: imageMetadata.catalog.fetchedAt) { _, _ in
             refreshImageRequests()
@@ -1045,5 +1214,57 @@ struct LocationDetailView: View {
             popover.permittedArrowDirections = []
         }
         presenter.present(activityVC, animated: true)
+    }
+}
+
+/// The photo hero runs under the navigation buttons, so the system's blurred top edge is off while the photo is showing
+/// and comes back once you scroll.
+private struct HideTopScrollEdgeEffect: ViewModifier {
+    var hidden: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(hidden, for: .top)
+        } else {
+            content
+        }
+    }
+}
+
+/// Reveals the compact nav-bar title (and the normal header) once the in-page title has scrolled under the header.
+private struct DetailScrollOffsetTracker: ViewModifier {
+    let titleRevealOffset: CGFloat
+    @Binding var isRevealed: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top >= titleRevealOffset
+            } action: { _, revealed in
+                isRevealed = revealed
+            }
+        } else {
+            content
+        }
+    }
+}
+
+
+private struct DetailButtonGlass<S: Shape>: ViewModifier {
+    let shape: S
+    let fallback: Color
+    let border: Color
+    var tint: Color? = nil
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(tint?.opacity(0.22)).interactive(), in: shape)
+        } else {
+            content
+                .background(tint?.opacity(0.12) ?? fallback, in: shape)
+                .overlay { shape.stroke(border, lineWidth: 1).allowsHitTesting(false) }
+        }
     }
 }

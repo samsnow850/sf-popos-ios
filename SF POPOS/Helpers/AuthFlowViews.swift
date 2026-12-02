@@ -25,7 +25,6 @@ struct AuthFlowSheet: View {
         NavigationStack {
             EmailPasswordAuthForm(entry: entry)
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .onChange(of: authManager.isAuthenticated) { _, signedIn in
             if signedIn { dismiss() }
         }
@@ -113,7 +112,7 @@ struct AuthSocialBrandedButtons: View {
             .frame(height: 64)
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(.systemBackground))
+                    .fill(Color(.tertiarySystemGroupedBackground))
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -142,7 +141,7 @@ struct AuthSocialBrandedButtons: View {
     }
 }
 
-// MARK: - Email auth (one screen: `selectedMode` switches Log in / Sign up — no stack pushes)
+// MARK: - Email auth: photo backdrop + rounded bottom sheet (matches the Expo app's sign-in look)
 
 private struct EmailPasswordAuthForm: View {
     @Environment(\.dismiss) private var dismiss
@@ -151,16 +150,16 @@ private struct EmailPasswordAuthForm: View {
     @FocusState private var focusedField: AuthFormField?
 
     private enum AuthFormField: Hashable {
-        case name, email, password, confirm
+        case first, last, email, password, confirm
     }
 
     @State private var selectedMode: AuthMode
-    @State private var name = ""
+    @State private var firstName = ""
+    @State private var lastName = ""
     @State private var email = ""
     @State private var password = ""
     @State private var confirmPassword = ""
     @State private var showPassword = false
-    @State private var showConfirmPassword = false
     @State private var selectedLegalURL: URL?
     @State private var showForgotPassword = false
     @State private var localError: String?
@@ -169,247 +168,58 @@ private struct EmailPasswordAuthForm: View {
         _selectedMode = State(initialValue: entry == .signIn ? .login : .signup)
     }
 
+    private var isSignUp: Bool { selectedMode == .signup }
+    private var isDark: Bool { colorScheme == .dark }
+    private var name: String { "\(firstName) \(lastName)".trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    // Palette (mirrors the Expo auth colors)
+    private var sheetColor: Color { isDark ? Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255) : .white }
+    private var accent: Color { isDark ? .white : .black }
+    private var onAccent: Color { isDark ? .black : .white }
+    private var fieldFill: Color { Color(red: 120 / 255, green: 120 / 255, blue: 128 / 255).opacity(isDark ? 0.36 : 0.16) }
+    private var secondaryText: Color { isDark ? Color(red: 152 / 255, green: 152 / 255, blue: 157 / 255) : Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255) }
+    private var separator: Color { isDark ? Color(red: 56 / 255, green: 56 / 255, blue: 58 / 255) : Color(red: 198 / 255, green: 198 / 255, blue: 200 / 255) }
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                HStack {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 44, height: 44)
-                            .background(Circle().fill(Color(.secondarySystemFill)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("button.back".localized)
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 8)
+        GeometryReader { proxy in
+            let wide = proxy.size.width >= 700 || proxy.size.width > proxy.size.height
+            let totalHeight = proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom
+            ZStack(alignment: .bottom) {
+                Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255)
 
-                VStack(spacing: 6) {
-                    Text("app.title".localized)
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.center)
-                    Text("auth.welcome_back".localized)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 12)
-                .padding(.bottom, 20)
+                Image(wide ? "LoginHeroLandscape" : "LoginHeroPortrait")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: totalHeight)
+                    .clipped()
 
-                VStack(alignment: .leading, spacing: 16) {
-                    WelcomeAuthUnderlineTabs(selection: $selectedMode)
-
-                    if let msg = localError ?? authManager.errorMessage {
-                        Text(msg)
-                            .font(.subheadline)
-                            .foregroundStyle(WelcomeAuthPalette.error)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-
-                    if selectedMode == .signup {
-                        WelcomeAuthInputShell(
-                            label: "auth.name".localized,
-                            isError: false,
-                            isFocused: focusedField == .name
-                        ) {
-                            Image(systemName: "person.fill")
-                                .foregroundStyle(.secondary)
-                                .font(.system(size: 16))
-                            TextField("", text: $name, prompt: Text("auth.name".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                                .textContentType(.name)
-                                .focused($focusedField, equals: .name)
-                                .submitLabel(.next)
-                                .font(.body)
-                                .onSubmit { focusedField = .email }
-                        }
-                    }
-
-                    WelcomeAuthInputShell(
-                        label: "auth.your_email".localized,
-                        isError: false,
-                        isFocused: focusedField == .email
-                    ) {
-                        Image(systemName: "envelope.fill")
-                            .foregroundStyle(.secondary)
-                            .font(.system(size: 16))
-                        TextField("", text: $email, prompt: Text("auth.email".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                            .textContentType(.emailAddress)
-                            .keyboardType(.emailAddress)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .focused($focusedField, equals: .email)
-                            .submitLabel(.next)
-                            .font(.body)
-                            .onSubmit { focusedField = .password }
-                    }
-
-                    WelcomeAuthInputShell(
-                        label: "auth.password".localized,
-                        isError: false,
-                        isFocused: focusedField == .password
-                    ) {
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(.secondary)
-                            .font(.system(size: 16))
-                        Group {
-                            if showPassword {
-                                TextField("", text: $password, prompt: Text("auth.password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                                    .textContentType(selectedMode == .signup ? .newPassword : .password)
-                            } else {
-                                SecureField("", text: $password, prompt: Text("auth.password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                                    .textContentType(selectedMode == .signup ? .newPassword : .password)
-                            }
-                        }
-                        .focused($focusedField, equals: .password)
-                        .submitLabel(selectedMode == .signup ? .next : .go)
-                        .font(.body)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .onSubmit {
-                            if selectedMode == .signup {
-                                focusedField = .confirm
-                            } else {
-                                submitSignIn()
-                            }
-                        }
-                        Button {
-                            showPassword.toggle()
-                        } label: {
-                            Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill")
-                                .foregroundStyle(.secondary)
-                                .font(.system(size: 16))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(showPassword ? "Hide password" : "Show password")
-                    }
-
-                    if selectedMode == .login {
-                        HStack(alignment: .top) {
-                            Text(" ")
-                                .font(.caption)
-                                .foregroundStyle(WelcomeAuthPalette.subtleError)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Button("auth.forgot_password".localized) {
-                                showForgotPassword = true
-                            }
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(WelcomeAuthPalette.accent)
-                        }
-                        .padding(.top, -4)
-                    }
-
-                    if selectedMode == .signup {
-                        WelcomeAuthInputShell(
-                            label: "auth.confirm_password".localized,
-                            isError: false,
-                            isFocused: focusedField == .confirm
-                        ) {
-                            Image(systemName: "lock.fill")
-                                .foregroundStyle(.secondary)
-                                .font(.system(size: 16))
-                            Group {
-                                if showConfirmPassword {
-                                    TextField("", text: $confirmPassword, prompt: Text("auth.confirm_password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                                        .textContentType(.newPassword)
-                                } else {
-                                    SecureField("", text: $confirmPassword, prompt: Text("auth.confirm_password".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                                        .textContentType(.newPassword)
-                                }
-                            }
-                            .focused($focusedField, equals: .confirm)
-                            .submitLabel(.go)
-                            .font(.body)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onSubmit { submitSignUp() }
-                            Button {
-                                showConfirmPassword.toggle()
-                            } label: {
-                                Image(systemName: showConfirmPassword ? "eye.slash.fill" : "eye.fill")
-                                    .foregroundStyle(.secondary)
-                                    .font(.system(size: 16))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-
-                    WelcomeAuthContinueButton(
-                        title: "auth.continue".localized,
-                        isEnabled: continueEnabled,
-                        isLoading: authManager.isLoading
-                    ) {
-                        if selectedMode == .login {
-                            submitSignIn()
-                        } else {
-                            submitSignUp()
-                        }
-                    }
-                    .padding(.top, 4)
-
-                    WelcomeAuthOrRule()
-
-                    AuthSocialBrandedButtons(isSignUpWording: selectedMode == .signup) {
-                        runGoogleSignIn()
-                    } onApple: {
-                        runAppleSignIn()
-                    }
-                }
-                .padding(22)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(Color(.systemBackground))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(
-                                    colorScheme == .dark ? Color.white.opacity(0.14) : Color.clear,
-                                    lineWidth: 1
-                                )
-                        )
-                        .shadow(color: Color.black.opacity(0.08), radius: 12, x: 0, y: 6)
+                LinearGradient(
+                    colors: [.black.opacity(0.55), .black.opacity(0.15), .black.opacity(0.6)],
+                    startPoint: .top,
+                    endPoint: .bottom
                 )
 
-                HStack(spacing: 4) {
-                    Text((selectedMode == .login ? "auth.prompt.no_account".localized : "auth.prompt.has_account".localized).trimmingCharacters(in: .whitespaces))
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                    Button(selectedMode == .login ? "auth.sign_up".localized : "auth.log_in".localized) {
-                        selectedMode = selectedMode == .login ? .signup : .login
-                    }
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(WelcomeAuthPalette.accent)
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 22)
-                .padding(.bottom, 28)
-
-                VStack(spacing: 8) {
-                    Text("auth.legal_note".localized)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 16) { legalLinks }
-                        VStack(spacing: 12) { legalLinks }
-                    }
-                    .font(.footnote)
-                }
-                .padding(.bottom, 20)
-
-                Spacer(minLength: 8)
+                sheet(maxHeight: totalHeight * 0.78)
             }
-            .padding(.horizontal, 20)
+            .frame(width: proxy.size.width, height: totalHeight)
+            .offset(y: -proxy.safeAreaInsets.top)
         }
-        .scrollDismissesKeyboard(.interactively)
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .navigationBarHidden(true)
+        .ignoresSafeArea(.container)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                }
+                .accessibilityLabel("button.back".localized)
+            }
+        }
         .inAppSafariSheet(url: $selectedLegalURL)
         .fullScreenCover(isPresented: $showForgotPassword) {
             ForgotPasswordSheet(initialEmail: email)
@@ -419,26 +229,274 @@ private struct EmailPasswordAuthForm: View {
             authManager.errorMessage = nil
             focusedField = nil
         }
-        .onAppear {
-            localError = nil
+        .onAppear { localError = nil }
+    }
+
+    // MARK: Sheet
+
+    private func sheet(maxHeight: CGFloat) -> some View {
+        let keyboardUp = focusedField != nil
+        return ScrollView {
+            VStack(spacing: 14) {
+                VStack(spacing: 6) {
+                    Text(isSignUp ? "auth.sign_up".localized : "auth.log_in".localized)
+                        .font(.system(size: 24, weight: .heavy))
+                        .foregroundStyle(isDark ? .white : .black)
+                    HStack(spacing: 4) {
+                        Text((isSignUp ? "auth.prompt.has_account" : "auth.prompt.no_account").localized.trimmingCharacters(in: .whitespaces))
+                            .foregroundStyle(secondaryText)
+                        Button(isSignUp ? "auth.log_in".localized : "auth.sign_up".localized) {
+                            selectedMode = isSignUp ? .login : .signup
+                        }
+                        .fontWeight(.bold)
+                        .foregroundStyle(isDark ? .white : .black)
+                        .buttonStyle(.plain)
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                }
+
+                if let message = localError ?? authManager.errorMessage {
+                    Text(message)
+                        .font(.system(size: 14))
+                        .foregroundStyle(WelcomeAuthPalette.error)
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(spacing: 12) {
+                    if isSignUp {
+                        HStack(spacing: 12) {
+                            field(.first, icon: nil) {
+                                TextField("", text: $firstName, prompt: placeholder("auth.v35.first_name".localized))
+                                    .textContentType(.givenName)
+                                    .textInputAutocapitalization(.words)
+                                    .submitLabel(.next)
+                                    .onSubmit { focusedField = .last }
+                            }
+                            field(.last, icon: nil) {
+                                TextField("", text: $lastName, prompt: placeholder("auth.v35.last_name".localized))
+                                    .textContentType(.familyName)
+                                    .textInputAutocapitalization(.words)
+                                    .submitLabel(.next)
+                                    .onSubmit { focusedField = .email }
+                            }
+                        }
+                    }
+
+                    field(.email, icon: "envelope") {
+                        TextField("", text: $email, prompt: placeholder("auth.forgot_password.enter_email".localized))
+                            .textContentType(.emailAddress)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .submitLabel(.next)
+                            .onSubmit { focusedField = .password }
+                    }
+
+                    field(.password, icon: "lock", trailing: AnyView(eyeButton)) {
+                        passwordInput($password, title: "auth.password".localized, contentType: isSignUp ? .newPassword : .password)
+                            .submitLabel(isSignUp ? .next : .go)
+                            .onSubmit { if isSignUp { focusedField = .confirm } else { submit() } }
+                    }
+
+                    if isSignUp {
+                        field(.confirm, icon: "lock", trailing: AnyView(eyeButton)) {
+                            passwordInput($confirmPassword, title: "auth.confirm_password".localized, contentType: .newPassword)
+                                .submitLabel(.go)
+                                .onSubmit { submit() }
+                        }
+                    }
+                }
+
+                if !isSignUp {
+                    HStack {
+                        Spacer()
+                        Button("auth.forgot_password".localized) { showForgotPassword = true }
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(isDark ? .white : .black)
+                    }
+                    .padding(.top, -4)
+                }
+
+                Button(action: submit) {
+                    Group {
+                        if authManager.isLoading {
+                            ProgressView().tint(onAccent)
+                        } else {
+                            Text(isSignUp ? "auth.sign_up".localized : "auth.log_in".localized)
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundStyle(onAccent)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(authManager.isLoading)
+
+                HStack(spacing: 12) {
+                    Rectangle().fill(separator).frame(height: 0.5)
+                    Text("auth.v35.or_continue".localized)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(secondaryText)
+                        .fixedSize()
+                    Rectangle().fill(separator).frame(height: 0.5)
+                }
+
+                HStack(spacing: 12) {
+                    providerButton(title: "Apple", id: "continue-with-apple", action: runAppleSignIn) {
+                        Image(systemName: "apple.logo").font(.system(size: 19, weight: .medium))
+                    }
+                    providerButton(title: "Google", id: "continue-with-google", action: runGoogleSignIn) {
+                        Image("GoogleG").resizable().scaledToFit().frame(width: 18, height: 18)
+                    }
+                }
+
+                legalLine
+            }
+            .frame(maxWidth: 520)
+            .padding(.horizontal, 24)
+            .padding(.top, 26)
+            .padding(.bottom, keyboardUp ? 20 : 28)
+            .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.interactively)
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: maxHeight)
+        .fixedSize(horizontal: false, vertical: true)
+        .background {
+            UnevenRoundedRectangle(
+                topLeadingRadius: 34,
+                bottomLeadingRadius: keyboardUp ? 34 : 0,
+                bottomTrailingRadius: keyboardUp ? 34 : 0,
+                topTrailingRadius: 34,
+                style: .continuous
+            )
+            .fill(sheetColor)
+            .shadow(color: .black.opacity(0.18), radius: 20, x: 0, y: -8)
+            .ignoresSafeArea(.container, edges: .bottom)
+        }
+        .padding(.bottom, keyboardUp ? 8 : 0)
+        .animation(.easeInOut(duration: 0.2), value: keyboardUp)
+    }
+
+    // MARK: Pieces
+
+    private func placeholder(_ text: String) -> Text {
+        Text(text).foregroundStyle(isDark ? Color.white.opacity(0.7) : Color.black.opacity(0.42))
+    }
+
+    private var eyeButton: some View {
+        Button {
+            showPassword.toggle()
+        } label: {
+            Image(systemName: showPassword ? "eye.slash" : "eye")
+                .font(.system(size: 17))
+                .foregroundStyle(secondaryText)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(showPassword ? "Hide password" : "Show password")
     }
 
     @ViewBuilder
-    private var legalLinks: some View {
-        Button("button.privacy_policy".localized) { selectedLegalURL = LegalWebURLs.privacy }
-        Button("button.terms_conditions".localized) { selectedLegalURL = LegalWebURLs.terms }
+    private func passwordInput(_ text: Binding<String>, title: String, contentType: UITextContentType) -> some View {
+        Group {
+            if showPassword {
+                TextField("", text: text, prompt: placeholder(title))
+            } else {
+                SecureField("", text: text, prompt: placeholder(title))
+            }
+        }
+        .textContentType(contentType)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
     }
 
-    private var continueEnabled: Bool {
-        switch selectedMode {
-        case .login:
-            return !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty
-        case .signup:
-            let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
-            let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            return !n.isEmpty && !e.isEmpty && password.count >= 6 && password == confirmPassword
+    /// Rounded filled field; goes white/dark with an accent border while focused.
+    private func field<Content: View>(
+        _ id: AuthFormField,
+        icon: String?,
+        trailing: AnyView? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let focused = focusedField == id
+        return HStack(spacing: 12) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 17))
+                    .foregroundStyle(secondaryText)
+            }
+            content()
+                .font(.system(size: 16))
+                .focused($focusedField, equals: id)
+                .foregroundStyle(isDark ? .white : .black)
+            if let trailing { trailing }
         }
+        .padding(.horizontal, 16)
+        .frame(height: 52)
+        .background(focused ? sheetColor : fieldFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(focused ? accent : Color.clear, lineWidth: 1.5)
+        }
+    }
+
+    private func providerButton<Icon: View>(title: String, id: String, action: @escaping () -> Void, @ViewBuilder icon: () -> Icon) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                icon()
+                Text(title).font(.system(size: 15, weight: .semibold))
+            }
+            .foregroundStyle(isDark ? .white : .black)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(fieldFill, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(authManager.isLoading)
+        .opacity(authManager.isLoading ? 0.5 : 1)
+        .accessibilityIdentifier(id)
+    }
+
+    /// "By continuing, you agree to our Terms of Use and Privacy Policy." with both names tappable.
+    private var legalLine: some View {
+        var text = AttributedString()
+        let parts = "auth.v35.legal".localized.components(separatedBy: "%@")
+        func plain(_ value: String) -> AttributedString {
+            var piece = AttributedString(value)
+            piece.foregroundColor = secondaryText
+            return piece
+        }
+        func link(_ value: String, _ url: URL) -> AttributedString {
+            var piece = AttributedString(value)
+            piece.link = url
+            piece.foregroundColor = isDark ? .white : .black
+            piece.underlineStyle = .single
+            return piece
+        }
+        if parts.count == 3 {
+            text += plain(parts[0])
+            text += link("button.terms_conditions".localized, LegalWebURLs.terms)
+            text += plain(parts[1])
+            text += link("button.privacy_policy".localized, LegalWebURLs.privacy)
+            text += plain(parts[2])
+        } else {
+            text = plain("auth.legal_note".localized)
+        }
+        return Text(text)
+            .font(.system(size: 12, weight: .semibold))
+            .multilineTextAlignment(.center)
+            .environment(\.openURL, OpenURLAction { url in
+                selectedLegalURL = url
+                return .handled
+            })
+            .padding(.top, 2)
+    }
+
+    // MARK: Actions
+
+    private func submit() {
+        if isSignUp { submitSignUp() } else { submitSignIn() }
     }
 
     private func submitSignIn() {
@@ -457,7 +515,7 @@ private struct EmailPasswordAuthForm: View {
     private func submitSignUp() {
         localError = nil
         authManager.errorMessage = nil
-        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let n = name
         let e = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !n.isEmpty else {
             localError = "auth.error.name_required".localized
@@ -502,13 +560,12 @@ private struct EmailPasswordAuthForm: View {
     }
 }
 
-// MARK: - Forgot password
+// MARK: - Forgot password (native Form, navigation bar and back button)
 
 private struct ForgotPasswordSheet: View {
     var initialEmail: String
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var authManager = AuthManager.shared
     @FocusState private var isEmailFocused: Bool
     @State private var email: String
@@ -520,89 +577,73 @@ private struct ForgotPasswordSheet: View {
         _email = State(initialValue: initialEmail)
     }
 
+    private var canSend: Bool {
+        !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !authManager.isLoading
+    }
+
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .topLeading) {
-                Color(.systemBackground)
-                    .ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(.primary)
-                                .frame(width: 44, height: 44)
-                                .background(Circle().fill(Color(.secondarySystemFill)))
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 8)
-
-                        Text("auth.forgot_password.title".localized)
-                            .font(.title.bold())
-                            .foregroundStyle(.primary)
-                            .padding(.top, 28)
-
-                        Text("auth.forgot_password.footer".localized)
-                            .font(.body)
+            Form {
+                Section {
+                    HStack(spacing: 12) {
+                        Image(systemName: "envelope.fill")
                             .foregroundStyle(.secondary)
-                            .padding(.top, 10)
-
-                        WelcomeAuthInputShell(
-                            label: "auth.your_email".localized,
-                            isError: localError != nil,
-                            isFocused: isEmailFocused
-                        ) {
-                            Image(systemName: "envelope.fill")
-                                .foregroundStyle(.secondary)
-                                .font(.system(size: 16))
-                            TextField("", text: $email, prompt: Text("auth.forgot_password.enter_email".localized).foregroundStyle(WelcomeAuthPalette.fieldPlaceholderStyle(for: colorScheme)))
-                                .textContentType(.emailAddress)
-                                .keyboardType(.emailAddress)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .focused($isEmailFocused)
-                                .submitLabel(.send)
-                                .font(.body)
-                                .onSubmit {
-                                    if !email.isEmpty { sendReset() }
-                                }
+                        TextField("auth.forgot_password.enter_email".localized, text: $email)
+                            .textContentType(.emailAddress)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($isEmailFocused)
+                            .submitLabel(.send)
+                            .onSubmit { if canSend { sendReset() } }
+                    }
+                } header: {
+                    Text("auth.your_email".localized)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("auth.forgot_password.footer".localized)
+                        if let localError {
+                            Text(localError).foregroundStyle(WelcomeAuthPalette.error)
                         }
-                        .padding(.top, 32)
-                        .onChange(of: email) { _, _ in
-                            localError = nil
-                        }
-
-                        if let msg = localError {
-                            Text(msg)
-                                .font(.caption)
-                                .foregroundStyle(WelcomeAuthPalette.error)
-                                .padding(.top, 8)
-                        }
-
                         if didSend {
                             Text("auth.forgot_password.success_message".localized)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 8)
                         }
-
-                        WelcomeAuthContinueButton(
-                            title: "auth.forgot_password.send_link".localized,
-                            isEnabled: !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                            isLoading: authManager.isLoading
-                        ) {
-                            sendReset()
-                        }
-                        .padding(.top, 28)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 40)
+                }
+
+                Section {
+                    Button {
+                        sendReset()
+                    } label: {
+                        HStack {
+                            Spacer()
+                            if authManager.isLoading {
+                                ProgressView()
+                            } else {
+                                Text("auth.forgot_password.send_link".localized)
+                                    .fontWeight(.semibold)
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(!canSend)
                 }
             }
-            .navigationBarHidden(true)
+            .navigationTitle("auth.forgot_password.title".localized)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .fontWeight(.semibold)
+                    }
+                    .accessibilityLabel("button.back".localized)
+                }
+            }
+            .onChange(of: email) { _, _ in localError = nil }
+            .onAppear { isEmailFocused = true }
         }
     }
 

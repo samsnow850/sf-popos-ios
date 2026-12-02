@@ -2,7 +2,7 @@
 //  AppLogoManager.swift
 //  SF POPOS
 //
-//  Manages switching between the app icons (Default and Haunted Halloween) in Admin Debug.
+//  Manages app icon selection in Admin Debug.
 //
 
 import SwiftUI
@@ -15,20 +15,19 @@ final class AppLogoManager: ObservableObject {
     enum AppIconChoice: String, CaseIterable, Identifiable {
         case defaultIcon = "Default"
         case hauntedIcon = "HauntedIcon"
+        case christmasIcon = "ChristmasIcon"
 
         var id: String { rawValue }
 
         var alternateIconName: String? {
-            switch self {
-            case .defaultIcon: return nil
-            case .hauntedIcon: return "HauntedIcon"
-            }
+            self == .defaultIcon ? nil : rawValue
         }
 
         var displayName: String {
             switch self {
             case .defaultIcon: return "Default"
             case .hauntedIcon: return "Haunted"
+            case .christmasIcon: return "Christmas"
             }
         }
 
@@ -36,6 +35,7 @@ final class AppLogoManager: ObservableObject {
             switch self {
             case .defaultIcon: return "DefaultAppIconPreview"
             case .hauntedIcon: return "HauntedAppIconPreview"
+            case .christmasIcon: return "ChristmasAppIconPreview"
             }
         }
     }
@@ -61,10 +61,7 @@ final class AppLogoManager: ObservableObject {
     }
 
     var activeChoice: AppIconChoice {
-        if currentAlternateIcon == "HauntedIcon" {
-            return .hauntedIcon
-        }
-        return .defaultIcon
+        currentAlternateIcon.flatMap(AppIconChoice.init(rawValue:)) ?? .defaultIcon
     }
 
     func selectIcon(_ choice: AppIconChoice) {

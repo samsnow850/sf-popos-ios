@@ -295,6 +295,9 @@
 "changelog.date.september_26_2025" = "Setyembre 26, 2025";
 "changelog.date.september_27_2025" = "Setyembre 27, 2025";
 "changelog.date.september_5_2025" = "Setyembre 5, 2025";
+"changelog.section.added" = "Idinagdag";
+"changelog.section.improved" = "Pinahusay";
+"changelog.section.fixed" = "Inayos";
 "changelog.section.bug_fixes" = "Mga Pag-aayos ng Bug";
 "changelog.section.new_and_improved" = "Bago at Pinahusay";
 "changelog.section.new_features" = "Mga Bagong Feature";

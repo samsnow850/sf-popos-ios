@@ -276,6 +276,7 @@ struct NotificationOnBoarding<NotificationLogo: View>: View {
             /// Asking Notification Permission!
             let status = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
             let authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            PushNotificationManager.shared.syncAuthorization()
             onPermissionChange(status)
             
             /// Removing dark background and arrow view!

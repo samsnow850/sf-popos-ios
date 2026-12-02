@@ -1,42 +1,67 @@
-# About the Developer
+# About the Developer (Snow Studios Universal Component)
 
 Self-contained Snow Studios developer screen for **iOS 17+ / SwiftUI**.
-The SF POPOS implementation is the source of truth. Copy this entire folder into
-another iOS app target to reuse the same content, layout, assets, and interactions.
-No Firebase, third-party packages, host localization extensions, or host browser helpers are required.
+Connects directly to the live Snow Studios read-only publication endpoint:
+`https://snowstudios.app/api/public/developer-profile`
 
-## Install
+This component is designed to be copied directly into any Snow Studios iOS app project (SF POPOS, NY POPS, Shelf Track, InspoTab, PocketPane, Piste, Corner Clash).
 
-1. Copy `about-the-developer` inside the destination app source folder. In Xcode,
-   add it as a group with target membership, not as an opaque blue resource folder.
-   Xcode synchronized app folders (as in SF POPOS and NY POPS) discover it automatically.
-2. Include `AboutTheDeveloperView.swift` in Compile Sources and
-   `DeveloperAssets.xcassets` / `DeveloperProfile.xcstrings` in the app's resources.
-   Markdown files are developer documentation; they need not ship in the bundle.
-3. Present `AboutTheDeveloperView()` inside your existing `NavigationStack`, for example:
+## Catalog ID & Self-Exclusion Configuration
 
+In each app where you drop this component, open `AboutTheDeveloperView.swift` and update `DeveloperAppConfiguration`:
+
+```swift
+public enum DeveloperAppConfiguration {
+    /// Set this to your app's catalog ID in Snow Studios:
+    /// - SF POPOS:     "sf_popos"     (slug: "sf-popos")
+    /// - NY POPS:      "ny_pops"      (slug: "ny-pops")
+    /// - Shelf Track:  "shelf_track"  (slug: "shelf-track")
+    /// - InspoTab:     "inspotab"     (slug: "inspotab")
+    /// - PocketPane:   "pocketpane"   (slug: "pocketpane")
+    /// - Piste:        "piste"        (slug: "piste")
+    /// - Corner Clash: "corner_clash" (slug: "corner-clash")
+    public static let currentAppCatalogID = "sf_popos"
+    public static let currentAppSlug = "sf-popos"
+}
+```
+
+When displaying the "My Apps" catalog, the host app excludes itself automatically so users discover your other apps.
+
+## Features & Implementation
+
+1. **Remote Feed & Offline Caching**:
+   - Fetches live publication from `https://snowstudios.app/api/public/developer-profile`.
+   - Caches to `UserDefaults` under key `"SnowStudiosDeveloperProfileCacheKey"`.
+   - Bundles initial snapshot `DeveloperProfile.json` for immediate first-launch display without network lag.
+   - Preserves cached content on network failures, timeouts, or unsupported schema versions. Screen never blanks.
+   - Throttles automatic background refreshes (30-second window) and deduplicates in-flight requests.
+   - Automatically refreshes quietly on app resume / scene active and provides pull-to-refresh (`.refreshable`).
+
+2. **StoreKit SKOverlay**:
+   - Apps supporting iOS with a numeric `appStoreID` display a "GET" button that presents the native iOS `SKOverlay` bottom sheet.
+   - macOS-only apps (like PocketPane) never trigger an iOS `SKOverlay` and instead open their website or store link in in-app Safari.
+   - Chrome extensions (like InspoTab) open their web URL in in-app Safari.
+   - Apps with no valid links do not render active download buttons.
+
+3. **Lucide Icon Mapping**:
+   - Feed icon identifiers (`apple`, `play`, `instagram`, `github`, `linkedin`, `twitter`, `youtube`, `mail`, `globe`, etc.) are mapped gracefully to SF Symbols with a stable `link` fallback.
+
+4. **Security & Links**:
+   - Strictly enforces safe `https` external URLs in `SFSafariViewController`.
+   - Contact email opens the system email composer (`mailto:support@snowstudios.app?subject=Hello%20Sam`).
+   - Read-only public feed only; requires no API keys, tokens, or auth configuration.
+
+5. **Accessibility & Design System**:
+   - Matches iOS human interface guidelines, supporting Dynamic Type, light/dark appearances, and small screen form factors (iPhone SE to iPad).
+
+## How to Install in Another App Project
+
+1. Copy the `about-the-developer/` folder into the app's Xcode group.
+2. Ensure `DeveloperProfile.json`, `DeveloperAssets.xcassets`, and `DeveloperProfile.xcstrings` are added to the app target resources.
+3. Update `DeveloperAppConfiguration.currentAppCatalogID` and `currentAppSlug` for that app.
+4. Add a `NavigationLink` in Settings or About area:
    ```swift
-   NavigationLink("About the Developer") { AboutTheDeveloperView() }
+   NavigationLink(destination: AboutTheDeveloperView()) {
+       Label("About the Developer", systemImage: "person.crop.circle")
+   }
    ```
-
-Keep only one copy per target. The host may wrap this view to preserve app-specific
-navigation behavior. SF uses `AboutMeView`; NY uses `AboutDeveloperView`.
-The folder contents are identical in both apps. This is a copyable iOS feature,
-not an Android implementation or a standalone Swift package.
-
-## Files and editing
-
-- `AboutTheDeveloperView.swift`: profile/app models, default content, complete SwiftUI
-  layout, asset lookup, StoreKit overlay, in-app Safari, email action, animations.
-- `DeveloperAssets.xcassets`: all six original images, including the two unused
-  InspoTab and PocketPane logos. Asset names use `SnowDeveloper-` to avoid collisions.
-- `DeveloperProfile.xcstrings`: all 13 existing SF English strings in a dedicated table;
-  bio, badges, and app descriptions remain as displayed in the source app.
-  The current SF screen has no translated entries for these keys; English is the fallback.
-- `CONTENT.md`: current profile content, app links, and asset inventory.
-- `LAYOUT.md`: layout and interaction details plus integration checks.
-
-Edit `DeveloperProfile.default` for shared profile/app changes. Update the matching
-content notes and copy the whole folder to other apps. Per-screen callers can pass
-an alternate `DeveloperProfile` within the same target. Update age and app details
-when they change; the screen does not fetch profile content from the network.

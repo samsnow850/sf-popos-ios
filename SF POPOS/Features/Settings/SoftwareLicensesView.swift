@@ -7,6 +7,7 @@
 //  scripts/generate_third_party_licenses.py.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 
 struct ThirdPartyLicense: Decodable, Identifiable, Hashable {
@@ -59,6 +60,7 @@ struct SoftwareLicensesView: View {
                     .font(.footnote)
             }
         }
+        .analyticsScreen(name: "software_licenses", class: "SoftwareLicensesView")
         .navigationTitle("settings.software_licenses".localized)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic))

@@ -16,6 +16,9 @@ private struct ContributionPhotoItem: Identifiable {
 struct PlaceContributionDetailView: View {
     let contributionId: String
 
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmDelete = false
+    @State private var relatedReportID: String?
     @State private var contribution: PlaceContributionSubmission?
     @State private var photoItems: [ContributionPhotoItem] = []
     @State private var selectedPaths: Set<String> = []
@@ -33,9 +36,6 @@ struct PlaceContributionDetailView: View {
     @State private var showWeeklyHoursEditor = false
     @State private var hoursEditorMode: HoursEditorMode = .approveHoursOnly
     @State private var lightboxIndex: Int?
-    @State private var hoursPublishedThisSession = false
-    @State private var photosPublishedThisSession = false
-    @State private var photosDeniedThisSession = false
 
     private enum HoursEditorMode {
         case approveHoursOnly
@@ -98,11 +98,23 @@ struct PlaceContributionDetailView: View {
             }
         }
         .tint(.primary)
-        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("contribute.admin.detail.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
         .toolbar(.hidden, for: .tabBar)
+        .confirmationDialog("Delete contribution record?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            if let contribution {
+                Button("Delete Contribution", role: .destructive) {
+                    Task { await removeContribution(contribution) }
+                }
+            }
+        }
+        .task(id: contribution?.locationName) {
+            guard let name = contribution?.locationName else { return }
+            let id = try? await LocationReportManager.shared.latestPendingID(locationName: name)
+            guard !Task.isCancelled else { return }
+            relatedReportID = id
+        }
         .onAppear {
             loadContribution()
         }
@@ -153,6 +165,20 @@ struct PlaceContributionDetailView: View {
                 "contribute.admin.detail.photos".localized,
                 value: "\(contribution.photoStoragePaths.count)"
             )
+            if let location = bundledLocation {
+                NavigationLink {
+                    AdminPlaceEditorView(locationName: location.name)
+                } label: {
+                    Label("Edit Place", systemImage: "square.and.pencil")
+                }
+            }
+            if let relatedReportID {
+                NavigationLink {
+                    LocationReportDetailView(reportId: relatedReportID)
+                } label: {
+                    Label("Pending report for this place", systemImage: "flag")
+                }
+            }
         } header: {
             Text(contribution.locationName)
         } footer: {
@@ -389,6 +415,12 @@ struct PlaceContributionDetailView: View {
         Section {
             TextField("report.admin.detail.admin_notes_placeholder".localized, text: $adminNotes, axis: .vertical)
                 .lineLimit(2...5)
+            Button("Save Admin Notes", systemImage: "note.text") {
+                Task { await saveAdminNotes() }
+            }
+            Button("Delete Contribution Record", systemImage: "trash", role: .destructive) {
+                confirmDelete = true
+            }
         } header: {
             Text("report.admin.detail.admin_notes".localized)
         }
@@ -474,6 +506,30 @@ struct PlaceContributionDetailView: View {
     }
 
     // MARK: - Load
+
+    private func saveAdminNotes() async {
+        actionInProgress = true
+        defer { actionInProgress = false }
+        do {
+            try await PlaceContributionManager.shared.saveAdminNotes(id: contributionId, notes: adminNotes)
+            loadContribution()
+        } catch {
+            actionMessage = error.localizedDescription
+            showActionAlert = true
+        }
+    }
+
+    private func removeContribution(_ item: PlaceContributionSubmission) async {
+        actionInProgress = true
+        defer { actionInProgress = false }
+        do {
+            try await PlaceContributionManager.shared.deleteContribution(id: item.id, photoStoragePaths: item.photoStoragePaths)
+            dismiss()
+        } catch {
+            actionMessage = error.localizedDescription
+            showActionAlert = true
+        }
+    }
 
     private func loadContribution() {
         isLoading = true
@@ -586,7 +642,7 @@ struct PlaceContributionDetailView: View {
         actionInProgress = true
         do {
             try await publishHours(schedule: weeklyHoursSchedule, for: contribution)
-            hoursPublishedThisSession = true
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "hours", approved: true)
             try await PlaceContributionManager.shared.clearSuggestedHours(id: contribution.id)
 
             switch hoursEditorMode {
@@ -632,7 +688,7 @@ struct PlaceContributionDetailView: View {
             await PlaceContributionManager.shared.deletePendingPhotos(paths)
             let remaining = contribution.photoStoragePaths.filter { !paths.contains($0) }
             try await PlaceContributionManager.shared.setPhotoStoragePaths(id: contribution.id, paths: remaining)
-            photosPublishedThisSession = true
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "photos", approved: true)
             selectedPaths.removeAll()
             try await finalizeIfComplete(
                 contributionId: contribution.id,
@@ -654,7 +710,7 @@ struct PlaceContributionDetailView: View {
             await PlaceContributionManager.shared.deletePendingPhotos(paths)
             let remaining = contribution.photoStoragePaths.filter { !paths.contains($0) }
             try await PlaceContributionManager.shared.setPhotoStoragePaths(id: contribution.id, paths: remaining)
-            photosDeniedThisSession = true
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "photos", approved: false)
             selectedPaths.removeAll()
             try await finalizeIfComplete(
                 contributionId: contribution.id,
@@ -686,7 +742,6 @@ struct PlaceContributionDetailView: View {
         }
         guard !images.isEmpty else { return }
         try await AdminPOPOSPhotoService.shared.uploadPhotos(images, for: location)
-        photosPublishedThisSession = true
     }
 
     // MARK: - About / All / Deny
@@ -706,6 +761,7 @@ struct PlaceContributionDetailView: View {
                     continuation.resume(with: result)
                 }
             }
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "about", approved: true)
             try await PlaceContributionManager.shared.clearAbout(id: contribution.id)
             try await finalizeIfComplete(
                 contributionId: contribution.id,
@@ -724,6 +780,7 @@ struct PlaceContributionDetailView: View {
         do {
             let catalog = ContributionAmenityOption.catalogString(from: contribution.suggestedAmenities)
             guard !catalog.isEmpty else {
+                try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "amenities", approved: true)
                 try await PlaceContributionManager.shared.clearSuggestedAmenities(id: contribution.id)
                 try await finalizeIfComplete(
                     contributionId: contribution.id,
@@ -742,6 +799,7 @@ struct PlaceContributionDetailView: View {
                     continuation.resume(with: result)
                 }
             }
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "amenities", approved: true)
             try await PlaceContributionManager.shared.clearSuggestedAmenities(id: contribution.id)
             try await finalizeIfComplete(
                 contributionId: contribution.id,
@@ -769,7 +827,7 @@ struct PlaceContributionDetailView: View {
             try await publishPhotoPaths(contribution.photoStoragePaths, for: contribution)
             await PlaceContributionManager.shared.deletePendingPhotos(contribution.photoStoragePaths)
             try await PlaceContributionManager.shared.clearPhotoStoragePaths(id: contribution.id)
-            photosPublishedThisSession = true
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "photos", approved: true)
         }
         if hasAbout, let about = contribution.about?.trimmingCharacters(in: .whitespacesAndNewlines), !about.isEmpty {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -780,6 +838,7 @@ struct PlaceContributionDetailView: View {
                     continuation.resume(with: result)
                 }
             }
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "about", approved: true)
             try await PlaceContributionManager.shared.clearAbout(id: contribution.id)
         }
         if hasSuggestedAmenities {
@@ -794,10 +853,12 @@ struct PlaceContributionDetailView: View {
                     }
                 }
             }
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "amenities", approved: true)
             try await PlaceContributionManager.shared.clearSuggestedAmenities(id: contribution.id)
         }
         // Hours already cleared in finishHoursEditor when mode is approveAll; if no hours, nothing to clear.
         if hasSuggestedHours {
+            try await PlaceContributionManager.shared.recordReviewDecision(id: contribution.id, part: "hours", approved: true)
             try await PlaceContributionManager.shared.clearSuggestedHours(id: contribution.id)
         }
         try await PlaceContributionManager.shared.updateContributionStatus(
@@ -805,12 +866,6 @@ struct PlaceContributionDetailView: View {
             status: .approved,
             adminNotes: trimmedAdminNotes(),
             clearPhotoStoragePaths: true
-        )
-        try await notifyOutcome(
-            userId: contribution.contributorUserId,
-            locationName: contribution.locationName,
-            contributionId: contribution.id,
-            status: .approved
         )
         finishSuccess("contribute.admin.action.approved".localized)
         loadContribution()
@@ -829,12 +884,6 @@ struct PlaceContributionDetailView: View {
             try await PlaceContributionManager.shared.clearSuggestedHours(id: contribution.id)
             try await PlaceContributionManager.shared.clearAbout(id: contribution.id)
             try await PlaceContributionManager.shared.clearSuggestedAmenities(id: contribution.id)
-            try await notifyOutcome(
-                userId: contribution.contributorUserId,
-                locationName: contribution.locationName,
-                contributionId: contribution.id,
-                status: .denied
-            )
             finishSuccess("contribute.admin.action.denied".localized)
             loadContribution()
         } catch {
@@ -868,38 +917,7 @@ struct PlaceContributionDetailView: View {
             adminNotes: trimmedAdminNotes(),
             clearPhotoStoragePaths: true
         )
-        try await notifyOutcome(
-            userId: userId,
-            locationName: locationName,
-            contributionId: contributionId,
-            status: .approved
-        )
         if forceReload { loadContribution() }
-    }
-
-    private func notifyOutcome(
-        userId: String,
-        locationName: String,
-        contributionId: String,
-        status: PlaceContributionStatus
-    ) async throws {
-        let type: InAppNotificationType
-        switch status {
-        case .approved:
-            type = (photosPublishedThisSession && photosDeniedThisSession)
-                ? .contributionPartial
-                : .contributionApproved
-        case .denied:
-            type = .contributionDenied
-        case .pending:
-            return
-        }
-        try await InAppNotificationManager.shared.notifyContributor(
-            userId: userId,
-            type: type,
-            contributionId: contributionId,
-            locationName: locationName
-        )
     }
 
     private func trimmedAdminNotes() -> String? {

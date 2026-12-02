@@ -194,7 +194,6 @@ struct FilterBottomSheet: View {
                     .tint(Color("AccentColor"))
                 }
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
             .listSectionSpacing(.compact)
             .contentMargins(.vertical, 4, for: .scrollContent)
             .navigationTitle("filter.title".localized)
@@ -329,7 +328,6 @@ struct MapFilterBottomSheet: View {
                     .tint(Color("AccentColor"))
                 }
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
             .listSectionSpacing(.compact)
             .contentMargins(.vertical, 4, for: .scrollContent)
             .navigationTitle("filter.title".localized)

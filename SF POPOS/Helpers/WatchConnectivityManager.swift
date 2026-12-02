@@ -5,7 +5,9 @@
 //  Syncs favorites (and optional Surprise Me / last-used) between iPhone and Watch.
 //
 
+import Combine
 import Foundation
+import POPOSShared
 import WatchConnectivity
 
 #if os(iOS)
@@ -15,6 +17,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     static let shared = WatchConnectivityManager()
     
     private let session: WCSession? = WCSession.isSupported() ? WCSession.default : nil
+    private var cancellables = Set<AnyCancellable>()
     
     private override init() {
         super.init()
@@ -24,6 +27,21 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
         guard let session = session else { return }
         session.delegate = self
         session.activate()
+        observeLiveData()
+    }
+
+    /// Pushes live admin patches and ratings to the Watch whenever they change (3.5).
+    private func observeLiveData() {
+        Task { @MainActor [weak self] in
+            guard let self, self.cancellables.isEmpty else { return }
+            Publishers.Merge(
+                LocationOverrideManager.shared.$lastUpdated.map { _ in () }.eraseToAnyPublisher(),
+                PlaceRatingsManager.shared.$ratingsByLocationId.map { _ in () }.eraseToAnyPublisher()
+            )
+            .debounce(for: .seconds(2), scheduler: DispatchQueue.main)
+            .sink { [weak self] in self?.updateApplicationContext() }
+            .store(in: &self.cancellables)
+        }
     }
     
     /// Call after FavoritesManager saves so Watch gets the latest list when reachable.
@@ -37,17 +55,27 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
     }
     
     private func updateApplicationContext() {
-        guard let session = session, session.activationState == .activated else { return }
-        let ids = FavoritesManager.shared.favoriteIDs.map { $0.uuidString }
-        let names = FavoritesManager.shared.getFavoriteLocations().map { $0.name }
-        let context: [String: Any] = [
-            WatchConnectivityKeys.favoriteLocationIDs: ids,
-            WatchConnectivityKeys.favoriteLocationNames: names
-        ]
-        do {
-            try session.updateApplicationContext(context)
-        } catch {
-            print("WatchConnectivity: failed to update application context: \(error)")
+        Task { @MainActor in
+            guard let session = self.session, session.activationState == .activated, session.isWatchAppInstalled else { return }
+            let ids = FavoritesManager.shared.favoriteIDs.map { $0.uuidString }
+            let names = FavoritesManager.shared.getFavoriteLocations().map { $0.name }
+            // The context replaces the previous one, so everything the Watch needs goes out together.
+            var ratings: [String: [String: Any]] = [:]
+            for snapshot in PlaceRatingsManager.shared.ratingsByLocationId.values {
+                ratings[snapshot.locationName] = ["rating": snapshot.rating, "count": snapshot.reviewCount]
+            }
+            let context: [String: Any] = [
+                WatchConnectivityKeys.favoriteLocationIDs: ids,
+                WatchConnectivityKeys.favoriteLocationNames: names,
+                WatchConnectivityKeys.locationOverrides: LocationOverrides.byLocationName.mapValues { $0.firestoreFields() },
+                WatchConnectivityKeys.placeRatings: ratings,
+                WatchConnectivityKeys.syncedAt: Date()
+            ]
+            do {
+                try session.updateApplicationContext(context)
+            } catch {
+                print("WatchConnectivity: failed to update application context: \(error)")
+            }
         }
     }
 }
@@ -63,6 +91,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
         }
     }
     
+    func sessionWatchStateDidChange(_ session: WCSession) {
+        updateApplicationContext()
+    }
+
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) {}
     
@@ -114,5 +146,9 @@ private enum WatchConnectivityKeys {
     static let favoriteLocationNames = "favoriteLocationNames"
     static let handoffLocationName = "handoffLocationName"
     static let handoffID = "handoffID"
+    // Pushed to the Watch (3.5).
+    static let locationOverrides = "locationOverrides"
+    static let placeRatings = "placeRatings"
+    static let syncedAt = "syncedAt"
 }
 #endif

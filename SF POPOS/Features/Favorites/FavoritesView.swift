@@ -6,6 +6,7 @@
 //  Extracted from ContentView.swift.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 import UIKit
 
@@ -105,21 +106,7 @@ struct FavoritesView: View {
             }
             .navigationTitle("favorites.title".localized)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    NavigationLink {
-                        SavedCollectionsView()
-                    } label: {
-                        Label("collections.title".localized, systemImage: "square.stack.3d.up")
-                            .foregroundColor(.primary)
-                    }
-                    .accessibilityLabel(Text("collections.title".localized))
-                }
-            }
             .searchable(text: $savedSearchText)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if hasFavoritesOrVisits { savedFilters }
-            }
             .navigationDestination(isPresented: Binding(
                 get: { selectedLocation != nil },
                 set: { isPresented in
@@ -150,6 +137,7 @@ struct FavoritesView: View {
                     }
                 }
             }
+            .analyticsScreen(name: "favorites", class: "FavoritesView")
             .onAppear {
                 if locationManager.authorizationStatus == .authorizedWhenInUse ||
                     locationManager.authorizationStatus == .authorizedAlways {
@@ -192,7 +180,6 @@ struct FavoritesView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .background(.bar)
     }
 
     private var favoritesEmptyNoItemsView: some View {
@@ -264,6 +251,9 @@ struct FavoritesView: View {
     @ViewBuilder
     private func favoritesGridView(locations: [POPOSLocation]) -> some View {
         ScrollView {
+            if hasFavoritesOrVisits {
+                savedFilters
+            }
             let columns = [
                 GridItem(.flexible(), spacing: 12),
                 GridItem(.flexible(), spacing: 12)
@@ -288,6 +278,12 @@ struct FavoritesView: View {
     @ViewBuilder
     private func favoritesListView(locations: [POPOSLocation]) -> some View {
         List {
+            if hasFavoritesOrVisits {
+                savedFilters
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
             ForEach(locations) { location in
                 Button {
                     selectedLocation = location

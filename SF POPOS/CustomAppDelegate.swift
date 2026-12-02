@@ -9,6 +9,7 @@ import SwiftUI
 import UserNotifications
 import WidgetKit
 import FirebaseCore
+import FirebaseMessaging
 import GoogleSignIn
 
 class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
@@ -24,9 +25,7 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         let config = GIDConfiguration(clientID: clientID)
         GIDSignIn.sharedInstance.configuration = config
         
-        // Register this device to receive push notifications from Apple
-        // This registers the device with APNs, but doesn't set up push notifications by itself
-        application.registerForRemoteNotifications()
+        PushNotificationManager.shared.configure()
         
         // Setting the notification delegate (already set in NotificationManager, but ensuring it's set here too)
         UNUserNotificationCenter.current().delegate = NotificationManager.shared.notificationDelegate
@@ -59,6 +58,9 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
         POPOSNetworkMonitor.shared.start()
         POPOSImageMetadataService.shared.refresh()
         PlaceRatingsManager.shared.startListening()
+
+        // Index POPOS entities so Spotlight / Siri can resolve place names.
+        POPOSEntityIndexer.reindexIfNeeded()
 
         return true
     }
@@ -102,18 +104,8 @@ class CustomAppDelegate: NSObject, UIApplicationDelegate, ObservableObject {
     }
     
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        // Once the device is registered for push notifications, Apple will send the token here.
-        // This is where you would forward the token to your push server.
-        //
-        // The token is a stable per-device identifier, so it is never logged in release builds.
-        // Debug builds log only a short prefix, which is enough to tell two devices apart while
-        // testing without writing a usable token into diagnostics.
-        #if DEBUG
-        let stringifiedToken = deviceToken.map { String(format: "%02.2hhx", $0) }.joined()
-        let redactedToken = "\(stringifiedToken.prefix(8))… (\(deviceToken.count) bytes, redacted)"
-        print("Registered for push notifications. Device token: \(redactedToken)")
-        print("To send a test push, read the full token from the Xcode debugger rather than the log.")
-        #endif
+        Messaging.messaging().apnsToken = deviceToken
+        PushNotificationManager.shared.syncAuthorization()
     }
     
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {

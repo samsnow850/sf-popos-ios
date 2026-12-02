@@ -42,6 +42,7 @@ struct AdminDebugView: View {
     @State private var safariURL: URL?
     @State private var showReviewSheet = false
     @State private var showWhatsNew = false
+    @State private var showUpdateCheckIn = false
     @State private var showAccount = false
     @State private var showLocationReport = false
     @State private var showAppUpdatePreview = false
@@ -63,8 +64,12 @@ struct AdminDebugView: View {
         return keywords.contains { $0.lowercased().contains(query) }
     }
 
+    private var matchesAppIconSection: Bool {
+        sectionMatches("App Icon", keywords: ["logo", "icon", "appicon", "default", "haunted", "halloween", "christmas", "holiday"])
+    }
+
     private var hasAnyMatchingSection: Bool {
-        sectionMatches("App Icon", keywords: ["logo", "icon", "appicon", "default", "haunted", "halloween"])
+        matchesAppIconSection
             || sectionMatches("Overview", keywords: ["dashboard", "health", "places", "photos", "overrides", "saved", "diagnostics"])
             || sectionMatches("Environment", keywords: ["ios", "device", "hardware", "version", "bundle", "locale", "timezone", "theme", "language", "scale"])
             || sectionMatches("Authentication & Permissions", keywords: ["auth", "signed in", "email", "uid", "providers", "admin", "session", "toast", "account"])
@@ -79,12 +84,6 @@ struct AdminDebugView: View {
 
     var body: some View {
         List {
-            if sectionMatches("App Icon", keywords: ["logo", "icon", "appicon", "default", "haunted", "halloween"]) {
-                appIconSection
-            }
-            if sectionMatches("Overview", keywords: ["dashboard", "health", "places", "photos", "overrides", "saved", "diagnostics"]) {
-                dashboardSection
-            }
             if sectionMatches("Environment", keywords: ["ios", "device", "hardware", "version", "bundle", "locale", "timezone", "theme", "language", "scale"]) {
                 environmentSection
             }
@@ -110,6 +109,12 @@ struct AdminDebugView: View {
                 uiFlowsSection
             }
 
+            if sectionMatches("Overview", keywords: ["dashboard", "health", "places", "photos", "overrides", "saved", "diagnostics"]) {
+                dashboardSection
+            }
+            if matchesAppIconSection {
+                appIconSection
+            }
             if !testResults.isEmpty && sectionMatches("Test Results", keywords: ["tests", "results", "passed", "failed"]) {
                 testResultsSection
             }
@@ -128,7 +133,6 @@ struct AdminDebugView: View {
                 }
             }
         }
-        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("settings.admin.debug".localized)
         .hideTabBarWhenVisible()
         .onAppear {
@@ -157,19 +161,19 @@ struct AdminDebugView: View {
             Group {
                 ReviewDetailsSheet(rating: 4.4, reviewCount: 46)
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showWhatsNew) {
             Group {
                 WhatsNewSheet()
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
+        }
+        .sheet(isPresented: $showUpdateCheckIn) {
+            UpdateCheckInSheet()
         }
         .sheet(isPresented: $showAccount) {
             Group {
                 AccountView()
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showLocationReport) {
             Group {
@@ -184,7 +188,6 @@ struct AdminDebugView: View {
                     )
                 }
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .sheet(isPresented: $showAppUpdatePreview) {
             Group {
@@ -196,7 +199,6 @@ struct AdminDebugView: View {
                     )
                 }
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
         }
         .onDisappear {
             stopProgressAlertPreview()
@@ -440,7 +442,7 @@ struct AdminDebugView: View {
     private var uiFlowsSection: some View {
         Section {
             Button {
-                safariURL = URL(string: "https://snowstudios.app/apps/sf-popos")
+                safariURL = URL(string: "https://snowstudios.app/sf-popos")
             } label: {
                 Label("settings.admin.debug.safari_sheet".localized, systemImage: "safari")
             }
@@ -456,6 +458,13 @@ struct AdminDebugView: View {
                 showWhatsNew = true
             } label: {
                 Label("settings.admin.debug.whats_new".localized, systemImage: "sparkles")
+            }
+
+            Button {
+                UpdateCheckInPresentation.resetForTesting()
+                showUpdateCheckIn = true
+            } label: {
+                Label("Update Check-in Sheet", systemImage: "face.smiling")
             }
 
             Button {
@@ -517,8 +526,9 @@ struct AdminDebugView: View {
     private var appIconSection: some View {
         Section {
             HStack(spacing: 12) {
-                appIconCard(for: .defaultIcon)
-                appIconCard(for: .hauntedIcon)
+                ForEach(AppLogoManager.AppIconChoice.allCases) { choice in
+                    appIconCard(for: choice)
+                }
             }
             .padding(.vertical, 4)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -540,7 +550,7 @@ struct AdminDebugView: View {
         } header: {
             Text("App Icon").textCase(nil)
         } footer: {
-            Text("Tap an icon to switch between Default and Haunted (Halloween). The active icon is highlighted with a blue outline.")
+            Text("Tap an icon to switch to it. The active icon is highlighted with a blue outline.")
         }
     }
 

@@ -695,6 +695,9 @@
 "detail.closed.crocker_galleria" = "This POPOS is closed/no longer public";
 
 // Changelog Section Titles
+"changelog.section.added" = "Ajouts";
+"changelog.section.improved" = "Améliorations";
+"changelog.section.fixed" = "Corrections";
 "changelog.section.new_and_improved" = "Nouveautés et améliorations";
 "changelog.section.new_features" = "Nouvelles Fonctionnalités";
 "changelog.section.ui_improvements" = "Améliorations UI/UX";

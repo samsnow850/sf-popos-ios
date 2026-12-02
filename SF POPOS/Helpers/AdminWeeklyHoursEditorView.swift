@@ -18,7 +18,6 @@ struct AdminWeeklyHoursEditorView: View {
                 WeeklyHoursToggleEditor(schedule: $schedule)
                     .padding(16)
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
             .background(Color(.systemGroupedBackground))
             .navigationTitle("report.admin.hours.editor.title".localized)
             .navigationBarTitleDisplayMode(.inline)

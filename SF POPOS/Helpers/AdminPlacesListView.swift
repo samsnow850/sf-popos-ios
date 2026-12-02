@@ -100,20 +100,10 @@ struct AdminPlacesListView: View {
                         AdminPlaceRowView(location: location)
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        let hidden = LocationOverrides.isHidden(location)
-                        Button {
-                            if hidden {
-                                setHidden(false, for: location)
-                            } else {
-                                pendingHideLocation = location
-                            }
-                        } label: {
-                            Label(
-                                hidden ? "admin.places.show".localized : "admin.places.hide".localized,
-                                systemImage: hidden ? "eye" : "eye.slash"
-                            )
-                        }
-                        .tint(hidden ? .green : .orange)
+                        visibilityAction(for: location)
+                    }
+                    .contextMenu {
+                        visibilityAction(for: location)
                     }
                 }
             } header: {
@@ -125,7 +115,6 @@ struct AdminPlacesListView: View {
         }
         .listStyle(.insetGrouped)
         .tint(.primary)
-        .modifier(SoftHeaderScrollEdgeModifier())
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { filtersMenu }
         }
@@ -175,6 +164,23 @@ struct AdminPlacesListView: View {
                     Button("button.ok".localized, role: .cancel) { }
                 }
         }
+    }
+
+    private func visibilityAction(for location: POPOSLocation) -> some View {
+        let hidden = LocationOverrides.isHidden(location)
+        return Button {
+            if hidden {
+                setHidden(false, for: location)
+            } else {
+                pendingHideLocation = location
+            }
+        } label: {
+            Label(
+                hidden ? "admin.places.show".localized : "admin.places.hide".localized,
+                systemImage: hidden ? "eye" : "eye.slash"
+            )
+        }
+        .tint(hidden ? .green : .orange)
     }
 
     private var filtersMenu: some View {

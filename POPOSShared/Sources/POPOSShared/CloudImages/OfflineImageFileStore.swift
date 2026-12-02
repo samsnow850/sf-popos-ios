@@ -225,11 +225,17 @@ public struct OfflineImageFileStore: Sendable {
         let probe = fileManager.fileExists(atPath: rootDirectory.path)
             ? rootDirectory
             : rootDirectory.deletingLastPathComponent()
+        #if os(watchOS)
+        // watchOS has no "important usage" capacity key; the Watch never runs the offline pack anyway.
+        _ = probe
+        return nil
+        #else
         guard let values = try? probe.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]),
               let capacity = values.volumeAvailableCapacityForImportantUsage else {
             return nil
         }
         return Int64(capacity)
+        #endif
     }
 }
 

@@ -46,10 +46,10 @@ struct SF_POPOSApp: App {
                     OnboardingFlowView()
                 }
             }
-            .modifier(SoftHeaderScrollEdgeModifier())
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
                     SeasonalAppIconManager.syncWithCurrentSeason()
+                    PushNotificationManager.shared.syncAuthorization(active: true)
                 } else if phase == .background {
                     OfflinePhotoPackManager.shared.applicationDidEnterBackground()
                 }
@@ -153,18 +153,6 @@ class WidgetURLHandler: ObservableObject {
             shouldOpenFavorites = true
         } else if url.host == "map" {
             shouldOpenMap = true
-        }
-    }
-}
-
-/// Sets the header transition for descendant scroll views. Apply inside sheet content as well.
-struct SoftHeaderScrollEdgeModifier: ViewModifier {
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            content
         }
     }
 }

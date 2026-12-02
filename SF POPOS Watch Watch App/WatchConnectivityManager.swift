@@ -2,10 +2,12 @@
 //  WatchConnectivityManager.swift
 //  SF POPOS Watch Watch App
 //
-//  Syncs favorites with the iPhone app.
+//  Talks to the iPhone app: favorites in both directions, live admin patches and ratings from the phone,
+//  and "show this place on iPhone" handoffs.
 //
 
 import Foundation
+import POPOSShared
 import WatchConnectivity
 
 private enum WatchConnectivityKeys {
@@ -14,6 +16,10 @@ private enum WatchConnectivityKeys {
     static let handoffLocationName = "handoffLocationName"
     static let handoffLocationAddress = "handoffLocationAddress"
     static let handoffID = "handoffID"
+    // Pushed by the iPhone (3.5).
+    static let overrides = "locationOverrides"
+    static let ratings = "placeRatings"
+    static let syncedAt = "syncedAt"
 }
 
 /// Result of asking the iPhone to open a location.
@@ -28,26 +34,27 @@ enum PhoneHandoffResult {
 
 final class WatchConnectivityManager: NSObject, ObservableObject {
     static let shared = WatchConnectivityManager()
-    
+
     private let session: WCSession? = WCSession.isSupported() ? WCSession.default : nil
-    
+
     private override init() {
         super.init()
     }
-    
+
     func activate() {
-        guard let session = session else { return }
+        guard let session else { return }
         session.delegate = self
         session.activate()
     }
-    
+
+    /// Sends the Watch's favorites to the iPhone.
     func sendFavoritesIfReachable() {
-        guard let session = session, session.activationState == .activated else { return }
-        let ids = FavoritesManager.shared.favoriteIDs.map { $0.uuidString }
-        let names = FavoritesManager.shared.getFavoriteLocations().map { $0.name }
+        guard let session, session.activationState == .activated else { return }
+        let favorites = FavoritesManager.shared.getFavoriteLocations()
+        // The phone only reads the favorite keys from a Watch context; its own keys stay untouched.
         let context: [String: Any] = [
-            WatchConnectivityKeys.favoriteLocationIDs: ids,
-            WatchConnectivityKeys.favoriteLocationNames: names
+            WatchConnectivityKeys.favoriteLocationIDs: favorites.map { $0.id.uuidString },
+            WatchConnectivityKeys.favoriteLocationNames: favorites.map { $0.name }
         ]
         do {
             try session.updateApplicationContext(context)
@@ -55,11 +62,11 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
             print("WatchConnectivity: failed to update application context: \(error)")
         }
     }
-    
+
     /// Sends a location to the paired iPhone so it can offer to open it.
     /// Uses a live message when the phone is reachable, otherwise queues it with `transferUserInfo`.
     func sendLocationToPhone(_ location: POPOSLocation, completion: @escaping (PhoneHandoffResult) -> Void) {
-        guard let session = session, session.activationState == .activated else {
+        guard let session, session.activationState == .activated else {
             completion(.unavailable)
             return
         }
@@ -69,13 +76,13 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
             // Lets the phone ignore the same handoff if it arrives both as a message and a queued transfer.
             WatchConnectivityKeys.handoffID: UUID().uuidString
         ]
-        
+
         guard session.isReachable else {
             session.transferUserInfo(payload)
             completion(.queued)
             return
         }
-        
+
         session.sendMessage(payload, replyHandler: { _ in
             DispatchQueue.main.async { completion(.delivered) }
         }, errorHandler: { error in
@@ -84,26 +91,37 @@ final class WatchConnectivityManager: NSObject, ObservableObject {
             DispatchQueue.main.async { completion(.queued) }
         })
     }
+
+    private func apply(_ context: [String: Any]) {
+        Task { @MainActor in
+            if let ids = context[WatchConnectivityKeys.favoriteLocationIDs] as? [String],
+               let names = context[WatchConnectivityKeys.favoriteLocationNames] as? [String] {
+                FavoritesManager.shared.applyFavoritesFromSync(ids: ids, names: names)
+                WatchStore.shared.favoritesChangedFromSync()
+            }
+            let overrides = context[WatchConnectivityKeys.overrides] as? [String: [String: Any]]
+            let ratings = context[WatchConnectivityKeys.ratings] as? [String: [String: Any]]
+            if overrides != nil || ratings != nil {
+                let syncedAt = context[WatchConnectivityKeys.syncedAt] as? Date ?? Date()
+                WatchStore.shared.applySync(overrides: overrides, ratings: ratings, syncedAt: syncedAt)
+            }
+        }
+    }
 }
 
 extension WatchConnectivityManager: WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
-        if let error = error {
+        if let error {
             print("WatchConnectivity: activation failed: \(error)")
             return
         }
         if activationState == .activated {
-            sendFavoritesIfReachable()
+            // The phone's last context is available immediately, even before it next sends anything.
+            apply(session.receivedApplicationContext)
         }
     }
-    
+
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-        DispatchQueue.main.async {
-            guard let ids = applicationContext[WatchConnectivityKeys.favoriteLocationIDs] as? [String],
-                  let names = applicationContext[WatchConnectivityKeys.favoriteLocationNames] as? [String] else {
-                return
-            }
-            FavoritesManager.shared.applyFavoritesFromSync(ids: ids, names: names)
-        }
+        apply(applicationContext)
     }
 }

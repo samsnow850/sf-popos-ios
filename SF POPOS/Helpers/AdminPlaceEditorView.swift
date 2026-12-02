@@ -184,65 +184,13 @@ struct AdminPlaceEditorView: View {
             visibilitySection
             statusSection
             hoursSection(location: location, bundled: bundled)
-            Section {
-                NavigationLink {
-                    editorPage("Place details") { infoSection(bundled: bundled) }
-                } label: {
-                    editorDestination("Place details", subtitle: "Name, address, description & amenities", icon: "square.and.pencil")
-                }
-                NavigationLink {
-                    editorPage("Map coordinates") { coordinatesSection(bundled: bundled) }
-                } label: {
-                    editorDestination("Map coordinates", subtitle: "Latitude & longitude", icon: "mappin.and.ellipse")
-                }
-                NavigationLink {
-                    editorPage("Discovery & access") { discoverySection }
-                } label: {
-                    editorDestination("Discovery & access", subtitle: "Tags, entrance notes & verification", icon: "sparkle.magnifyingglass")
-                }
-            } header: {
-                Text("Edit place")
-            } footer: {
-                Text("Save publishes changes to place details, map coordinates, and discovery information.")
-            }
+            infoSection(bundled: bundled)
+            coordinatesSection(bundled: bundled)
+            discoverySection
             photosSection(location: location)
             resetSection
         }
         .listStyle(.insetGrouped)
-        .modifier(SoftHeaderScrollEdgeModifier())
-    }
-
-    private func editorDestination(_ title: String, subtitle: String, icon: String) -> some View {
-        Label {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).foregroundStyle(.primary)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 3)
-        } icon: {
-            Image(systemName: icon).foregroundStyle(.secondary)
-        }
-    }
-
-    private func editorPage<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        List { content() }
-            .disabled(actionInProgress)
-            .listStyle(.insetGrouped)
-            .modifier(SoftHeaderScrollEdgeModifier())
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .tint(.primary)
-            .hideTabBarWhenVisible()
-            .toolbar(.hidden, for: .tabBar)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("admin.place.save".localized) { saveInfo() }
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.primary)
-                        .tint(.primary)
-                        .disabled(actionInProgress)
-                }
-            }
     }
 
     private var visibilitySection: some View {
@@ -330,14 +278,14 @@ struct AdminPlaceEditorView: View {
             editorTextField("admin.place.display_name".localized, icon: "building.2", text: $displayName, placeholder: bundled.name)
             editorTextField("admin.place.address".localized, icon: "mappin.and.ellipse", text: $address, placeholder: bundled.address)
             editorTextField("admin.place.type".localized, icon: "square.grid.2x2", text: $type, placeholder: bundled.type ?? "")
+            editorTextField("admin.place.description".localized, icon: "text.alignleft", text: $descriptionText, placeholder: bundled.description)
         } header: {
-            Text("Identity")
+            Text("Place Details")
         }
         Section {
-            editorTextField("admin.place.description".localized, icon: "text.alignleft", text: $descriptionText, placeholder: bundled.description)
             editorTextField("admin.place.amenities".localized, icon: "list.bullet", text: $amenities, placeholder: bundled.amenities ?? "")
         } header: {
-            Text("About this place")
+            Text("Amenities")
         }
     }
 
@@ -379,7 +327,7 @@ struct AdminPlaceEditorView: View {
             }
             Button { markVerified() } label: { Label("Mark information verified now", systemImage: "checkmark.seal") }
         } header: {
-            Text("Discovery & trust")
+            Text("Discovery & Access")
         } footer: {
             Text("Quiet, accessibility, and special access details should be curated here instead of inferred from descriptions.")
         }

@@ -13,6 +13,7 @@ private enum AdminPublishAction {
     case applyCustomHours(String)
     case useReporterHours(String)
     case setPhotosUnderReview(Bool)
+    case hidePlace
     case hidePhotos
     case showPhotos
     case undoAll
@@ -24,7 +25,10 @@ private enum AdminPublishAction {
 struct LocationReportDetailView: View {
     let reportId: String
 
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmDelete = false
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
+    @State private var relatedContributionID: String?
     @State private var report: LocationReportSubmission?
     @State private var isLoading = true
     @State private var loadError: String?
@@ -122,12 +126,24 @@ struct LocationReportDetailView: View {
             }
         }
         .tint(.primary)
-        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("report.admin.detail.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
         .toolbar(.hidden, for: .tabBar)
+        .confirmationDialog("Delete this report?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            if let report {
+                Button("Delete Report", role: .destructive) {
+                    deleteReport(report)
+                }
+            }
+        }
         .onAppear { loadReport() }
+        .task(id: report?.locationName) {
+            guard let name = report?.locationName else { return }
+            let id = try? await PlaceContributionManager.shared.latestPendingID(locationName: name)
+            guard !Task.isCancelled else { return }
+            relatedContributionID = id
+        }
         .onChange(of: bundledLocation?.name) { _, _ in loadImages() }
         .onChange(of: overrideManager.lastUpdated) { _, _ in
             syncWeeklyScheduleFromEffectiveHours()
@@ -175,6 +191,27 @@ struct LocationReportDetailView: View {
                 Text("report.admin.list.issue_count".localized(with: report.selectedIssueCount))
             } label: {
                 Text("report.admin.detail.issues".localized)
+            }
+            if let location = bundledLocation {
+                NavigationLink {
+                    AdminPlaceEditorView(locationName: location.name)
+                } label: {
+                    Label("Edit Place Details", systemImage: "square.and.pencil")
+                }
+                if !LocationOverrides.isHidden(location) {
+                    NavigationLink {
+                        LocationDetailView(location: LocationOverrides.resolved(location))
+                    } label: {
+                        Label("View Place in App", systemImage: "map")
+                    }
+                }
+            }
+            if let relatedContributionID {
+                NavigationLink {
+                    PlaceContributionDetailView(contributionId: relatedContributionID)
+                } label: {
+                    Label("Pending suggestion for this place", systemImage: "photo.badge.plus")
+                }
             }
         } header: {
             Text(report.locationName)
@@ -405,6 +442,17 @@ struct LocationReportDetailView: View {
                 requestPublishConfirmation(report: report, action: .hidePhotos)
             }
 
+            if !LocationOverrides.isHidden(name: report.locationName) {
+                adminListButton(
+                    title: "Hide Place Completely",
+                    subtitle: "Remove the place from the app catalog",
+                    systemImage: "eye.slash",
+                    tint: .red
+                ) {
+                    requestPublishConfirmation(report: report, action: .hidePlace)
+                }
+            }
+
             adminListButton(
                 title: "report.admin.action.show_photos.title".localized,
                 subtitle: "report.admin.action.show_photos.subtitle".localized,
@@ -448,22 +496,35 @@ struct LocationReportDetailView: View {
     @ViewBuilder
     private func reportStatusSection(report: LocationReportSubmission) -> some View {
         Section {
-            adminListButton(
-                title: "report.admin.action.mark_resolved".localized,
-                subtitle: "report.admin.action.mark_resolved.subtitle".localized,
-                systemImage: "checkmark.circle.fill",
-                tint: .green
-            ) {
-                requestPublishConfirmation(report: report, action: .markResolved)
+            Button("Save Admin Notes", systemImage: "note.text") {
+                runAction(message: "Admin notes saved.") { completion in
+                    LocationReportManager.shared.saveAdminNotes(id: report.id, notes: adminNotes, completion: completion)
+                }
             }
-
-            adminListButton(
-                title: "report.admin.action.dismiss".localized,
-                subtitle: "report.admin.action.dismiss.subtitle".localized,
-                systemImage: "xmark.circle",
-                tint: .secondary
-            ) {
-                requestPublishConfirmation(report: report, action: .dismiss)
+            if report.status == .pending {
+                adminListButton(
+                    title: "report.admin.action.mark_resolved".localized,
+                    subtitle: "report.admin.action.mark_resolved.subtitle".localized,
+                    systemImage: "checkmark.circle.fill",
+                    tint: .green
+                ) {
+                    requestPublishConfirmation(report: report, action: .markResolved)
+                }
+                adminListButton(
+                    title: "report.admin.action.dismiss".localized,
+                    subtitle: "report.admin.action.dismiss.subtitle".localized,
+                    systemImage: "xmark.circle",
+                    tint: .secondary
+                ) {
+                    requestPublishConfirmation(report: report, action: .dismiss)
+                }
+            } else {
+                Button("Reopen (Mark as Pending)", systemImage: "arrow.counterclockwise") {
+                    updateStatus(report: report, status: .pending)
+                }
+            }
+            Button("Delete Report", systemImage: "trash", role: .destructive) {
+                confirmDelete = true
             }
         } header: {
             Text("report.admin.section.report_status".localized)
@@ -582,6 +643,15 @@ struct LocationReportDetailView: View {
                 isDestructive: false
             )
 
+        case .hidePlace:
+            return AdminPublishConfirmation(
+                title: "Hide Place Completely",
+                beforeLines: ["Visible in the app"],
+                afterLines: ["Hidden from the app catalog"],
+                confirmButtonTitle: "Hide Place",
+                isDestructive: true
+            )
+
         case .hidePhotos:
             return AdminPublishConfirmation(
                 title: publishTitle,
@@ -681,6 +751,10 @@ struct LocationReportDetailView: View {
         case .setPhotosUnderReview(let enabled):
             runAction(message: "report.admin.action.applied".localized) { completion in
                 overrideManager.applyOverride(locationName: report.locationName, photosUnderReview: enabled, completion: completion)
+            }
+        case .hidePlace:
+            runAction(message: "Place hidden.") { completion in
+                overrideManager.applyOverride(locationName: report.locationName, hidden: true, completion: completion)
             }
         case .hidePhotos:
             setSuppressImages(report: report, suppress: true)
@@ -847,12 +921,27 @@ struct LocationReportDetailView: View {
         }
     }
 
+    private func deleteReport(_ report: LocationReportSubmission) {
+        actionInProgress = true
+        LocationReportManager.shared.deleteReport(id: report.id) { result in
+            DispatchQueue.main.async {
+                actionInProgress = false
+                switch result {
+                case .success: dismiss()
+                case .failure(let error):
+                    actionMessage = error.localizedDescription
+                    showActionAlert = true
+                }
+            }
+        }
+    }
+
     private func updateStatus(report: LocationReportSubmission, status: LocationReportStatus) {
         runAction(message: "report.admin.action.updated".localized) { completion in
             LocationReportManager.shared.updateReportStatus(
                 id: report.id,
                 status: status,
-                adminNotes: adminNotes.isEmpty ? nil : adminNotes,
+                adminNotes: adminNotes,
                 completion: completion
             )
         }

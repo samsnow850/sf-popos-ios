@@ -6,6 +6,7 @@
 //  Extracted from ContentView.swift.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 import UIKit
 
@@ -28,9 +29,7 @@ struct FAQView: View {
             ("account", "faq.question.account".localized, "faq.answer.account".localized, nil, nil, ""),
             ("add_favorites", "faq.question.add_favorites".localized, "faq.answer.add_favorites".localized, nil, nil, ""),
             ("visited", "faq.question.visited".localized, "faq.answer.visited".localized, nil, nil, ""),
-            ("collections", "faq.question.collections".localized, "faq.answer.collections".localized, nil, nil, ""),
             ("map_vs_list", "faq.question.map_vs_list".localized, "faq.answer.map_vs_list".localized, nil, nil, ""),
-            ("surprise", "faq.question.surprise".localized, "faq.answer.surprise".localized, nil, nil, ""),
             ("ratings", "faq.question.ratings".localized, "faq.answer.ratings".localized, nil, nil, ""),
             ("share", "faq.question.share".localized, "faq.answer.share".localized, nil, nil, ""),
             ("internet_required", "faq.question.internet_required".localized, "faq.answer.internet_required".localized, nil, nil, ""),
@@ -103,8 +102,16 @@ struct FAQView: View {
             }
         }
         .hideTabBarWhenVisible()
+        .analyticsScreen(name: "faq", class: "FAQView")
         .navigationTitle("nav.faq".localized)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("nav.faq".localized)
+                    .font(.body.weight(.regular))
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
         .searchable(text: $faqSearchText, prompt: "faq.search.prompt".localized)
         .supportEmailComposer(topic: $supportTopic)
     }

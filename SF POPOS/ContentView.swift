@@ -5,6 +5,7 @@
 //  Created by Samuel Snow on 11/15/25.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 import UIKit
 import MapKit
@@ -29,8 +30,6 @@ struct ContentView: View {
     @State private var photoFilter: PhotoFilter = .all
     @State private var showOpenNowOnly = false
     @State private var show24HoursOnly = false
-    @State private var showSurpriseMeLoading = false
-    @State private var showNoLocationsMessage = false
     @StateObject private var locationManager = LocationManager()
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
@@ -406,17 +405,6 @@ struct ContentView: View {
         ZStack {
             homeStack
 
-            // Sits outside the navigation stack so the roll dims the whole screen,
-            // navigation bar included.
-            if showSurpriseMeLoading {
-                SurpriseMeOverlay(
-                    showNoLocationsMessage: showNoLocationsMessage,
-                    onDismiss: {
-                        showSurpriseMeLoading = false
-                        showNoLocationsMessage = false
-                    }
-                )
-            }
         }
     }
 
@@ -434,8 +422,10 @@ struct ContentView: View {
                     iPhoneLayout
                 }
             }
+            .analyticsScreen(name: "home", class: "ContentView")
             .navigationTitle(homeTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .automatic))
             .onAppear { refreshHomeTitle(); discoveryDate = Date() }
             .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { discoveryDate = $0 }
             .onChange(of: scenePhase) { _, phase in
@@ -446,14 +436,6 @@ struct ContentView: View {
             }
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        surpriseMe()
-                    }) {
-                        Image(systemName: "dice.fill")
-                            .foregroundColor(.primary)
-                    }
-                    .accessibilityLabel("Surprise Me")
-                    .accessibilityIdentifier("home-surprise-button")
 
                     Button(action: {
                         showFilterSheet = true
@@ -496,13 +478,6 @@ struct ContentView: View {
                     }
                 }
             }
-            .onChange(of: showSurpriseMeLoading) { _, newValue in
-                // The roll owns the screen; the tab bar stays visible but inert.
-                setTabBarInteractionEnabled(!newValue)
-                if !newValue {
-                    showNoLocationsMessage = false
-                }
-            }
             .sheet(isPresented: $showFilterSheet) {
                 FilterBottomSheet(
                     sortOption: $sortOption,
@@ -524,32 +499,9 @@ struct ContentView: View {
             }
             // Tab re-tap → scroll to top is handled by each layout's own `ScrollViewReader`
             // (`iPhoneLayout` and `iPadLayout` both observe `ScrollToTop` directly).
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("TriggerRandomPOPOS"))) { _ in
-                surpriseMe()
-            }
         }
     }
     
-    private func surpriseMe() {
-        showSurpriseMeLoading = true
-        showNoLocationsMessage = false
-        
-        // Filter for open locations (exclude permanently closed and currently closed)
-        let openLocations = mockLocations.filter { location in
-            !isPermanentlyClosed(location) && isLocationOpenNow(location)
-        }
-        
-        // Keep the dice transition brief; the local result is already available.
-        let delay = reduceMotion ? 0.0 : 0.55
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            if openLocations.isEmpty {
-                showNoLocationsMessage = true
-            } else {
-                showSurpriseMeLoading = false
-                selectedLocation = openLocations.randomElement()
-            }
-        }
-    }
 }
 
 /// One-tap access to the filters people use most while casually browsing.

@@ -6,19 +6,135 @@
 //  Extracted from ContentView.swift.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 
 struct WhatsNewView: View {
     var body: some View {
         List {
+            Section {
+                ChangelogVersionView(
+                    version: "v3.7",
+                    date: WhatsNewPresentation.releaseDate,
+                    newFeatures: [WhatsNewPresentation.feature],
+                    introduction: WhatsNewPresentation.introduction,
+                    featureHeading: WhatsNewPresentation.featureHeading,
+                    closing: WhatsNewPresentation.closing
+                )
+            } header: {
+                Text("v3.7")
+            }
+
+            // v3.6
+            Section {
+                ChangelogVersionView(
+                    version: "v3.6",
+                    date: "December 1, 2026",
+                    newFeatures: [
+                        "Apple Watch app is back, redesigned from the ground up",
+                        "Apple Watch complications and Smart Stack widgets for Open Now and Saved Spaces",
+                        "Apple Watch shows live hours, closures, and ratings synced from your iPhone",
+                        "Apple Watch Open Now page sorted by distance, with a map and walking directions"
+                    ],
+                    uiImprovements: [
+                        "Redesigned sign in and sign up with a San Francisco photo background",
+                        "Redesigned About POPOS to explain what POPOS are and how to use the app",
+                        "Native Reset Password screen",
+                        "Delete Account now lives in Settings under a new Reset section"
+                    ],
+                    technicalImprovements: [
+                        "Rebuilt natively for iPhone and iPad for a faster, more reliable experience",
+                        "The Apple Watch app is about 90% smaller and now supports all 16 app languages",
+                        "Contact Us now opens the SF POPOS contact page"
+                    ],
+                    bugFixes: [
+                        "Minor bug fixes and performance improvements"
+                    ],
+                    removed: [
+                        "Leave Feedback",
+                        "Occasional reminders setting"
+                    ]
+                )
+            } header: {
+                Text("v3.6")
+            }
+
+            // v3.5
+            Section {
+                ChangelogVersionView(
+                    version: "v3.5",
+                    date: "December 1, 2026",
+                    newFeatures: [
+                        "Reviews now appear on place info cards",
+                        "Websites now appear on place info cards"
+                    ],
+                    uiImprovements: [
+                        "Redesigned place info cards for a cleaner, easier-to-read layout",
+                        "The bottom navigation bar now stays full size when you scroll",
+                        "\"Photo Coming Soon\" placeholders now match your theme in dark mode",
+                        "\"About the Developer\" now focuses on Shelf Track"
+                    ],
+                    technicalImprovements: [
+                        "Rebuilt with Expo 58 for a faster, more consistent experience on iPhone and Android",
+                        "Updated links to the new SF POPOS website pages for privacy, terms, and contact"
+                    ],
+                    bugFixes: [
+                        "Minor bug fixes and performance improvements"
+                    ],
+                    removed: [
+                        "Apple Watch support",
+                        "Collections",
+                        "Surprise Me",
+                        "Support SF POPOS"
+                    ]
+                )
+            } header: {
+                Text("v3.5")
+            }
+
+            // v3.4
+            Section {
+                ChangelogVersionView(
+                    version: "v3.4",
+                    date: "November 12, 2026",
+                    newFeatures: [
+                        "Updated About the Developer with live updates from Snow Studios",
+                        "Added post-update check-in feedback",
+                        "Added feedback page support"
+                    ],
+                    uiImprovements: [
+                        "Polished Let's Connect actions with Email and Website shortcuts",
+                        "Added robust fallbacks to prevent raw technical keys"
+                    ],
+                    bugFixes: [
+                        "Fixed check-in submission permissions and security rules",
+                        "Fixed button labels and icons across light and dark appearances"
+                    ]
+                )
+            } header: {
+                Text("v3.4")
+            }
+
             // v3.3
             Section {
                 ChangelogVersionView(
                     version: "v3.3",
-                    date: WhatsNewPresentation.releaseDate,
-                    newFeatures: WhatsNewPresentation.newFeatures,
-                    uiImprovements: WhatsNewPresentation.uiImprovements,
-                    bugFixes: WhatsNewPresentation.bugFixes
+                    date: "November 12, 2026",
+                    newFeatures: [
+                        "Updated About the Developer",
+                        "Post-update check-in feedback"
+                    ],
+                    uiImprovements: [
+                        "Native controls for reporting issues",
+                        "Discard confirmation protects unfinished reports",
+                        "Improved layouts for larger text",
+                        "Clearer access details and account screens"
+                    ],
+                    bugFixes: [
+                        "Fixed sorting and filter reset behavior",
+                        "Fixed dark mode and disabled button contrast",
+                        "Improved map accessibility and permission handling"
+                    ]
                 )
             } header: {
                 Text("v3.3")
@@ -208,7 +324,7 @@ struct WhatsNewView: View {
                 ChangelogVersionView(
                     version: "v2.4",
                     date: "September 14, 2026",
-                    newAndImproved: [
+                    newFeatures: [
                         "Added support for iOS 27",
                         "Added support for iOS 17"
                     ],
@@ -393,71 +509,39 @@ struct WhatsNewView: View {
 
             // v1.7.1
             Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("changelog.date.april_28_2026".localized)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        .padding(.bottom, 4)
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(
-                            [
-                                "Updated Settings page UI",
-                                "Updated Account page",
-                                "Updated profile picture support",
-                                "Updated legal pages",
-                                "Minor bug fixes and improvements"
-                            ],
-                            id: \.self
-                        ) { item in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("•")
-                                    .foregroundColor(.secondary)
-                                    .font(.caption)
-                                Text(item)
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.leading, 4)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
+                ChangelogVersionView(
+                    version: "v1.7.1",
+                    date: "April 28, 2026",
+                    uiImprovements: [
+                        "Updated Settings page UI",
+                        "Updated Account page",
+                        "Updated profile picture support",
+                        "Updated legal pages"
+                    ],
+                    bugFixes: [
+                        "Minor bug fixes and improvements"
+                    ]
+                )
             } header: {
                 Text("v1.7.1")
             }
 
             // v1.7.0
             Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("changelog.date.march_21_2026".localized)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        .padding(.bottom, 4)
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(
-                            [
-                                "Sort and filter locations by amenities",
-                                "Updated amenity icons",
-                                "Share button moved to the top right for a cleaner experience",
-                                "Minor bug fixes and improvements"
-                            ],
-                            id: \.self
-                        ) { item in
-                            HStack(alignment: .top, spacing: 8) {
-                                Text("•")
-                                    .foregroundColor(.secondary)
-                                    .font(.caption)
-                                Text(item)
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.leading, 4)
-                        }
-                    }
-                }
-                .padding(.vertical, 4)
+                ChangelogVersionView(
+                    version: "v1.7.0",
+                    date: "March 21, 2026",
+                    newFeatures: [
+                        "Sort and filter locations by amenities"
+                    ],
+                    uiImprovements: [
+                        "Updated amenity icons",
+                        "Share button moved to the top right for a cleaner experience"
+                    ],
+                    bugFixes: [
+                        "Minor bug fixes and improvements"
+                    ]
+                )
             } header: {
                 Text("v1.7.0")
             }
@@ -865,6 +949,7 @@ struct WhatsNewView: View {
             }
         }
         .hideTabBarWhenVisible()
+        .analyticsScreen(name: "changelog", class: "WhatsNewView")
         .navigationTitle("nav.changelog".localized)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -874,13 +959,14 @@ struct WhatsNewView: View {
 struct ChangelogVersionView: View {
     let version: String
     let date: String
-    var newAndImproved: [String] = []
     var newFeatures: [String] = []
     var uiImprovements: [String] = []
     var technicalImprovements: [String] = []
     var bugFixes: [String] = []
     var removed: [String] = []
-    var items: [String] = []
+    var introduction: String? = nil
+    var featureHeading: String? = nil
+    var closing: String? = nil
     
     // Helper to localize changelog items
     private func localizeChangelogItem(_ item: String, version: String, category: String, index: Int) -> String {
@@ -920,73 +1006,40 @@ struct ChangelogVersionView: View {
                 .foregroundColor(.secondary)
                 .padding(.bottom, 4)
 
-            if !items.isEmpty {
-                ForEach(items, id: \.self) { item in
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("•")
-                            .foregroundColor(.secondary)
-                            .font(.caption)
-                        Text(item)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+            if let introduction {
+                Text(introduction)
+                    .font(.subheadline)
+            }
+
+            // Added
+            if !newFeatures.isEmpty {
+                ChangelogSection(
+                    title: featureHeading ?? "changelog.section.added".localized,
+                    items: newFeatures.enumerated().map { index, item in
+                        localizeChangelogItem(item, version: version, category: "new_features", index: index + 1)
                     }
-                    .padding(.leading, 4)
-                }
+                )
             }
             
-            // New and Improved
-            if !newAndImproved.isEmpty {
+            // Improved
+            if !uiImprovements.isEmpty || !technicalImprovements.isEmpty {
                 ChangelogSection(
-                    title: "changelog.section.new_and_improved".localized,
-                    items: newAndImproved.enumerated().map { index, item in
-                        localizeChangelogItem(item, version: version, category: "new_and_improved", index: index + 1)
-                    },
-                    icon: "star"
+                    title: "changelog.section.improved".localized,
+                    items: uiImprovements.enumerated().map { index, item in
+                        localizeChangelogItem(item, version: version, category: "ui_improvements", index: index + 1)
+                    } + technicalImprovements.enumerated().map { index, item in
+                        localizeChangelogItem(item, version: version, category: "technical", index: index + 1)
+                    }
                 )
             }
 
-            // New Features
-            if !newFeatures.isEmpty {
-                ChangelogSection(
-                    title: "changelog.section.new_features".localized,
-                    items: newFeatures.enumerated().map { index, item in
-                        localizeChangelogItem(item, version: version, category: "new_features", index: index + 1)
-                    },
-                    icon: "sparkles"
-                )
-            }
-            
-            // UI/UX Improvements
-            if !uiImprovements.isEmpty {
-                ChangelogSection(
-                    title: "changelog.section.ui_improvements".localized,
-                    items: uiImprovements.enumerated().map { index, item in
-                        localizeChangelogItem(item, version: version, category: "ui_improvements", index: index + 1)
-                    },
-                    icon: "paintbrush"
-                )
-            }
-            
-            // Technical Improvements
-            if !technicalImprovements.isEmpty {
-                ChangelogSection(
-                    title: "changelog.section.technical".localized,
-                    items: technicalImprovements.enumerated().map { index, item in
-                        localizeChangelogItem(item, version: version, category: "technical", index: index + 1)
-                    },
-                    icon: "wrench"
-                )
-            }
-            
-            // Bug Fixes
+            // Fixed
             if !bugFixes.isEmpty {
                 ChangelogSection(
-                    title: "changelog.section.bug_fixes".localized,
+                    title: "changelog.section.fixed".localized,
                     items: bugFixes.enumerated().map { index, item in
                         localizeChangelogItem(item, version: version, category: "bug_fixes", index: index + 1)
-                    },
-                    icon: "ladybug"
+                    }
                 )
             }
             
@@ -996,9 +1049,13 @@ struct ChangelogVersionView: View {
                     title: "changelog.section.removed".localized,
                     items: removed.enumerated().map { index, item in
                         localizeChangelogItem(item, version: version, category: "removed", index: index + 1)
-                    },
-                    icon: "trash"
+                    }
                 )
+            }
+
+            if let closing {
+                Text(closing)
+                    .font(.subheadline)
             }
         }
         .padding(.vertical, 4)
@@ -1009,21 +1066,15 @@ struct ChangelogVersionView: View {
 struct ChangelogSection: View {
     let title: String
     let items: [String]
-    let icon: String
     
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Text(title)
-                    .font(.subheadline)
-                    .fontWeight(.semibold)
-                    .foregroundColor(.primary)
-            }
-            .padding(.top, 8)
-            
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+                .padding(.top, 8)
+
             ForEach(items, id: \.self) { item in
                 HStack(alignment: .top, spacing: 8) {
                     Text("•")

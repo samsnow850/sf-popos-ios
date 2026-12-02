@@ -53,13 +53,6 @@ struct PlaceContributionListView: View {
     @State private var filterByContributor: String?
     @State private var searchText = ""
 
-    private var dateFormatter: DateFormatter {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter
-    }
-
     private var uniqueContributors: [String] {
         var set = Set<String>()
         for item in contributions {
@@ -132,53 +125,48 @@ struct PlaceContributionListView: View {
                 } actions: {
                     Button("button.retry".localized) { loadContributions() }
                 }
-            } else if contributions.isEmpty {
-                ContentUnavailableView {
-                    Label("contribute.admin.list.empty".localized, systemImage: "tray")
-                }
-            } else if filteredContributions.isEmpty {
-                ContentUnavailableView {
-                    Label("contribute.admin.list.no_results".localized, systemImage: "line.3.horizontal.decrease.circle")
-                }
             } else {
                 List {
-                    ForEach(filteredContributions, id: \.id) { contribution in
-                        NavigationLink(destination: PlaceContributionDetailView(contributionId: contribution.id)) {
-                            PlaceContributionRowView(contribution: contribution, dateFormatter: dateFormatter)
+                    AdminStatusFilters(options: ContributionStatusFilter.allCases, selection: $statusFilter) { filter in
+                        let count = filter == .all ? contributions.count
+                            : contributions.filter { $0.status.rawValue == filter.rawValue }.count
+                        return "\(filter.label) (\(count))"
+                    }
+                    Picker("Filter by Content", selection: $contentFilter) {
+                        ForEach(ContributionContentFilter.allCases) { filter in
+                            Text(filter.label).tag(filter)
                         }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button {
-                                deleteContribution(contribution)
-                            } label: {
-                                Label("contribute.admin.delete".localized, systemImage: "trash")
+                    }
+                    Section {
+                        if filteredContributions.isEmpty {
+                            ContentUnavailableView("No contributions match", systemImage: "tray")
+                        }
+                        ForEach(filteredContributions, id: \.id) { contribution in
+                            NavigationLink(destination: PlaceContributionDetailView(contributionId: contribution.id)) {
+                                PlaceContributionRowView(contribution: contribution)
                             }
-                            .tint(.red)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button {
+                                    deleteContribution(contribution)
+                                } label: {
+                                    Label("contribute.admin.delete".localized, systemImage: "trash")
+                                }
+                                .tint(.red)
+                            }
                         }
+                    } header: {
+                        Text("\(filteredContributions.count) contributions").textCase(nil)
                     }
                 }
                 .listStyle(.insetGrouped)
             }
         }
         .tint(.primary)
-        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("contribute.admin.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
         .toolbar(.hidden, for: .tabBar)
         .searchable(text: $searchText, prompt: "Search contributions...")
-        .overlay {
-            if !contributions.isEmpty && filteredContributions.isEmpty {
-                ContentUnavailableView {
-                    Label("No matching contributions", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Try another search query or adjust your filters.")
-                } actions: {
-                    Button("Clear Search") {
-                        searchText = ""
-                    }
-                }
-            }
-        }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
@@ -303,7 +291,6 @@ struct PlaceContributionListView: View {
 
 private struct PlaceContributionRowView: View {
     let contribution: PlaceContributionSubmission
-    let dateFormatter: DateFormatter
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -314,16 +301,34 @@ private struct PlaceContributionRowView: View {
                 Spacer(minLength: 8)
                 statusBadge(contribution.status)
             }
-            Text(dateFormatter.string(from: contribution.submittedAt))
+            Text([contribution.contributorEmail ?? "Signed-in user", contribution.locationAddressSnapshot]
+                .filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text(contribution.contributorEmail ?? contribution.contributorUserId)
+                .lineLimit(2)
+            Text(contribution.submittedAt, style: .relative)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Text("contribute.admin.list.photo_count".localized(with: contribution.photoStoragePaths.count))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { contentBadges }
+                VStack(alignment: .leading, spacing: 4) { contentBadges }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var contentBadges: some View {
+        if !contribution.photoStoragePaths.isEmpty {
+            AdminStatusBadge(title: "contribute.admin.list.photo_count".localized(with: contribution.photoStoragePaths.count), tint: .blue)
+        }
+        if !(contribution.suggestedHours ?? "").isEmpty {
+            AdminStatusBadge(title: "Hours", tint: .indigo)
+        }
+        if !(contribution.about ?? "").isEmpty {
+            AdminStatusBadge(title: "Description", tint: .secondary)
+        }
+        if !contribution.suggestedAmenities.isEmpty {
+            AdminStatusBadge(title: "Amenities", tint: .teal)
         }
     }
 
@@ -336,9 +341,6 @@ private struct PlaceContributionRowView: View {
             case .denied: return ("contribute.status.denied".localized, .secondary)
             }
         }()
-        Text(text)
-            .font(.caption2)
-            .fontWeight(.semibold)
-            .foregroundStyle(color)
+        AdminStatusBadge(title: text, tint: color)
     }
 }

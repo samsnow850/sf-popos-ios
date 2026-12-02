@@ -2,20 +2,25 @@
 //  SF_POPOS_WatchApp.swift
 //  SF POPOS Watch Watch App
 //
-//  Created by Samuel Snow on 11/21/25.
-//
 
+import POPOSShared
 import SwiftUI
 
 @main
 struct SF_POPOS_Watch_Watch_AppApp: App {
     init() {
+        // Favorites saved on the Watch go to the iPhone (changes that came from the iPhone don't echo back).
+        POPOSLinkedServices.afterFavoritesSaved = { skipWatchSync in
+            guard !skipWatchSync else { return }
+            WatchConnectivityManager.shared.sendFavoritesIfReachable()
+        }
         WatchConnectivityManager.shared.activate()
     }
-    
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            WatchRootView()
+                .environmentObject(WatchStore.shared)
         }
     }
 }

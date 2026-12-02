@@ -6,8 +6,10 @@
 //  Extracted from ContentView.swift.
 //
 
+import FirebaseAnalytics
 import SwiftUI
 import MapKit
+import MapLibre
 import UIKit
 
 // Map Annotation
@@ -22,68 +24,11 @@ struct LocationAnnotation: Identifiable {
     }
 }
 
-// Pulse ring behind the selected map pin (Kavsoft-style carousel map tutorial)
-private struct MapCarouselPulseRingView: View {
-    var tint: Color
-    var size: CGFloat
-    @State private var animate: [Bool] = [false, false, false]
-    @State private var showView: Bool = false
-    @Environment(\.scenePhase) private var scenePhase
-
-    var body: some View {
-        ZStack {
-            if showView {
-                ZStack {
-                    ring(index: 0)
-                    ring(index: 1)
-                    ring(index: 2)
-                }
-            }
-        }
-        .onChange(of: scenePhase, initial: true) { _, newValue in
-            showView = newValue != .background
-            if showView {
-                startAnimation()
-            } else {
-                resetAnimation()
-            }
-        }
-        .onAppear {
-            showView = true
-            startAnimation()
-        }
-        .onDisappear {
-            showView = false
-            resetAnimation()
-        }
-        .frame(width: size, height: size)
-    }
-
-    private func startAnimation() {
-        for index in 0..<animate.count {
-            let delay = Double(index) * 0.2
-            withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: false).delay(delay)) {
-                animate[index] = true
-            }
-        }
-    }
-
-    private func resetAnimation() {
-        animate = [false, false, false]
-    }
-
-    @ViewBuilder
-    private func ring(index: Int) -> some View {
-        Circle()
-            .fill(tint)
-            .opacity(animate[index] ? 0 : 0.4)
-            .scaleEffect(animate[index] ? 2 : 0)
-    }
-}
-
 // Map View
 struct MapView: View {
-    @State private var cameraPosition: MapCameraPosition
+    @State private var mapCommand: POPOSMapCommand?
+    @AppStorage("popos.mapType") private var mapTypeRaw = POPOSMapType.standard.rawValue
+    @State private var cityOverview: MKCoordinateRegion
     @State private var selectedLocationID: UUID?
     @State private var detailLocation: POPOSLocation?
     @State private var isMapCarouselVisible = true
@@ -114,7 +59,41 @@ struct MapView: View {
     }
     
     init() {
-        _cameraPosition = State(initialValue: .region(Self.cityOverviewRegion(for: LocationOverrides.publicCatalog())))
+        _cityOverview = State(initialValue: Self.cityOverviewRegion(for: LocationOverrides.publicCatalog()))
+    }
+
+    private var mapType: POPOSMapType { POPOSMapType(rawValue: mapTypeRaw) ?? .standard }
+
+    private var userLocationAuthorized: Bool {
+        locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways
+    }
+
+    /// Pins for the OpenStreetMap map: green when open, red when closed or permanently closed.
+    private var mapPins: [POPOSMapPin] {
+        let now = Date()
+        return mapLocations.map { location in
+            let open = !LocationOverrides.isPermanentlyClosed(location)
+                && POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: now).isOpen == true
+            return POPOSMapPin(
+                id: location.id,
+                coordinate: coordinate(for: location),
+                isOpen: open,
+                name: location.localizedName
+            )
+        }
+    }
+
+    private func zoomMap(by delta: Double) {
+        mapCommand = POPOSMapCommand(kind: .zoomBy(delta))
+    }
+
+    private func showUserOnMap() {
+        if userLocationAuthorized {
+            locationManager.requestLocation()
+            mapCommand = POPOSMapCommand(kind: .showUser)
+        } else {
+            locationManager.requestLocationPermission()
+        }
     }
 
     private static func cityOverviewRegion(for locations: [POPOSLocation]) -> MKCoordinateRegion {
@@ -154,7 +133,8 @@ struct MapView: View {
     private func recenterOnCity() {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
             awaitingOverview = true
-            cameraPosition = .region(Self.cityOverviewRegion(for: locations))
+            cityOverview = Self.cityOverviewRegion(for: locations)
+            mapCommand = POPOSMapCommand(kind: .fit(cityOverview))
             showRecenterButton = false
         }
     }
@@ -204,6 +184,8 @@ struct MapView: View {
         filteredLocations.filter { $0.latitude != nil && $0.longitude != nil }
     }
 
+    static let carouselHeight: CGFloat = 200
+
     private var mapCarouselAnimation: Animation {
         .smooth(duration: 0.45, extraBounce: 0)
     }
@@ -211,9 +193,7 @@ struct MapView: View {
     private func focusMapOn(_ location: POPOSLocation) {
         guard let lat = location.latitude, let lon = location.longitude else { return }
         let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-        withAnimation(mapCarouselAnimation) {
-            cameraPosition = .camera(MapCamera(centerCoordinate: coordinate, distance: 3500))
-        }
+        mapCommand = POPOSMapCommand(kind: .focus(coordinate, zoom: 15.4))
     }
 
     private func reconcileSelectionAfterMapLocationsChange() {
@@ -243,22 +223,27 @@ struct MapView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
-                Map(position: $cameraPosition) {
-                    ForEach(mapLocations) { location in
-                        Annotation(location.localizedName, coordinate: coordinate(for: location)) {
-                            mapPin(for: location)
+                POPOSMapLibreView(
+                    pins: mapPins,
+                    selectedID: selectedLocationID,
+                    mapType: mapType,
+                    isDark: colorScheme == .dark,
+                    showsUserLocation: userLocationAuthorized,
+                    bottomInset: (!mapLocations.isEmpty && isMapCarouselVisible) ? Self.carouselHeight : 0,
+                    initialRegion: cityOverview,
+                    command: mapCommand,
+                    onSelect: { id in
+                        withAnimation(mapCarouselAnimation) {
+                            isMapCarouselVisible = true
+                            selectedLocationID = id
                         }
+                    },
+                    onRegionChange: { region in
+                        updateRecenterVisibility(for: region)
                     }
-                }
-                .onMapCameraChange(frequency: .onEnd) { context in
-                    updateRecenterVisibility(for: context.region)
-                }
-                .mapStyle(.standard)
-                .mapControls {
-                    MapCompass()
-                    MapUserLocationButton()
-                }
+                )
                 .ignoresSafeArea(edges: .bottom)
+                .accessibilityIdentifier("popos-map")
 
                 VStack {
                     HStack {
@@ -292,6 +277,23 @@ struct MapView: View {
                         .padding(.top, 8)
 
                         Spacer()
+
+                        VStack(alignment: .trailing, spacing: 10) {
+                            mapTypeSwitch
+
+                            Button(action: showUserOnMap) {
+                                Image(systemName: userLocationAuthorized ? "location.fill" : "location")
+                                    .font(.system(size: 18, weight: .medium))
+                                    .foregroundStyle(Color.primary)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .modifier(MapFilterGlassModifier())
+                            .accessibilityLabel("map.show_my_location".localized)
+                        }
+                        .modifier(MapControlsGlassContainer())
+                        .padding(.trailing, 16)
+                        .padding(.top, 8)
                     }
 
                     Spacer()
@@ -325,7 +327,7 @@ struct MapView: View {
                     GeometryReader { geo in
                         mapBottomCarousel(size: geo.size)
                     }
-                    .frame(height: 200)
+                    .frame(height: Self.carouselHeight)
                 }
             }
             .fullScreenCover(item: $detailLocation) { location in
@@ -366,6 +368,7 @@ struct MapView: View {
                     isOpenNowFilter: $isOpenNowFilter
                 )
             }
+            .analyticsScreen(name: "map", class: "MapView")
             .onAppear {
                 NotificationManager.shared.sendMapWelcomeNotificationIfNeeded()
 
@@ -386,39 +389,6 @@ struct MapView: View {
             latitude: location.latitude ?? 37.7749,
             longitude: location.longitude ?? -122.4194
         )
-    }
-
-    @ViewBuilder
-    private func mapPin(for location: POPOSLocation) -> some View {
-        let isSelected = location.id == selectedLocationID
-        Button {
-            withAnimation(mapCarouselAnimation) {
-                isMapCarouselVisible = true
-                selectedLocationID = location.id
-            }
-        } label: {
-            Image(systemName: "mappin.circle.fill")
-                .font(.system(size: isSelected ? 40 : 28))
-                .foregroundColor(.red)
-                .background(
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: isSelected ? 34 : 26, height: isSelected ? 34 : 26)
-                )
-                .shadow(radius: 3)
-                .animation(mapCarouselAnimation, value: isSelected)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(location.localizedName)
-        .accessibilityValue(POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: Date()).localizedSummary(at: Date()))
-        .accessibilityHint("map.select_place_hint".localized)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("map-pin-\(location.id.uuidString)")
-        .background {
-            if isSelected {
-                MapCarouselPulseRingView(tint: colorScheme == .dark ? .white : .gray, size: 76)
-            }
-        }
     }
 
     @ViewBuilder
@@ -525,12 +495,35 @@ struct MapView: View {
         .frame(width: pageSize.width, height: pageSize.height)
     }
 
+    private var mapTypeSwitch: some View {
+        HStack(spacing: 0) {
+            ForEach(POPOSMapType.allCases) { type in
+                Button {
+                    mapTypeRaw = type.rawValue
+                } label: {
+                    Image(systemName: type == .standard ? "map" : "globe.americas.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(mapType == type ? Color(.systemBackground) : Color.primary)
+                        .frame(width: 44, height: 36)
+                        .background(mapType == type ? Color.primary : Color.clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(type == .standard ? "Map" : "Satellite"))
+                .accessibilityAddTraits(mapType == type ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Color.secondary.opacity(0.2), lineWidth: 1))
+        .shadow(color: .black.opacity(0.15), radius: 6, x: 0, y: 2)
+    }
+
     @ViewBuilder
     private func mapCarouselThumbnail(for location: POPOSLocation) -> some View {
         let request = POPOSImageRequest.mapThumbnail(for: location)
         Group {
             if request.isEmpty {
-                LocationImagePlaceholderView(iconSize: 26, showSubtitle: false)
+                LocationImagePlaceholderView(iconSize: 28, showSubtitle: false, showTitle: false)
             } else {
                 POPOSPhotoView(
                     request: request,

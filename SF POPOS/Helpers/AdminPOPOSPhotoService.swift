@@ -38,6 +38,7 @@ final class AdminPOPOSPhotoService {
         }
 
         try await persist(set, for: location)
+        AdminAuditLog.record("photo", outcome: "Uploaded", targetID: location.name, title: "Uploaded photos for \(location.name)")
     }
 
     func replacePhoto(storagePath: String, with image: UIImage, for location: POPOSLocation) async throws {
@@ -61,6 +62,7 @@ final class AdminPOPOSPhotoService {
         }
 
         try await persist(set, for: location)
+        AdminAuditLog.record("photo", outcome: "Replaced", targetID: location.name, title: "Replaced photos for \(location.name)")
     }
 
     func deletePhoto(storagePath: String, for location: POPOSLocation) async throws {
@@ -97,6 +99,7 @@ final class AdminPOPOSPhotoService {
         }
 
         try await persist(set, for: location)
+        AdminAuditLog.record("photo", outcome: "Deleted", targetID: location.name, title: "Deleted photos for \(location.name)")
         await POPOSImageLoader.shared.evictCachedImage(storagePath: storagePath, imageVersion: max(set.imageVersion - 1, 0))
     }
 

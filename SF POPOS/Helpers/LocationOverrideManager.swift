@@ -188,6 +188,10 @@ class LocationOverrideManager: ObservableObject {
                 return
             }
             DispatchQueue.main.async {
+                let previous = LocationOverrides.byLocationName[locationName]
+                let wasHidden = previous?.hidden ?? false
+                let outcome = wasHidden == override.hidden ? "Updated" : (override.hidden ? "Hidden" : "Shown")
+                AdminAuditLog.record("place", outcome: outcome, targetID: locationName, title: "\(outcome) \(locationName)")
                 LocationOverrides.byLocationName[locationName] = override
                 self.lastUpdated = Date()
                 completion(.success(()))
@@ -236,7 +240,9 @@ class LocationOverrideManager: ObservableObject {
                 return
             }
             DispatchQueue.main.async {
-                LocationOverrides.byLocationName.removeValue(forKey: locationName)
+                if LocationOverrides.byLocationName.removeValue(forKey: locationName) != nil {
+                    AdminAuditLog.record("place", outcome: "Reset", targetID: locationName, title: "Reset \(locationName) to bundled defaults")
+                }
                 self.lastUpdated = Date()
                 completion(.success(()))
             }

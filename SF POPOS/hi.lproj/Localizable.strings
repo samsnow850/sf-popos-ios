@@ -295,6 +295,9 @@
 "changelog.date.september_26_2025" = "September 26, 2025";
 "changelog.date.september_27_2025" = "September 27, 2025";
 "changelog.date.september_5_2025" = "September 5, 2025";
+"changelog.section.added" = "जोड़ा गया";
+"changelog.section.improved" = "सुधारा गया";
+"changelog.section.fixed" = "ठीक किया गया";
 "changelog.section.bug_fixes" = "Bug Fixes";
 "changelog.section.new_and_improved" = "New and Improved";
 "changelog.section.new_features" = "New Features";

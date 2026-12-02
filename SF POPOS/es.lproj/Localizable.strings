@@ -295,6 +295,9 @@
 "changelog.date.september_26_2025" = "26 de septiembre de 2025";
 "changelog.date.september_27_2025" = "27 de septiembre de 2025";
 "changelog.date.september_5_2025" = "5 de septiembre de 2025";
+"changelog.section.added" = "Añadido";
+"changelog.section.improved" = "Mejorado";
+"changelog.section.fixed" = "Corregido";
 "changelog.section.bug_fixes" = "Corrección de Errores";
 "changelog.section.new_and_improved" = "Novedades y mejoras";
 "changelog.section.new_features" = "Nuevas Funciones";

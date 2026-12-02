@@ -33,30 +33,11 @@ enum WhatsNewPresentation {
         UserDefaults.standard.removeObject(forKey: lastVersionShownKey)
     }
 
-    static let releaseDate = "November 12, 2026"
-
-    static let highlights: [String] = [
-        "Improved text sizing and access details",
-        "Simpler filters and issue reporting",
-        "Accessibility and dark mode improvements"
-    ]
-
-    static let newFeatures: [String] = [
-        "Reset filters directly from Home and Map"
-    ]
-
-    static let uiImprovements: [String] = [
-        "Native controls for reporting issues",
-        "Discard confirmation protects unfinished reports",
-        "Improved layouts for larger text",
-        "Clearer access details and account screens"
-    ]
-
-    static let bugFixes: [String] = [
-        "Fixed sorting and filter reset behavior",
-        "Fixed dark mode and disabled button contrast",
-        "Improved map accessibility and permission handling"
-    ]
+    static let releaseDate = "December 2, 2026"
+    static let introduction = "Happy holidays! A little San Francisco fog never stopped us from getting festive."
+    static let featureHeading = "New Features"
+    static let feature = "Your Home Screen is getting a Christmas makeover. Open SF POPOS on iPhone or iPad from December 1 through 31 to see the new icon."
+    static let closing = "As always, thanks for exploring San Francisco’s POPOS with us. Happy POPOS hunting!"
 }
 
 private struct WhatsNewSheetHeightKey: PreferenceKey {
@@ -111,19 +92,14 @@ struct WhatsNewSheet: View {
                     .foregroundStyle(.secondary)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(WhatsNewPresentation.highlights, id: \.self) { line in
-                    HStack(alignment: .top, spacing: 8) {
-                        Text("•")
-                            .font(.body)
-                            .foregroundStyle(.secondary)
-                        Text(line)
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
+            Text(WhatsNewPresentation.introduction)
+                .fixedSize(horizontal: false, vertical: true)
+            ChangelogSection(
+                title: WhatsNewPresentation.featureHeading,
+                items: [WhatsNewPresentation.feature]
+            )
+            Text(WhatsNewPresentation.closing)
+                .fixedSize(horizontal: false, vertical: true)
 
         }
         .padding(.horizontal, 20)

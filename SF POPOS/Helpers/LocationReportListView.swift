@@ -12,24 +12,26 @@ struct LocationReportListView: View {
     @State private var errorMessage: String?
 
     @State private var searchText = ""
+    @State private var statusFilter: LocationReportStatus?
+
+    private var statusOptions: [LocationReportStatus?] { [nil, .pending, .resolved, .dismissed] }
+
+    private func statusTitle(_ status: LocationReportStatus?) -> String {
+        let count = status.map { selected in allReports.filter { $0.status == selected }.count } ?? allReports.count
+        let title = status.map { "report.status.\($0.rawValue)".localized } ?? "All"
+        return "\(title) (\(count))"
+    }
 
     private var reports: [LocationReportSubmission] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !query.isEmpty else { return allReports }
         return allReports.filter { report in
-            report.locationName.lowercased().contains(query)
+            guard statusFilter == nil || report.status == statusFilter else { return false }
+            return query.isEmpty || report.locationName.lowercased().contains(query)
                 || (report.notes?.lowercased().contains(query) ?? false)
                 || (report.reporterEmail?.lowercased().contains(query) ?? false)
                 || report.locationAddressSnapshot.lowercased().contains(query)
                 || report.reportType.rawValue.lowercased().contains(query)
         }
-    }
-
-    private var dateFormatter: DateFormatter {
-        let formatter = DateFormatter()
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
-        return formatter
     }
 
     var body: some View {
@@ -45,48 +47,38 @@ struct LocationReportListView: View {
                 } actions: {
                     Button("button.retry".localized) { loadReports() }
                 }
-            } else if allReports.isEmpty {
-                ContentUnavailableView {
-                    Label("report.admin.list.empty".localized, systemImage: "tray")
-                }
             } else {
                 List {
-                    ForEach(reports, id: \.id) { report in
-                        NavigationLink(destination: LocationReportDetailView(reportId: report.id)) {
-                            LocationReportRowView(report: report, dateFormatter: dateFormatter)
+                    AdminStatusFilters(options: statusOptions, selection: $statusFilter, title: statusTitle)
+                    Section {
+                        if reports.isEmpty {
+                            ContentUnavailableView("No reports match", systemImage: "tray")
                         }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) {
-                                deleteReport(report)
-                            } label: {
-                                Label("report.admin.delete_report".localized, systemImage: "trash")
+                        ForEach(reports, id: \.id) { report in
+                            NavigationLink(destination: LocationReportDetailView(reportId: report.id)) {
+                                LocationReportRowView(report: report)
+                            }
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    deleteReport(report)
+                                } label: {
+                                    Label("report.admin.delete_report".localized, systemImage: "trash")
+                                }
                             }
                         }
+                    } header: {
+                        Text("\(reports.count) reports").textCase(nil)
                     }
                 }
                 .listStyle(.insetGrouped)
             }
         }
         .tint(.primary)
-        .modifier(SoftHeaderScrollEdgeModifier())
         .navigationTitle("report.admin.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
         .toolbar(.hidden, for: .tabBar)
         .searchable(text: $searchText, prompt: "Search reports...")
-        .overlay {
-            if !allReports.isEmpty && reports.isEmpty {
-                ContentUnavailableView {
-                    Label("No matching reports", systemImage: "magnifyingglass")
-                } description: {
-                    Text("Try another search query.")
-                } actions: {
-                    Button("Clear Search") {
-                        searchText = ""
-                    }
-                }
-            }
-        }
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button(action: loadReports) {
@@ -132,7 +124,6 @@ struct LocationReportListView: View {
 
 private struct LocationReportRowView: View {
     let report: LocationReportSubmission
-    let dateFormatter: DateFormatter
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -144,8 +135,12 @@ private struct LocationReportRowView: View {
                 Spacer(minLength: 8)
                 statusBadge(report.status)
             }
-            Label(dateFormatter.string(from: report.submittedAt), systemImage: "calendar")
+            Text(report.notes.flatMap { $0.isEmpty ? nil : "“\($0)”" } ?? report.locationAddressSnapshot)
                 .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+            Text(report.submittedAt, style: .relative)
+                .font(.caption)
                 .foregroundStyle(.secondary)
             Label("report.admin.list.issue_count".localized(with: report.selectedIssueCount), systemImage: "list.bullet")
                 .font(.caption)
@@ -162,9 +157,6 @@ private struct LocationReportRowView: View {
             case .dismissed: return ("report.status.dismissed".localized, .secondary)
             }
         }()
-        Text(text)
-            .font(.caption2)
-            .fontWeight(.semibold)
-            .foregroundStyle(color)
+        AdminStatusBadge(title: text, tint: color)
     }
 }

@@ -14,7 +14,6 @@ enum TabValue: Int, AnimatedTabSelectionProtocol {
     case map = 1
     case favorites = 2
     case settings = 3
-    case search = 4
     case debug = 5
     
     var symbolImage: String {
@@ -23,7 +22,6 @@ enum TabValue: Int, AnimatedTabSelectionProtocol {
         case .map: return "map.fill"
         case .favorites: return "heart.fill"
         case .settings: return "gearshape.fill"
-        case .search: return "magnifyingglass"
         case .debug: return "wrench.and.screwdriver.fill"
         }
     }
@@ -34,7 +32,6 @@ enum TabValue: Int, AnimatedTabSelectionProtocol {
         case .map: return "tab.map".localized
         case .favorites: return "tab.favorites".localized
         case .settings: return "tab.settings".localized
-        case .search: return "tab.search".localized
         case .debug: return "Debug"
         }
     }

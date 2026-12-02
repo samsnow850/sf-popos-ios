@@ -122,7 +122,7 @@ struct WelcomeAuthInputShell<Content: View>: View {
             .background(
                 RoundedRectangle(cornerRadius: 10)
                     .strokeBorder(borderColor, lineWidth: 1)
-                    .background(RoundedRectangle(cornerRadius: 10).fill(Color(.systemBackground)))
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemGroupedBackground)))
             )
         }
     }

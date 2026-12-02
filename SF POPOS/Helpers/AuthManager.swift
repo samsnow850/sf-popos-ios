@@ -664,6 +664,13 @@ class AuthManager: ObservableObject {
 
     // MARK: - Sign Out
     func signOut() {
+        Task { @MainActor in
+            await PushNotificationManager.shared.prepareForSignOut()
+            completeSignOut()
+        }
+    }
+
+    private func completeSignOut() {
         do {
             // Sync favorites and visited before signing out
             if isAuthenticated {

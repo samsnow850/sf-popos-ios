@@ -16,7 +16,7 @@ public final class LocationManager: NSObject, ObservableObject, CLLocationManage
     }
     
     public func requestLocationPermission() {
-        #if os(iOS)
+        #if os(iOS) || os(watchOS)
         manager.requestWhenInUseAuthorization()
         #else
         manager.requestAlwaysAuthorization()
@@ -26,7 +26,7 @@ public final class LocationManager: NSObject, ObservableObject, CLLocationManage
     public func requestLocation() {
         let status = manager.authorizationStatus
         if status == .notDetermined {
-            #if os(iOS)
+            #if os(iOS) || os(watchOS)
             manager.requestWhenInUseAuthorization()
             #else
             manager.requestAlwaysAuthorization()
@@ -39,7 +39,7 @@ public final class LocationManager: NSObject, ObservableObject, CLLocationManage
     }
 
     private static func isLocationAuthorized(_ status: CLAuthorizationStatus) -> Bool {
-        #if os(iOS)
+        #if os(iOS) || os(watchOS)
         status == .authorizedWhenInUse || status == .authorizedAlways
         #elseif os(macOS)
         status == .authorized || status == .authorizedAlways

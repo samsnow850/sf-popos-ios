@@ -233,6 +233,15 @@ final class PlaceContributionManager: ObservableObject {
         }
     }
 
+    func latestPendingID(locationName: String) async throws -> String? {
+        let snapshot = try await db.collection("placeContributions")
+            .whereField("locationName", isEqualTo: locationName)
+            .whereField("status", isEqualTo: "pending")
+            .getDocuments()
+        return snapshot.documents.compactMap { PlaceContributionSubmission.fromFirestoreData($0.data()) }
+            .max { $0.submittedAt < $1.submittedAt }?.id
+    }
+
     func fetchAllContributions() async throws -> [PlaceContributionSubmission] {
         let snapshot = try await db.collection("placeContributions")
             .order(by: "submittedAt", descending: true)
@@ -244,6 +253,19 @@ final class PlaceContributionManager: ObservableObject {
         let snapshot = try await db.collection("placeContributions").document(id).getDocument()
         guard snapshot.exists, let data = snapshot.data() else { return nil }
         return PlaceContributionSubmission.fromFirestoreData(data)
+    }
+
+    func recordReviewDecision(id: String, part: String, approved: Bool) async throws {
+        try await db.collection("placeContributions").document(id).updateData([
+            approved ? "reviewApprovedParts" : "reviewDeniedParts": FieldValue.arrayUnion([part])
+        ])
+        let outcome = approved ? "Approved" : "Dismissed"
+        AdminAuditLog.record("contribution", outcome: outcome, targetID: id, title: "\(outcome) suggested \(part)")
+    }
+
+    func saveAdminNotes(id: String, notes: String) async throws {
+        try await db.collection("placeContributions").document(id).updateData(["adminNotes": notes])
+        AdminAuditLog.record("contribution", outcome: "Notes updated", targetID: id, title: "Updated contribution notes")
     }
 
     func updateContributionStatus(
@@ -268,6 +290,7 @@ final class PlaceContributionManager: ObservableObject {
             data["photoStoragePaths"] = [String]()
         }
         try await db.collection("placeContributions").document(id).updateData(data)
+        AdminAuditLog.record("contribution", outcome: status.rawValue.capitalized, targetID: id, title: "Updated contribution status")
     }
 
     /// Clears pending photo paths after they have been published (or discarded) without
@@ -305,6 +328,7 @@ final class PlaceContributionManager: ObservableObject {
     func deleteContribution(id: String, photoStoragePaths: [String]) async throws {
         await deleteStoragePaths(photoStoragePaths)
         try await db.collection("placeContributions").document(id).delete()
+        AdminAuditLog.record("contribution", outcome: "Deleted", targetID: id, title: "Deleted place contribution")
     }
 
     func deletePendingPhotos(_ paths: [String]) async {

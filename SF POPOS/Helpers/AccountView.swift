@@ -353,20 +353,15 @@ struct AccountView: View {
                 }
                 .ignoresSafeArea()
             }
-            .fullScreenCover(isPresented: $showDeleteAccountSheet) {
+            .sheet(isPresented: $showDeleteAccountSheet) {
                 UnifiedDeleteAccountSheetView(
                     providers: deleteReauthProviderChoices,
                     userEmail: emailAddress,
                     onAccountDeleted: {
                         showDeleteAccountSheet = false
                         dismiss()
-                    },
-                    onDismiss: {
-                        showDeleteAccountSheet = false
                     }
                 )
-                .presentationBackground(.clear)
-                .persistentSystemOverlays(.hidden)
             }
             .neutralAlerts { host in
                 host
@@ -1285,17 +1280,16 @@ fileprivate final class KeyboardObserver: ObservableObject {
     }
 }
 
-fileprivate struct CustomAlertData: Identifiable {
-    let id = UUID()
+private struct DeleteVerificationError {
     let title: String
     let message: String
 }
 
-fileprivate struct UnifiedDeleteAccountSheetView: View {
+/// Shared by Account and Settings → Reset, so deleting an account is the same flow from both places.
+struct UnifiedDeleteAccountSheetView: View {
     var providers: [String] = []
     let userEmail: String?
     let onAccountDeleted: () -> Void
-    let onDismiss: () -> Void
 
     enum Step {
         case confirm
@@ -1304,15 +1298,14 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
     }
 
     @ObservedObject private var authManager = AuthManager.shared
-    @Environment(\.colorScheme) private var colorScheme
-    @StateObject private var keyboard = KeyboardObserver()
+    @Environment(\.dismiss) private var dismiss
 
     @State private var step: Step = .confirm
-    @State private var animate = false
+    @State private var contentHeight: CGFloat = 240
     @State private var countdownRemaining = 3
     @State private var password = ""
     @State private var isVerifying = false
-    @State private var customAlert: CustomAlertData? = nil
+    @State private var verificationError: DeleteVerificationError?
     @FocusState private var isPasswordFieldFocused: Bool
 
     private var displayProviders: [String] {
@@ -1339,21 +1332,8 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Rectangle()
-                .fill(.black.opacity(animate ? 0.4 : 0))
-                .ignoresSafeArea()
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if customAlert != nil {
-                        customAlert = nil
-                    } else if !isVerifying {
-                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                        dismissWithAnimation()
-                    }
-                }
-
-            VStack(spacing: 16) {
+        ScrollView {
+            VStack(spacing: 14) {
                 switch step {
                 case .confirm:
                     confirmView
@@ -1363,114 +1343,72 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
                     enterPasswordView
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 26)
             .padding(.horizontal, 20)
-            .padding(.bottom, 22)
-            .compositingGroup()
-            .geometryGroup()
-            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 38, style: .continuous))
-            .overlay {
-                if colorScheme == .dark {
-                    RoundedRectangle(cornerRadius: 38, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
+            .padding(.bottom, 20)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                ceil(proxy.size.height)
+            } action: { height in
+                guard height > 0 else { return }
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    contentHeight = height
                 }
-            }
-            .padding(.horizontal, 10)
-            .padding(.bottom, keyboard.keyboardHeight > 0 ? (keyboard.keyboardHeight + 10) : 16)
-            .offset(y: animate ? 0 : 350)
-            .opacity(animate ? 1 : 0)
-            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: step)
-            .animation(.easeOut(duration: 0.25), value: keyboard.keyboardHeight)
-
-            if let alert = customAlert {
-                ZStack {
-                    Color.black.opacity(0.45)
-                        .ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            customAlert = nil
-                        }
-
-                    VStack(spacing: 16) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 38))
-                            .foregroundStyle(.red)
-
-                        Text(alert.title)
-                            .font(.headline.bold())
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.primary)
-
-                        Text(alert.message)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        Button {
-                            customAlert = nil
-                        } label: {
-                            Text("button.ok".localized)
-                                .foregroundStyle(.white)
-                                .fontWeight(.semibold)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Color.red.gradient)
-                                .clipShape(.capsule)
-                        }
-                        .padding(.top, 4)
-                    }
-                    .padding(24)
-                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    .overlay {
-                        if colorScheme == .dark {
-                            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                                .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
-                        }
-                    }
-                    .padding(.horizontal, 36)
-                    .shadow(color: Color.black.opacity(0.2), radius: 20, x: 0, y: 10)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
-                }
-                .transition(.opacity)
-                .animation(.spring(response: 0.3, dampingFraction: 0.8), value: customAlert != nil)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onAppear {
-            withAnimation(.spring(response: 0.38, dampingFraction: 0.85)) {
-                animate = true
-            }
-            Task { @MainActor in
-                countdownRemaining = 3
-                for _ in 0..<3 {
-                    try? await Task.sleep(for: .seconds(1))
-                    countdownRemaining = max(0, countdownRemaining - 1)
-                }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(contentHeight)])
+        .presentationDragIndicator(.visible)
+        .presentationContentInteraction(.scrolls)
+        .interactiveDismissDisabled(isVerifying)
+        .alert(
+            verificationError?.title ?? "",
+            isPresented: Binding(
+                get: { verificationError != nil },
+                set: { if !$0 { verificationError = nil } }
+            ),
+            presenting: verificationError
+        ) { _ in
+            Button("button.ok".localized, role: .cancel) {}
+        } message: { error in
+            Text(error.message)
+        }
+        .task {
+            while countdownRemaining > 0 {
+                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                countdownRemaining -= 1
             }
         }
     }
 
+    private func stepTitle(_ key: String, icon: String) -> some View {
+        Label {
+            Text(key.localized)
+                .foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: icon)
+                .foregroundStyle(.red)
+        }
+        .font(.title3.bold())
+        .accessibilityAddTraits(.isHeader)
+    }
+
     @ViewBuilder
     private var confirmView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text("account.delete_account.sheet_title".localized)
-                .font(.title2.bold())
+        VStack(alignment: .leading, spacing: 8) {
+            stepTitle("account.delete_account.sheet_title", icon: "exclamationmark.triangle.fill")
 
             Text("account.delete_account.message".localized)
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, 6)
 
         HStack(spacing: 8) {
             Button {
-                dismissWithAnimation()
+                dismiss()
             } label: {
                 Text("button.cancel".localized)
                     .foregroundStyle(Color.primary)
@@ -1505,22 +1443,24 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
 
     @ViewBuilder
     private var pickProviderView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "shield.lefthalf.filled")
-                .font(.system(size: 34))
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text("account.delete_account.verify_title".localized)
-                .font(.title2.bold())
+        VStack(alignment: .leading, spacing: 8) {
+            stepTitle("account.delete_account.verify_title", icon: "shield.lefthalf.filled")
 
             Text("account.delete_account.verify_message".localized)
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
 
-        VStack(spacing: 10) {
-            ForEach(displayProviders, id: \.self) { providerID in
+        VStack(spacing: 0) {
+            let methods = displayProviders
+            ForEach(methods, id: \.self) { providerID in
+                if providerID != methods.first {
+                    Divider()
+                        .padding(.leading, 52)
+                }
+
                 Button {
                     selectProvider(providerID)
                 } label: {
@@ -1560,13 +1500,14 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
                             .foregroundStyle(.tertiary)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(isVerifying)
             }
         }
+        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 16))
 
         if isVerifying {
             HStack(spacing: 10) {
@@ -1586,7 +1527,7 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
                     step = .confirm
                 }
             } label: {
-                Text("Back")
+                Text("button.back".localized)
                     .foregroundStyle(Color.primary)
                     .fontWeight(.medium)
                     .lineLimit(1)
@@ -1599,7 +1540,7 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
             .disabled(isVerifying)
 
             Button {
-                dismissWithAnimation()
+                dismiss()
             } label: {
                 Text("button.cancel".localized)
                     .foregroundStyle(Color.primary)
@@ -1617,22 +1558,22 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
 
     @ViewBuilder
     private var enterPasswordView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Image(systemName: "lock.shield.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(.red)
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            Text("account.delete_account.enter_password".localized)
-                .font(.title2.bold())
+        VStack(alignment: .leading, spacing: 8) {
+            stepTitle("account.delete_account.enter_password", icon: "lock.fill")
 
             Text("Enter your password to verify your identity before deleting your account.")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             SecureField("account.delete_account.enter_password".localized, text: $password)
                 .textFieldStyle(.plain)
                 .focused($isPasswordFieldFocused)
+                .textContentType(.password)
+                .task {
+                    guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+                    isPasswordFieldFocused = true
+                }
                 .submitLabel(.done)
                 .onSubmit {
                     submitPassword()
@@ -1646,13 +1587,12 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
         HStack(spacing: 8) {
             Button {
                 isPasswordFieldFocused = false
-                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
                     password = ""
                     step = .pickProvider
                 }
             } label: {
-                Text("Back")
+                Text("button.back".localized)
                     .foregroundStyle(Color.primary)
                     .fontWeight(.medium)
                     .lineLimit(1)
@@ -1691,18 +1631,14 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
     }
 
     private func selectProvider(_ providerID: String) {
+        guard !isVerifying else { return }
         if providerID == EmailAuthProviderID {
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-                step = .enterPassword
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    isPasswordFieldFocused = true
-                }
-            }
+            step = .enterPassword
             return
         }
 
         guard let presenter = AuthPresentationBridge.topViewController() else {
-            customAlert = CustomAlertData(
+            verificationError = DeleteVerificationError(
                 title: "Failed to verify your identity",
                 message: "Unable to present verification. Please try again."
             )
@@ -1717,12 +1653,10 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
             isVerifying = false
             switch result {
             case .success:
-                dismissWithAnimation {
-                    onAccountDeleted()
-                }
+                onAccountDeleted()
             case .failure:
                 step = .pickProvider
-                customAlert = CustomAlertData(
+                verificationError = DeleteVerificationError(
                     title: "Failed to verify your identity",
                     message: "Verification was cancelled or could not be completed. Please try again."
                 )
@@ -1734,11 +1668,10 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
         guard !password.isEmpty, !isVerifying else { return }
         isVerifying = true
         isPasswordFieldFocused = false
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 
         guard let presenter = AuthPresentationBridge.topViewController() else {
             isVerifying = false
-            customAlert = CustomAlertData(
+            verificationError = DeleteVerificationError(
                 title: "Failed to verify your identity",
                 message: "Unable to present verification. Please try again."
             )
@@ -1753,9 +1686,7 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
             isVerifying = false
             switch result {
             case .success:
-                dismissWithAnimation {
-                    onAccountDeleted()
-                }
+                onAccountDeleted()
             case .failure(let error):
                 let errorMsg = AuthManager.shared.errorMessage ?? error.localizedDescription
                 let userFriendlyMsg: String
@@ -1764,21 +1695,11 @@ fileprivate struct UnifiedDeleteAccountSheetView: View {
                 } else {
                     userFriendlyMsg = errorMsg
                 }
-                customAlert = CustomAlertData(
+                verificationError = DeleteVerificationError(
                     title: "Failed to verify your identity",
                     message: userFriendlyMsg
                 )
             }
-        }
-    }
-
-    private func dismissWithAnimation(completion: (() -> Void)? = nil) {
-        withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
-            animate = false
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.28) {
-            onDismiss()
-            completion?()
         }
     }
 }

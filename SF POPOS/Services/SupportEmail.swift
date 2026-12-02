@@ -37,8 +37,8 @@ enum SupportEmailTopic: String, CaseIterable, Identifiable {
 
 enum SupportEmail {
     static let address = "support@snowstudios.app"
-    /// Opened in the in-app browser when no mail app can take the draft.
-    static let fallbackPageURL = URL(string: "https://snowstudios.app/apps/sf-popos")!
+    /// The SF POPOS contact page, opened in the in-app browser.
+    static let contactPageURL = URL(string: "https://snowstudios.app/sf-popos/contact")!
 
     /// Mail apps we can hand a draft to. Gmail and Outlook schemes are declared in
     /// `LSApplicationQueriesSchemes` so `canOpenURL` can detect them.
@@ -163,81 +163,24 @@ struct MailComposeView: UIViewControllerRepresentable {
     }
 }
 
-/// Always asks which mail app to use before opening a prefilled support email.
+/// Contact now opens the SF POPOS contact page in the in-app browser (no email composer).
 private struct SupportEmailComposerModifier: ViewModifier {
     @Binding var topic: SupportEmailTopic?
-    @State private var choosingAppFor: SupportEmailTopic?
-    @State private var mailDraft: SupportMailDraft?
-    @State private var fallbackURL: URL?
+    @State private var contactURL: URL?
 
     func body(content: Content) -> some View {
         content
             .onChange(of: topic) { _, newValue in
-                guard let newValue else { return }
+                guard newValue != nil else { return }
                 topic = nil
-                choosingAppFor = newValue
+                contactURL = SupportEmail.contactPageURL
             }
-            .inAppSafariSheet(url: $fallbackURL)
-            .sheet(item: $mailDraft) { draft in
-                MailComposeView(draft: draft) {
-                    mailDraft = nil
-                }
-            }
-            .neutralAlerts { host in
-                host
-                    .alert(
-                        "support.contact.title".localized,
-                        isPresented: Binding(get: { choosingAppFor != nil }, set: { if !$0 { choosingAppFor = nil } }),
-                        presenting: choosingAppFor
-                    ) { value in
-                        Button("support.email.app.mail".localized) { openMail(topic: value) }
-                        Button("Gmail") { openGmail(topic: value) }
-                            .disabled(!SupportEmail.MailApp.gmail.isInstalled)
-                        Button("button.cancel".localized, role: .cancel) {}
-                    } message: { _ in
-                        Text("support.contact.message".localized)
-                    }
-            }
-    }
-
-    @MainActor
-    private func openMail(topic: SupportEmailTopic) {
-        if MFMailComposeViewController.canSendMail() {
-            let draft = SupportMailDraft(
-                to: SupportEmail.address,
-                subject: SupportEmail.subject(for: topic),
-                body: SupportEmail.body(for: topic)
-            )
-            // Allow alert dismissal animation to complete before presenting sheet
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                mailDraft = draft
-            }
-        } else {
-            // Fallback to mailto: scheme if in-app mail compose has no accounts configured
-            if let url = SupportEmail.MailApp.mail.composeURL(subject: SupportEmail.subject(for: topic), body: SupportEmail.body(for: topic)),
-               UIApplication.shared.canOpenURL(url) {
-                UIApplication.shared.open(url)
-            } else {
-                fallbackURL = SupportEmail.fallbackPageURL
-            }
-        }
-    }
-
-    @MainActor
-    private func openGmail(topic: SupportEmailTopic) {
-        guard let url = SupportEmail.MailApp.gmail.composeURL(subject: SupportEmail.subject(for: topic), body: SupportEmail.body(for: topic)) else {
-            fallbackURL = SupportEmail.fallbackPageURL
-            return
-        }
-        UIApplication.shared.open(url) { success in
-            guard !success else { return }
-            DispatchQueue.main.async { fallbackURL = SupportEmail.fallbackPageURL }
-        }
+            .inAppSafariSheet(url: $contactURL)
     }
 }
 
 extension View {
-    /// Setting `topic` offers Mail / Gmail / Cancel before opening a prefilled support email.
+    /// Setting `topic` opens the SF POPOS contact page (https://snowstudios.app/sf-popos/contact).
     func supportEmailComposer(topic: Binding<SupportEmailTopic?>) -> some View {
         modifier(SupportEmailComposerModifier(topic: topic))
     }

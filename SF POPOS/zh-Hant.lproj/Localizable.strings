@@ -295,6 +295,9 @@
 "changelog.date.september_26_2025" = "September 26, 2025";
 "changelog.date.september_27_2025" = "September 27, 2025";
 "changelog.date.september_5_2025" = "September 5, 2025";
+"changelog.section.added" = "新增";
+"changelog.section.improved" = "改進";
+"changelog.section.fixed" = "修正";
 "changelog.section.bug_fixes" = "錯誤修正";
 "changelog.section.new_and_improved" = "新功能與改進";
 "changelog.section.new_features" = "新功能";

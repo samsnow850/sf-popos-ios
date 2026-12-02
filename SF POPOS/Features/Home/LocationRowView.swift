@@ -10,176 +10,78 @@ import SwiftUI
 import POPOSShared
 
 struct LocationRowView: View {
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let location: POPOSLocation
     @ObservedObject var locationManager: LocationManager
     @ObservedObject private var favoritesManager = FavoritesManager.shared
     @ObservedObject private var overrideManager = LocationOverrideManager.shared
     /// Observed so cards fill in as soon as cloud image metadata arrives.
     @ObservedObject private var imageMetadata = POPOSImageMetadataService.shared
-    @State private var showReviewDetails = false
     @State private var statusDate = Date()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
 
-    // Check if this location is permanently closed
-    private var isPermanentlyClosed: Bool {
-        _ = overrideManager.lastUpdated
-        return LocationOverrides.isPermanentlyClosed(location)
-    }
-
-    private var displayHours: String {
-        _ = overrideManager.lastUpdated
-        return localizeHours(LocationOverrides.effectiveHours(for: location))
-    }
+    private static let heroHeight: CGFloat = 185
+    private static let cornerRadius: CGFloat = 16
 
     /// Photo shown on the card. Empty when this POPOS has no photos or an admin hid them.
     private var imageRequest: POPOSImageRequest {
         POPOSImageRequest.card(for: location)
     }
 
-    private var highlightedAmenities: [AmenityListFilterOption] {
-        let priority: [AmenityListFilterOption] = [
-            .indoor, .outdoorWifi, .restrooms, .food, .outdoor, .seating
-        ]
-        return Array(priority.filter {
-            matchesAmenityListFilter(location, $0)
-        }.prefix(2))
+    private var distanceText: String? {
+        guard let userLocation = locationManager.location,
+              locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
+              let distance = calculateDistance(from: userLocation, to: location) else { return nil }
+        return formatDistance(distance)
     }
 
-    private var identityLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-    }
-
-    private var amenitiesLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 8))
+    private var eyebrow: String {
+        let area = getAreaForLocation(location).localizedTitle
+        let type = (location.localizedType ?? "").trimmingCharacters(in: .whitespaces)
+        return [type.isEmpty ? "POPOS" : type, area].joined(separator: " · ").uppercased()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Image
-            ZStack {
-                if imageRequest.isEmpty {
-                    LocationImagePlaceholderView()
-                        .frame(height: 180)
-                        .cornerRadius(12, corners: [.topLeft, .topRight])
-                } else {
-                    POPOSPhotoView(
-                        request: imageRequest,
-                        accessibilityDescription: "popos.image.accessibility".localized(with: location.localizedName)
-                    )
-                    .frame(height: 180)
-                    .clipped()
-                    .cornerRadius(12, corners: [.topLeft, .topRight])
-                }
+        _ = overrideManager.lastUpdated
+        let info = PlaceStatusInfo.evaluate(location, at: statusDate)
+        let isFavorite = favoritesManager.isFavorite(location)
 
-                // Heart button overlay in top right
-                VStack {
-                    HStack {
-                        Spacer()
-                        Button(action: {
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-                                favoritesManager.toggleFavorite(location)
-                            }
-                        }) {
-                            Image(systemName: favoritesManager.isFavorite(location) ? "heart.fill" : "heart")
-                                .font(.system(size: 24, weight: .semibold))
-                                .foregroundColor(favoritesManager.isFavorite(location) ? .red : .white)
-                                .frame(width: 44, height: 44)
-                                .background(.black.opacity(0.45), in: Circle())
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .accessibilityLabel((favoritesManager.isFavorite(location) ? "place.remove_saved" : "place.save").localized)
-                        .accessibilityValue(favoritesManager.isFavorite(location) ? "place.saved".localized : "")
-                        .padding(10)
-                    }
-                    Spacer()
-                }
-            }
+        return VStack(alignment: .leading, spacing: 0) {
+            hero(info: info, isFavorite: isFavorite)
 
-            // Content below image with lighter background
-            VStack(alignment: .leading, spacing: 10) {
-                // Name and Status in same row
-                identityLayout {
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(eyebrow)
+                        .font(.system(size: 12, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                     Text(location.localizedName)
-                        .font(.headline)
-                        .foregroundColor(.primary)
-
-                    if !dynamicTypeSize.isAccessibilitySize { Spacer() }
-
-                    HStack(spacing: 8) {
-                        // Rating display - compact, next to title
-                        if let rating = location.rating, location.reviewCount != nil {
-                            Button(action: {
-                                showReviewDetails = true
-                            }) {
-                                HStack(spacing: 4) {
-                                    Text(String(format: "%.1f", rating))
-                                        .font(.system(size: 14, weight: .semibold))
-                                        .foregroundColor(.primary)
-
-                                    Image(systemName: "star.fill")
-                                        .font(.system(size: 12))
-                                        .foregroundColor(.yellow)
-                                }
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
-
-                        // Open/Closed status button - aligned with name
-                        statusBadge(at: statusDate)
-                    }
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
-                // Address, Distance, Hours
-                VStack(alignment: .leading, spacing: 8) {
-                    // Address
-                    Text(location.address.components(separatedBy: ",").first ?? location.address)
-                        .font(.subheadline)
-                        .foregroundColor(.primary)
+                PlaceReviewsWebsiteRow(location: location)
 
-                    // Distance with map icon - only show if location is available and authorized
-                    if let userLocation = locationManager.location,
-                       locationManager.authorizationStatus == .authorizedWhenInUse || locationManager.authorizationStatus == .authorizedAlways,
-                       let distance = calculateDistance(from: userLocation, to: location) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "mappin.circle.fill")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                            Text(formatDistance(distance))
-                                .font(.subheadline)
-                                .foregroundColor(.secondary)
-                        }
-                    }
-
-                    // Hours - clean and simple
-                    hoursSummary(at: statusDate)
-
-                    if !highlightedAmenities.isEmpty {
-                        amenitiesLayout {
-                            ForEach(highlightedAmenities, id: \.self) { amenity in
-                                Label(amenity.localizedTitle, systemImage: amenity.systemImageName)
-                                    .font(.caption.weight(.medium))
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(Color(.secondarySystemBackground))
-                                    .clipShape(Capsule(style: .continuous))
-                            }
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 6) {
+                    metaRow(symbol: "mappin.and.ellipse", text: location.address.components(separatedBy: ",").first ?? location.address)
+                    metaRow(symbol: "clock", text: info.hoursLine(for: location, at: statusDate))
                 }
+
+                PlaceAmenityChipsView(chips: PlaceAmenities.chips(for: location))
             }
             .padding(16)
-            .background(Color(.systemGray6).opacity(0.5)) // Lighter background to distinguish cards
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.1), radius: 8, x: 0, y: 2)
+        .background(colorScheme == .dark ? Color(red: 0x18 / 255, green: 0x19 / 255, blue: 0x1B / 255) : Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
+                .strokeBorder(colorScheme == .dark ? Color(red: 0x2B / 255, green: 0x2D / 255, blue: 0x31 / 255) : Color(red: 0xE6 / 255, green: 0xE8 / 255, blue: 0xEC / 255), lineWidth: 1)
+        }
+        .shadow(color: Color.black.opacity(0.06), radius: 8, x: 0, y: 2)
         .onAppear { statusDate = Date() }
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { date in
             statusDate = date
@@ -189,34 +91,65 @@ struct LocationRowView: View {
                 statusDate = Date()
             }
         }
-        .sheet(isPresented: $showReviewDetails) {
-            if let rating = location.rating, let reviewCount = location.reviewCount {
-                ReviewDetailsSheet(rating: rating, reviewCount: reviewCount)
+    }
+
+    private func hero(info: PlaceStatusInfo, isFavorite: Bool) -> some View {
+        ZStack {
+            if imageRequest.isEmpty {
+                LocationImagePlaceholderView()
+            } else {
+                POPOSPhotoView(
+                    request: imageRequest,
+                    accessibilityDescription: "popos.image.accessibility".localized(with: location.localizedName)
+                )
             }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Self.heroHeight)
+        .clipped()
+        .overlay(alignment: .top) {
+            HStack(alignment: .center, spacing: 8) {
+                PlaceStatusPill(info: info)
+                Spacer(minLength: 8)
+                if let distanceText {
+                    PlaceDistancePill(text: distanceText)
+                }
+            }
+            .padding(12)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Button {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
+                    favoritesManager.toggleFavorite(location)
+                }
+            } label: {
+                Image(systemName: isFavorite ? "heart.fill" : "heart")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(isFavorite ? Color(red: 1, green: 0.23, blue: 0.19) : .white)
+                    .frame(width: 34, height: 34)
+                    .background(Color(red: 17 / 255, green: 24 / 255, blue: 39 / 255).opacity(0.72), in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(7)
+            .accessibilityLabel((isFavorite ? "place.remove_saved" : "place.save").localized)
+            .accessibilityValue(isFavorite ? "place.saved".localized : "")
         }
     }
 
-    private func hoursSummary(at date: Date) -> some View {
-        let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date)
-        return Text(isPermanentlyClosed || (status == .unknown && !displayHours.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) ? displayHours : status.localizedSummary(at: date))
-            .font(.caption)
-            .foregroundColor(.secondary)
-            .lineLimit(2)
+    private func metaRow(symbol: String, text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: symbol)
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+                .frame(width: 16)
+            Text(text)
+                .font(.system(size: 14))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
     }
-
-    private func statusBadge(at date: Date) -> some View {
-        let status = POPOSHoursStatus.evaluate(LocationOverrides.effectiveHours(for: location), at: date)
-        let unknown = !isPermanentlyClosed && status.isOpen == nil
-        return Text(isPermanentlyClosed ? "status.permanently_closed".localized : (unknown ? "status.hours_unknown".localized : (status.isOpen == true ? "status.open".localized : "status.closed".localized)))
-            .font(.caption.weight(.semibold))
-            .foregroundColor(unknown ? .secondary : (status.isOpen == true && !isPermanentlyClosed ? .green : .secondary))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(status.isOpen == true && !isPermanentlyClosed ? Color.green.opacity(0.12) : Color(.secondarySystemBackground))
-            .cornerRadius(8)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
 }
 
 /// Small discovery preview; the full card remains available in the catalog below.

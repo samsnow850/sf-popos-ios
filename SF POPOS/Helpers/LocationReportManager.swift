@@ -244,6 +244,15 @@ class LocationReportManager: ObservableObject {
         ), completion: completion)
     }
 
+    func latestPendingID(locationName: String) async throws -> String? {
+        let snapshot = try await db.collection("locationReports")
+            .whereField("locationName", isEqualTo: locationName)
+            .whereField("status", isEqualTo: "pending")
+            .getDocuments()
+        return snapshot.documents.compactMap { LocationReportSubmission.fromFirestoreData($0.data()) }
+            .max { $0.submittedAt < $1.submittedAt }?.id
+    }
+
     func fetchAllReports(completion: @escaping (Result<[LocationReportSubmission], Error>) -> Void) {
         db.collection("locationReports")
             .order(by: "submittedAt", descending: true)
@@ -273,6 +282,17 @@ class LocationReportManager: ObservableObject {
         }
     }
 
+    func saveAdminNotes(id: String, notes: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        db.collection("locationReports").document(id).updateData(["adminNotes": notes]) { error in
+            if let error {
+                completion(.failure(error))
+            } else {
+                AdminAuditLog.record("report", outcome: "Notes updated", targetID: id, title: "Updated report notes")
+                completion(.success(()))
+            }
+        }
+    }
+
     func updateReportStatus(
         id: String,
         status: LocationReportStatus,
@@ -288,6 +308,10 @@ class LocationReportManager: ObservableObject {
                 data["resolvedBy"] = uid
             }
         }
+        if status == .pending {
+            data["resolvedAt"] = FieldValue.delete()
+            data["resolvedBy"] = FieldValue.delete()
+        }
         if let adminNotes {
             data["adminNotes"] = adminNotes
         }
@@ -296,6 +320,7 @@ class LocationReportManager: ObservableObject {
             if let error = error {
                 completion(.failure(error))
             } else {
+                AdminAuditLog.record("report", outcome: status.rawValue.capitalized, targetID: id, title: "Updated location report")
                 completion(.success(()))
             }
         }
@@ -306,6 +331,7 @@ class LocationReportManager: ObservableObject {
             if let error = error {
                 completion(.failure(error))
             } else {
+                AdminAuditLog.record("report", outcome: "Deleted", targetID: id, title: "Deleted location report")
                 completion(.success(()))
             }
         }

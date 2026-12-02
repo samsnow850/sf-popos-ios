@@ -9,10 +9,21 @@
 import SwiftUI
 import UIKit
 import UserNotifications
+import FirebaseAuth
 
 // Notification Center Delegate to handle foreground notifications
 class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        if let recipient = notification.request.content.userInfo["userId"] as? String,
+           recipient != Auth.auth().currentUser?.uid {
+            completionHandler([])
+            return
+        }
+        if notification.request.trigger is UNPushNotificationTrigger,
+           UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool == false {
+            completionHandler([])
+            return
+        }
         // Watch handoffs are confirmed with an in-app alert while in the foreground
         if notification.request.content.categoryIdentifier == WidgetURLHandler.watchHandoffCategory {
             completionHandler([])
@@ -27,6 +38,7 @@ class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     }
     
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in PushNotificationRouter.shared.open(userInfo: response.notification.request.content.userInfo) }
         // Handle when user interacts with a notification
         print("User interacted with notification: \(response.notification.request.content.title)")
         if let name = response.notification.request.content.userInfo[WidgetURLHandler.watchHandoffNameKey] as? String {
@@ -226,44 +238,10 @@ class NotificationManager: ObservableObject {
     
     /// Check if user has been inactive and schedule re-engagement notification if needed
     func checkAndScheduleReEngagementNotification() {
-        // Check notification authorization status first
-        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
-            guard let self = self else { return }
-            
-            // Only proceed if notifications are authorized
-            guard settings.authorizationStatus == .authorized else {
-                return
-            }
-            
-            // Get last app open time
-            guard let lastOpenTime = self.getLastAppOpenTime() else {
-                // First time opening, just track it
-                self.updateLastAppOpenTime()
-                return
-            }
-            
-            // Calculate days since last open
-            let daysSinceLastOpen = Calendar.current.dateComponents([.day], from: lastOpenTime, to: Date()).day ?? 0
-            
-            // Only send notification if it's been at least 7 days (1 week)
-            guard daysSinceLastOpen >= 7 else {
-                return
-            }
-            
-            // Check when we last sent a re-engagement notification
-            if let lastNotificationTime = UserDefaults.standard.object(forKey: self.lastReEngagementNotificationKey) as? Date {
-                // Don't send another notification if we sent one in the last 14 days (avoid spamming)
-                let daysSinceLastNotification = Calendar.current.dateComponents([.day], from: lastNotificationTime, to: Date()).day ?? 0
-                if daysSinceLastNotification < 14 {
-                    return
-                }
-            }
-            
-            // Schedule the notification
-            self.scheduleReEngagementNotification()
-        }
+        // Remote reminders now come from the shared, account-level Firebase policy.
+        cancelPendingReEngagementNotifications()
     }
-    
+
     /// Schedule a re-engagement notification with a random message
     private func scheduleReEngagementNotification() {
         // Pick a random message from our collection

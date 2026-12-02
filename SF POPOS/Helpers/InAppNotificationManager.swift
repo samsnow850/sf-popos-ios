@@ -2,7 +2,7 @@
 //  InAppNotificationManager.swift
 //  SF POPOS
 //
-//  In-app (not remote push) notifications for contribution triage outcomes.
+//  Firestore inbox for submission receipts, review outcomes and occasional reminders.
 //
 
 import Foundation
@@ -13,6 +13,10 @@ enum InAppNotificationType: String {
     case contributionApproved
     case contributionDenied
     case contributionPartial
+    case submissionReceived
+    case reportResolved
+    case reportDismissed
+    case inactivityReminder
 }
 
 struct InAppNotificationItem: Identifiable {
@@ -24,6 +28,11 @@ struct InAppNotificationItem: Identifiable {
     let locationName: String?
     let createdAt: Date
     let read: Bool
+    var details: String? = nil
+    var submissionId: String? = nil
+    var submissionKind: String? = nil
+    var approvedParts: [String] = []
+    var deniedParts: [String] = []
 
     static func fromFirestoreData(_ data: [String: Any], id: String) -> InAppNotificationItem? {
         guard let typeRaw = data["type"] as? String,
@@ -41,7 +50,12 @@ struct InAppNotificationItem: Identifiable {
             contributionId: data["contributionId"] as? String,
             locationName: data["locationName"] as? String,
             createdAt: createdAt,
-            read: data["read"] as? Bool ?? false
+            read: data["read"] as? Bool ?? false,
+            details: data["details"] as? String,
+            submissionId: data["submissionId"] as? String,
+            submissionKind: data["submissionKind"] as? String,
+            approvedParts: data["approvedParts"] as? [String] ?? [],
+            deniedParts: data["deniedParts"] as? [String] ?? []
         )
     }
 }
@@ -64,15 +78,23 @@ final class InAppNotificationManager: ObservableObject {
             .order(by: "createdAt", descending: true)
             .limit(to: 50)
             .addSnapshotListener { [weak self] snapshot, _ in
-                guard let self else { return }
+                guard let self, Auth.auth().currentUser?.uid == userId else { return }
                 let items = snapshot?.documents.compactMap {
                     InAppNotificationItem.fromFirestoreData($0.data(), id: $0.documentID)
                 } ?? []
                 Task { @MainActor in
-                    self.notifications = items
-                    self.unreadCount = items.filter { !$0.read }.count
+                    guard Auth.auth().currentUser?.uid == userId else { return }
+                    self.notifications = Self.removeLegacyDuplicates(items)
+                    self.unreadCount = self.notifications.filter { !$0.read }.count
                 }
             }
+    }
+
+    private static func removeLegacyDuplicates(_ items: [InAppNotificationItem]) -> [InAppNotificationItem] {
+        let reviewed = Set(items.filter { $0.id.hasPrefix("review_contribution_") }.compactMap(\.contributionId))
+        return items.filter { item in
+            item.id.hasPrefix("review_") || item.id.hasPrefix("received_") || item.contributionId.map { !reviewed.contains($0) } ?? true
+        }
     }
 
     func stopListening() {
@@ -100,44 +122,4 @@ final class InAppNotificationManager: ObservableObject {
         try? await batch.commit()
     }
 
-    /// Admin-only: write an outcome notification for a contributor.
-    func notifyContributor(
-        userId: String,
-        type: InAppNotificationType,
-        contributionId: String,
-        locationName: String
-    ) async throws {
-        let (title, body) = Self.copy(for: type, locationName: locationName)
-        let ref = db.collection("users").document(userId).collection("notifications").document()
-        try await ref.setData([
-            "id": ref.documentID,
-            "type": type.rawValue,
-            "title": title,
-            "body": body,
-            "contributionId": contributionId,
-            "locationName": locationName,
-            "createdAt": FieldValue.serverTimestamp(),
-            "read": false
-        ])
-    }
-
-    private static func copy(for type: InAppNotificationType, locationName: String) -> (String, String) {
-        switch type {
-        case .contributionApproved:
-            return (
-                "notification.contribution.approved.title".localized,
-                "notification.contribution.approved.body".localized(with: locationName)
-            )
-        case .contributionDenied:
-            return (
-                "notification.contribution.denied.title".localized,
-                "notification.contribution.denied.body".localized(with: locationName)
-            )
-        case .contributionPartial:
-            return (
-                "notification.contribution.partial.title".localized,
-                "notification.contribution.partial.body".localized(with: locationName)
-            )
-        }
-    }
 }

@@ -302,10 +302,15 @@
 "changelog.date.may_7_2026" = "May 7, 2026";
 "changelog.date.november_13_2024" = "November 13, 2024";
 "changelog.date.november_14_2024" = "November 14, 2024";
+"changelog.date.november_14_2026" = "November 14, 2026";
+"changelog.date.november_12_2026" = "November 12, 2026";
 "changelog.date.november_25_2025" = "November 25, 2025";
 "changelog.date.september_26_2025" = "September 26, 2025";
 "changelog.date.september_27_2025" = "September 27, 2025";
 "changelog.date.september_5_2025" = "September 5, 2025";
+"changelog.section.added" = "Added";
+"changelog.section.improved" = "Improved";
+"changelog.section.fixed" = "Fixed";
 "changelog.section.bug_fixes" = "Bug Fixes";
 "changelog.section.new_and_improved" = "New and Improved";
 "changelog.section.new_features" = "New Features";
@@ -1138,6 +1143,7 @@
 "settings.build_format" = "Build %@";
 "settings.changelog" = "Changelog";
 "settings.contact_us" = "Contact Us";
+"settings.leave_feedback" = "Leave Feedback";
 "settings.debug" = "Debug";
 "settings.default_map" = "Default Map";
 "settings.developer.feedback" = "View Feedback";
@@ -1214,6 +1220,7 @@
 "settings.offline_photos.wifi_only" = "Download over Wi-Fi only";
 "settings.preferences" = "Preferences";
 "settings.rate_us" = "Rate Us";
+"settings.reset" = "Reset";
 "settings.reset_data" = "Reset Data";
 "settings.restart_tutorial" = "Restart Tutorial";
 "settings.sign_in_up" = "Sign In / Sign Up";
@@ -1545,6 +1552,7 @@
 "photos.review.manage" = "Manage this place";
 
 "map.recenter_city" = "Show San Francisco locations";
+"map.show_my_location" = "Show my location";
 
 "account.copy_name" = "Copy name";
 "account.copy_value" = "Copy";
@@ -1589,3 +1597,110 @@
 "report.discard_confirmation" = "Are you sure you want to discard these changes?";
 "report.discard" = "Discard";
 "report.keep_editing" = "Keep Editing";
+
+/* About SF POPOS (3.5 redesign) */
+"about_popos.v35.hero.eyebrow" = "ABOUT SF POPOS";
+"about_popos.v35.hero.title" = "San Francisco's hidden public spaces";
+"about_popos.v35.hero.subtitle" = "A free guide to the plazas, rooftop terraces, gardens and atriums anyone can walk into.";
+"about_popos.v35.what.eyebrow" = "THE BASICS";
+"about_popos.v35.what.title" = "What is a POPOS?";
+"about_popos.v35.what.body" = "POPOS stands for Privately Owned Public Open Spaces. They sit inside or beside downtown buildings, and San Francisco requires them to be open to everyone. Developers build them in exchange for permission to make their buildings taller or larger.";
+"about_popos.v35.what.examples" = "Think sunny rooftop gardens, glass-roofed atriums, quiet courtyards and small parks tucked between towers. Most people walk right past them.";
+"about_popos.v35.what.badge.free" = "Free";
+"about_popos.v35.what.badge.everyone" = "Open to everyone";
+"about_popos.v35.what.badge.no_purchase" = "No purchase needed";
+"about_popos.v35.what.count" = "SF POPOS lists all %d spaces in one place, so you don't have to hunt for them.";
+"about_popos.v35.use.eyebrow" = "WHO IT'S FOR";
+"about_popos.v35.use.title" = "What people use it for";
+"about_popos.v35.use.lunch.title" = "Lunch outside";
+"about_popos.v35.use.lunch.text" = "Find a table or a sunny bench away from the street, plus spaces with food nearby.";
+"about_popos.v35.use.work.title" = "Working remotely";
+"about_popos.v35.use.work.text" = "See which spaces have seating and Wi-Fi when you want a change from your desk.";
+"about_popos.v35.use.breather.title" = "A quick breather";
+"about_popos.v35.use.breather.text" = "Step into a garden or rooftop terrace between meetings.";
+"about_popos.v35.use.meet.title" = "Meeting up";
+"about_popos.v35.use.meet.text" = "Pick a calm, central spot to meet a friend or show visitors somewhere new.";
+"about_popos.v35.cap.eyebrow" = "IN THE APP";
+"about_popos.v35.cap.title" = "What you can do";
+"about_popos.v35.cap.open.title" = "See what's open right now";
+"about_popos.v35.cap.open.text" = "Every space shows live open or closed status and its hours, so you never walk to a locked door.";
+"about_popos.v35.cap.near.title" = "Find spaces near you";
+"about_popos.v35.cap.near.text" = "Sort by distance, filter by area or amenity, or browse the map. Open spaces are green pins and closed ones are red.";
+"about_popos.v35.cap.info.title" = "Know before you go";
+"about_popos.v35.cap.info.text" = "Photos, descriptions, amenities like restrooms, food and seating, access notes and Google reviews for each space.";
+"about_popos.v35.cap.directions.title" = "Get there";
+"about_popos.v35.cap.directions.text" = "Open directions in Apple Maps or Google Maps with one tap.";
+"about_popos.v35.cap.favorites.title" = "Keep your own list";
+"about_popos.v35.cap.favorites.text" = "Save favorites and mark the places you've visited. Sign in to keep them in sync across your devices.";
+"about_popos.v35.cap.offline.title" = "Explore offline";
+"about_popos.v35.cap.offline.text" = "Download place details and photos in Settings to browse without a connection. Maps still need one.";
+"about_popos.v35.how.eyebrow" = "HOW IT WORKS";
+"about_popos.v35.how.title" = "Three steps";
+"about_popos.v35.how.1.title" = "Browse or search";
+"about_popos.v35.how.1.text" = "Scroll the list, pull down to search, or tap Open Now to see what you can visit today.";
+"about_popos.v35.how.2.title" = "Check the details";
+"about_popos.v35.how.2.text" = "Open a space for photos, hours, amenities and how to find the entrance.";
+"about_popos.v35.how.3.title" = "Walk right in";
+"about_popos.v35.how.3.text" = "Get directions and go. There's no ticket, no membership and nothing to buy.";
+"about_popos.v35.kinds.title" = "A few kinds of POPOS";
+"about_popos.v35.browse_all" = "Browse all %d spaces";
+"about_popos.v35.footer.data" = "Space information is based on San Francisco Planning Department data. Hours and details can change, so check signs at the entrance.";
+"about_popos.v35.footer.credit" = "Made in San Francisco by Snow Studios";
+"about_popos.v35.footer.version" = "Version %@";
+
+/* Sign in sheet (3.5) */
+"auth.v35.first_name" = "First name";
+"auth.v35.last_name" = "Last name";
+"auth.v35.or_continue" = "Or continue with";
+"auth.v35.legal" = "By continuing, you agree to our %@ and %@.";
+
+/* Apple Watch app (3.5) */
+"filter.sort" = "Sort";
+"watch.open_now.empty" = "Nothing is open right now. Check All Spaces to see when places open.";
+"watch.favorites.empty" = "No favorites yet. Tap the heart on a place, or save them on your iPhone.";
+"watch.all_spaces" = "All Spaces";
+"watch.weekly_hours" = "Weekly Hours";
+"watch.show_on_iphone" = "Show on iPhone";
+"watch.iphone.sent" = "Sent to your iPhone.";
+"watch.iphone.unavailable" = "Your iPhone isn't available right now.";
+"watch.settings.sync" = "Updated from iPhone";
+"watch.settings.ago" = "ago";
+"watch.settings.not_synced" = "Open SF POPOS on your iPhone to get the latest hours and ratings.";
+"watch.settings.version" = "Version";
+"watch.whats_new" = "What's New";
+"watch.new.1" = "Complications and Smart Stack: see what's open at a glance";
+"watch.new.2" = "Always up to date: live hours, closures and ratings sync from your iPhone";
+"watch.new.3" = "Open Now page sorted by distance";
+"watch.new.4" = "Map with open and closed pins, plus walking directions";
+"watch.new.5" = "All 16 app languages, and every place now matches the iPhone app";
+"watch.new.6" = "Smaller, faster app";
+"watch.about.text" = "SF POPOS is a free guide to San Francisco's privately owned public open spaces: rooftop terraces, gardens, plazas and atriums that anyone can walk into. Open the iPhone app for photos, reviews and the full details.";
+"watch.privacy.text" = "SF POPOS uses your location on this Watch only to sort spaces by distance. It is not sent anywhere. Favorites sync between your iPhone and Watch. For the full privacy policy, open Settings in the iPhone app or visit snowstudios.app/sf-popos/legal/privacy-policy.";
+"watch.terms.text" = "SF POPOS is free and provided as is. Hours and details can change, so check signs at the entrance. For the full terms of use, open Settings in the iPhone app or visit snowstudios.app/sf-popos/legal/terms-of-use.";
+
+/* Apple Watch complications (3.5) */
+"watch.widget.open_now" = "Open Now";
+"watch.widget.open_now.desc" = "How many San Francisco POPOS are open right now, and the nearest ones.";
+"watch.widget.open_count" = "%d open";
+"watch.widget.nothing_open" = "Nothing open right now";
+"watch.widget.saved" = "Saved Spaces";
+"watch.widget.saved.desc" = "Your saved POPOS and which of them are open.";
+"watch.widget.saved_open" = "%d of %d open";
+"watch.widget.no_saved" = "No saved spaces";
+
+/* Place detail redesign (3.5) */
+"detail.v35.tab.overview" = "Overview";
+"detail.v35.tab.reviews" = "Reviews";
+"detail.v35.tab.photos" = "Photos";
+"detail.v35.new" = "New";
+"detail.v35.no_ratings" = "No ratings yet";
+"detail.v35.no_reviews" = "No reviews yet";
+"detail.v35.reviews_count" = "%d reviews";
+"detail.v35.favorited" = "Favorited";
+"detail.v35.public_entry" = "Public Entry";
+"detail.v35.public_access" = "Public access";
+"detail.v35.free" = "Free";
+"detail.v35.standard" = "SF POPOS Standard";
+"detail.v35.standard.message" = "Privately Owned Public Open Spaces (POPOS) are required by the San Francisco Planning Code to be open to the public, free of charge, during their posted hours.";
+"detail.v35.how_to_get_there" = "How to Get There";
+"detail.v35.opening_hours" = "Opening Hours";

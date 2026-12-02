@@ -50,7 +50,6 @@ struct AdminPublishConfirmSheet: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .modifier(SoftHeaderScrollEdgeModifier())
             .tint(.primary)
             .navigationTitle(confirmation.title)
             .navigationBarTitleDisplayMode(.inline)

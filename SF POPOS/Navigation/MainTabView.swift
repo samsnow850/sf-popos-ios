@@ -28,11 +28,10 @@ struct FloatingSpriteButton: View {
 
 // Main Tab View
 struct MainTabView: View {
+    @ObservedObject private var pushRouter = PushNotificationRouter.shared
     @StateObject private var themeManager = ThemeManager.shared
     @ObservedObject private var languageManager = LanguageManager.shared
     @State private var selectedTab: TabValue = .home
-    @State private var searchText: String = ""
-    @State private var isSearchFocused: Bool = false
     @State private var updateAppInfo: VersionCheckManager.ReturnResult?
     @State private var forcedAppUpdate: Bool = false
     /// App Store / update link shown in `SFSafariViewController` (presented from tab root so it survives dismissing the update sheet).
@@ -45,6 +44,7 @@ struct MainTabView: View {
     @ObservedObject private var authManager = AuthManager.shared
     @State private var showSessionInvalidationToast = false
     @State private var showWhatsNew = false
+    @State private var showUpdateCheckIn = false
     
     init() {
         // Configure tab bar appearance
@@ -121,24 +121,12 @@ struct MainTabView: View {
             Tab(TabValue.settings.title, systemImage: TabValue.settings.symbolImage, value: .settings) {
                 SettingsView()
             }
-
-            // Search Tab with role: .search for bottom bar integration
-            if #available(iOS 26.0, *) {
-                Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search, role: .search) {
-                    SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
-                }
-            } else {
-                Tab(TabValue.search.title, systemImage: TabValue.search.symbolImage, value: .search) {
-                    SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
-                }
-            }
         } effects: { tab in
             switch tab {
             case .home: [.bounce.up]
             case .map: [.bounce.down]
             case .favorites: [.pulse]
             case .settings: [.rotate]
-            case .search: [.wiggle]
             case .debug: [.pulse]
             }
         }
@@ -169,12 +157,6 @@ struct MainTabView: View {
                     Label(TabValue.settings.title, systemImage: TabValue.settings.symbolImage)
                 }
                 .tag(TabValue.settings)
-
-            SearchView(searchText: $searchText, isSearchFocused: $isSearchFocused)
-                .tabItem {
-                    Label(TabValue.search.title, systemImage: TabValue.search.symbolImage)
-                }
-                .tag(TabValue.search)
         }
     }
 
@@ -294,26 +276,39 @@ struct MainTabView: View {
                 generator.prepare()
                 generator.impactOccurred()
             }
-            // Open the search bar as soon as the search page is shown
-            if newTab == .search {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    isSearchFocused = true
-                }
-            }
+        }
+        .onAppear { pushRouter.restore() }
+        .onChange(of: authManager.user?.uid) { _, _ in pushRouter.restore() }
+        .onChange(of: authManager.userProfile?.uid) { _, _ in PushNotificationManager.shared.syncAuthorization(active: true) }
+        .sheet(item: $pushRouter.destination) { destination in
+            PushNotificationDestinationSheet(destination: destination)
         }
         .sheet(item: $updateAppInfo) { info in
             AppUpdateView(appInfo: info, forcedUpdate: $forcedAppUpdate, safariURL: $appUpdateSafariURL)
         }
         .sheet(isPresented: $showWhatsNew, onDismiss: {
             WhatsNewPresentation.markShown()
+            if UpdateCheckInPresentation.shouldShow {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showUpdateCheckIn = true
+                }
+            }
         }) {
             WhatsNewSheet()
+        }
+        .sheet(isPresented: $showUpdateCheckIn, onDismiss: {
+            UpdateCheckInPresentation.markHandled()
+        }) {
+            UpdateCheckInSheet()
         }
         .inAppSafariSheet(url: $appUpdateSafariURL)
         .task {
             try? await Task.sleep(nanoseconds: 450_000_000)
+            guard pushRouter.destination == nil else { return }
             if WhatsNewPresentation.shouldShow {
                 showWhatsNew = true
+            } else if UpdateCheckInPresentation.shouldShow {
+                showUpdateCheckIn = true
             }
         }
         .task {

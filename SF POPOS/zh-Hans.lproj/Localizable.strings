@@ -295,6 +295,9 @@
 "changelog.date.september_26_2025" = "2025年9月26日";
 "changelog.date.september_27_2025" = "2025年9月27日";
 "changelog.date.september_5_2025" = "2025年9月5日";
+"changelog.section.added" = "新增";
+"changelog.section.improved" = "改进";
+"changelog.section.fixed" = "修复";
 "changelog.section.bug_fixes" = "错误修复";
 "changelog.section.new_and_improved" = "新功能与改进";
 "changelog.section.new_features" = "新功能";

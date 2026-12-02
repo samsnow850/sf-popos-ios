@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "golden-gate-bridge-large-screen.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

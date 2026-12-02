@@ -9,6 +9,8 @@ struct InAppNotificationsListView: View {
     @ObservedObject private var notificationManager = InAppNotificationManager.shared
     @ObservedObject private var authManager = AuthManager.shared
 
+    @State private var selectedNotification: InAppNotificationItem?
+
     private var dateFormatter: DateFormatter {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
@@ -28,6 +30,7 @@ struct InAppNotificationsListView: View {
                 List {
                     ForEach(notificationManager.notifications) { item in
                         Button {
+                            selectedNotification = item
                             Task { await markRead(item) }
                         } label: {
                             HStack(alignment: .top, spacing: 12) {
@@ -64,6 +67,7 @@ struct InAppNotificationsListView: View {
                 .listStyle(.insetGrouped)
             }
         }
+        .sheet(item: $selectedNotification) { item in NotificationDetailSheet(item: item) }
         .navigationTitle("notifications.list.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .hideTabBarWhenVisible()
@@ -95,6 +99,10 @@ struct InAppNotificationsListView: View {
         case .contributionApproved: return "checkmark.circle.fill"
         case .contributionDenied: return "xmark.circle.fill"
         case .contributionPartial: return "exclamationmark.circle.fill"
+        case .submissionReceived: return "tray.fill"
+        case .reportResolved: return "checkmark.circle.fill"
+        case .reportDismissed: return "text.bubble.fill"
+        case .inactivityReminder: return "leaf.fill"
         }
     }
 
@@ -103,6 +111,8 @@ struct InAppNotificationsListView: View {
         case .contributionApproved: return .green
         case .contributionDenied: return .red
         case .contributionPartial: return .orange
+        case .reportResolved: return .green
+        case .submissionReceived, .reportDismissed, .inactivityReminder: return .primary
         }
     }
 }
